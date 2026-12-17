@@ -150,8 +150,8 @@
 
       <article class="q-card q-card--key">
         <div class="q-tag">Q2 · 已完成 · 核心结论</div>
-        <h3>叶子怎么打分，比搜索多少步更重要？</h3>
-        <p>同一套框架下分别改三样东西——<strong>算力</strong>、<strong>rollout 长度</strong>、<strong>叶子评估方式</strong>，看哪一个对胜率的影响更大。</p>
+        <h3>评估质量、搜索算力、rollout 长度，谁更决定棋力？</h3>
+        <p>同一套框架下分别改三样东西——<strong>算力</strong>、<strong>rollout 长度</strong>、<strong>叶子评估方式</strong>，量化各自对胜率的影响，并检验哪些差异大到能被测量捕捉到。</p>
         <details class="q-detail" open>
           <summary class="q-detail-summary">查看解读</summary>
           <p class="q-answer" id="q-answer-2"><span class="q-label">结论</span>正在从实验数据生成…</p>
@@ -384,20 +384,25 @@
           </div>
         </div>
         <p class="board-hint" id="board-hint">点击交叉点落子。</p>
-        <p class="prob-note" id="prob-note"></p>
-        <div class="prob-legend">
-          <span class="prob-legend-title">怎么读这些百分比</span>
-          <ul>
-            <li>圆圈里的数字是<b>推演到第几手</b>，金色是黑棋、红色是白棋。</li>
-            <li>旁边的百分比 = 这一手里，<b>这个点分到的模拟次数占比</b>。它不是策略网络的输出概率，也不是这一手的胜率。</li>
-            <li>每手用 <code>400</code> 次模拟，而开局有 <code>81</code> 个合法落点——平均每个点只能分到 <code>5</code> 次。所以单个点能拿到 <b>10% ~ 20%</b>，已经接近集中度的上限了。</li>
-            <li>推演往下走，局面开始分化，各个点的价值拉开差距，算力会向真正要紧的点倾斜，百分比随之升高。</li>
-            <li>如果看到某个点占了 <code>90%</code> 以上，那才是异常——修 bug 之前引擎确实会这样（51 个合法点里，480 次模拟有 474 次压死在一个点上）。</li>
-          </ul>
-        </div>
       </div>
 
       <aside class="play-side">
+        <div class="side-block side-block--forecast">
+          <h3>AI 认为接下来怎么走</h3>
+          <p class="prob-note" id="prob-note"></p>
+          <details class="prob-legend">
+            <summary class="prob-legend-title">怎么读这些百分比</summary>
+            <ul>
+              <li>棋盘上带圈的数字是<b>推演到第几手</b>，金色是黑棋、红色是白棋——那是 AI 认为接下来会下的位置。</li>
+              <li><b>百分比在上面的面板里看</b>：每一行是那一手搜索内部的前三名候选（①②③ 是排名）。棋盘上不重复标数字，免得挤在一起看不清。</li>
+              <li>百分比 = 这一手里，<b>这个点分到的模拟次数占比</b>。它不是策略网络的输出概率，也不是这一手的胜率。</li>
+              <li>每手用 <code>400</code> 次模拟，而开局有 <code>81</code> 个合法落点——平均每个点只能分到 <code>5</code> 次。所以单个点能拿到 <b>10% ~ 20%</b>，已经接近集中度的上限了。</li>
+              <li>推演往下走，局面开始分化，各个点的价值拉开差距，算力会向真正要紧的点倾斜，百分比随之升高。</li>
+              <li>如果看到某个点占了 <code>90%</code> 以上，那才是异常——修 bug 之前引擎确实会这样（51 个合法点里，480 次模拟有 474 次压死在一个点上）。</li>
+            </ul>
+          </details>
+        </div>
+
         <div class="side-block">
           <h3>对局信息</h3>
           <dl class="stat-list">
@@ -803,6 +808,10 @@
       <div class="limit-card">
         <h3>算力不等于模拟次数</h3>
         <p>增加模拟次数会增加单步耗时。严格比较应固定总时间预算，而非固定模拟次数。</p>
+      </div>
+      <div class="limit-card">
+        <h3>两种叶子策略常常在做同一件事</h3>
+        <p><code>leaf_eval="score"</code> 在 rollout 走不到终局时会<strong>退回启发式评估</strong>。9 路棋盘上 rollout=120 常常走不满终局，所以"终局计分"那一档有相当比例实际用的还是启发式——两者的差别被稀释了。这也是叶子评估对照这一项测不出差异的原因之一。</p>
       </div>
       <div class="limit-card">
         <h3>评估函数是手工的</h3>
@@ -1321,7 +1330,7 @@
   <div class="footer-inner">
     <p>人工智能概论大作业 · 第三篇「人工智能应用」· 32 · 围棋国手</p>
     <p class="footer-sub">代码、单元测试与实验脚本全部公开 · 数据由本地实验产出 · 每周四迭代更新</p>
-    <p class="build-info" id="build-info">版本 v1.5 · 构建于 2026-12-17 19:47 · 提交 <a href="https://github.com/dkekrfn/go-research/commit/4da9b3e">4da9b3e</a>（2026-12-17） · <a href="https://github.com/dkekrfn/go-research/commits">更新日志</a></p>
+    <p class="build-info" id="build-info">版本 v1.5 · 构建于 2026-12-17 20:20 · 提交 <a href="https://github.com/dkekrfn/go-research/commit/d4ccde3">d4ccde3</a>（2026-12-17） · <a href="https://github.com/dkekrfn/go-research/commits">更新日志</a></p>
   </div>
 </footer>
 
@@ -1731,9 +1740,9 @@
     ]
   },
   "meta": {
-    "total_seconds": 5440.7,
+    "total_seconds": 7232.6,
     "python_version": "3.13",
-    "rerun_at": "2026-12-17 19:46",
+    "rerun_at": "2026-12-17 20:20",
     "note": "探索折扣修复后重跑（未访问分支不再乘 0.1）"
   },
   "ladder": {
@@ -1766,63 +1775,99 @@
         "leaf_eval": "heuristic",
         "simulations": 200,
         "rollout": 120,
-        "games": 6,
-        "wins": 1,
-        "win_rate": 0.16666666666666666,
+        "games": 10,
+        "wins": 3,
+        "win_rate": 0.3,
         "detail": [
           {
             "game": 1,
             "mcts_color": "black",
             "winner": "white",
-            "black_score": 16.0,
-            "white_score": 41.5,
-            "moves": 200,
-            "seconds": 115.93
+            "black_score": 9.0,
+            "white_score": 77.5,
+            "moves": 169,
+            "seconds": 90.27
           },
           {
             "game": 2,
             "mcts_color": "white",
             "winner": "black",
-            "black_score": 79.0,
-            "white_score": 7.5,
-            "moves": 179,
-            "seconds": 75.45
+            "black_score": 64.0,
+            "white_score": 16.5,
+            "moves": 200,
+            "seconds": 105.84
           },
           {
             "game": 3,
             "mcts_color": "black",
-            "winner": "white",
-            "black_score": 9.0,
-            "white_score": 40.5,
+            "winner": "black",
+            "black_score": 69.0,
+            "white_score": 12.5,
             "moves": 200,
-            "seconds": 105.55
+            "seconds": 92.77
           },
           {
             "game": 4,
             "mcts_color": "white",
-            "winner": "white",
-            "black_score": 3.0,
-            "white_score": 48.5,
+            "winner": "black",
+            "black_score": 63.0,
+            "white_score": 19.5,
             "moves": 200,
-            "seconds": 86.84
+            "seconds": 102.82
           },
           {
             "game": 5,
             "mcts_color": "black",
-            "winner": "white",
-            "black_score": 1.0,
-            "white_score": 85.5,
-            "moves": 172,
-            "seconds": 72.31
+            "winner": "black",
+            "black_score": 78.0,
+            "white_score": 8.5,
+            "moves": 196,
+            "seconds": 89.12
           },
           {
             "game": 6,
             "mcts_color": "white",
             "winner": "black",
-            "black_score": 37.0,
+            "black_score": 78.0,
+            "white_score": 8.5,
+            "moves": 173,
+            "seconds": 79.8
+          },
+          {
+            "game": 7,
+            "mcts_color": "black",
+            "winner": "white",
+            "black_score": 1.0,
+            "white_score": 85.5,
+            "moves": 170,
+            "seconds": 82.66
+          },
+          {
+            "game": 8,
+            "mcts_color": "white",
+            "winner": "black",
+            "black_score": 69.0,
+            "white_score": 17.5,
+            "moves": 174,
+            "seconds": 89.87
+          },
+          {
+            "game": 9,
+            "mcts_color": "black",
+            "winner": "black",
+            "black_score": 55.0,
+            "white_score": 18.5,
+            "moves": 200,
+            "seconds": 94.63
+          },
+          {
+            "game": 10,
+            "mcts_color": "white",
+            "winner": "black",
+            "black_score": 36.0,
             "white_score": 22.5,
             "moves": 200,
-            "seconds": 86.55
+            "seconds": 98.97
           }
         ]
       },
@@ -1830,63 +1875,99 @@
         "leaf_eval": "score",
         "simulations": 200,
         "rollout": 120,
-        "games": 6,
-        "wins": 0,
-        "win_rate": 0.0,
+        "games": 10,
+        "wins": 7,
+        "win_rate": 0.7,
         "detail": [
           {
             "game": 1,
             "mcts_color": "black",
             "winner": "white",
-            "black_score": 13.0,
-            "white_score": 38.5,
+            "black_score": 36.0,
+            "white_score": 41.5,
             "moves": 200,
-            "seconds": 88.9
+            "seconds": 94.67
           },
           {
             "game": 2,
             "mcts_color": "white",
-            "winner": "black",
-            "black_score": 67.0,
-            "white_score": 19.5,
-            "moves": 157,
-            "seconds": 62.85
+            "winner": "white",
+            "black_score": 7.0,
+            "white_score": 78.5,
+            "moves": 200,
+            "seconds": 89.3
           },
           {
             "game": 3,
             "mcts_color": "black",
             "winner": "white",
-            "black_score": 9.0,
-            "white_score": 53.5,
+            "black_score": 33.0,
+            "white_score": 33.5,
             "moves": 200,
-            "seconds": 90.37
+            "seconds": 86.86
           },
           {
             "game": 4,
             "mcts_color": "white",
             "winner": "black",
-            "black_score": 59.0,
-            "white_score": 26.5,
-            "moves": 200,
-            "seconds": 91.54
+            "black_score": 79.0,
+            "white_score": 7.5,
+            "moves": 175,
+            "seconds": 78.23
           },
           {
             "game": 5,
             "mcts_color": "black",
-            "winner": "white",
-            "black_score": 0.0,
-            "white_score": 86.5,
-            "moves": 180,
-            "seconds": 76.85
+            "winner": "black",
+            "black_score": 29.0,
+            "white_score": 10.5,
+            "moves": 200,
+            "seconds": 93.41
           },
           {
             "game": 6,
             "mcts_color": "white",
+            "winner": "white",
+            "black_score": 16.0,
+            "white_score": 43.5,
+            "moves": 200,
+            "seconds": 92.01
+          },
+          {
+            "game": 7,
+            "mcts_color": "black",
             "winner": "black",
             "black_score": 79.0,
             "white_score": 7.5,
-            "moves": 183,
-            "seconds": 76.0
+            "moves": 193,
+            "seconds": 78.54
+          },
+          {
+            "game": 8,
+            "mcts_color": "white",
+            "winner": "white",
+            "black_score": 7.0,
+            "white_score": 72.5,
+            "moves": 200,
+            "seconds": 89.4
+          },
+          {
+            "game": 9,
+            "mcts_color": "black",
+            "winner": "black",
+            "black_score": 74.0,
+            "white_score": 12.5,
+            "moves": 201,
+            "seconds": 77.75
+          },
+          {
+            "game": 10,
+            "mcts_color": "white",
+            "winner": "white",
+            "black_score": 10.0,
+            "white_score": 70.5,
+            "moves": 200,
+            "seconds": 84.96
           }
         ]
       }
@@ -2357,6 +2438,57 @@
     },
     "verdict": "深搜索标签部分可用：解释力优于手工权重，但符号不稳定",
     "elapsed": 195.3
+  },
+  "baseline_labels": {
+    "config": {
+      "n_positions": 48,
+      "base_sims": 32,
+      "side_sims": 20,
+      "k_repeat": 3
+    },
+    "label_mean": -0.2896,
+    "label_sd": 0.5062,
+    "side_win_rate": 0.2708,
+    "label_quality": {
+      "territory": {
+        "r": -0.3506,
+        "ci": [
+          -0.5996,
+          -0.1092
+        ]
+      },
+      "liberty": {
+        "r": 0.1158,
+        "ci": [
+          -0.1542,
+          0.402
+        ]
+      },
+      "center": {
+        "r": -0.3269,
+        "ci": [
+          -0.5582,
+          -0.1071
+        ]
+      }
+    },
+    "r2_hand": -0.8664,
+    "r2_fit": -0.2765,
+    "weights_fit": [
+      -0.0291,
+      -0.0587,
+      -0.2656
+    ],
+    "cv_r2_fit_mean": -0.4947,
+    "cv_r2_fit_sd": 0.2882,
+    "cv_r2_hand_mean": -0.9843,
+    "cv_r2_hand_sd": 0.312,
+    "sign_stability": {
+      "territory": 11,
+      "liberty": 5,
+      "center": 3
+    },
+    "elapsed": 1123.2
   }
 }</script>
 <script src="gsap.min.js"></script>

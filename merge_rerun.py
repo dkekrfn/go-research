@@ -51,6 +51,8 @@ PART_FILES: dict[str, str] = {
     # 特征 SNR 由 experiment_feature_snr.py 直接写进 data_parts/，
     # 合并时再搬进 site/data.json —— 这里也要登记，否则会被当成过期分片删掉
     "feature_snr": "_part_featuresnr.json",
+    # 出路 A 基准标签：experiment_baseline_labels.py 直接写进 data_parts/
+    "baseline_labels": "_part_baseline.json",
 }
 
 
@@ -117,6 +119,14 @@ def main() -> None:
         merged["deep_label_stability"] = load(deep_path)
         status.append(("deep_stability", "✅ 已更新", "deep_label_stability"))
 
+    # 出路 A：局面方 vs 强基准引擎，独立脚本直接写进 data_parts/
+    base_path = os.path.join("data_parts", "_part_baseline.json")
+    if os.path.exists(base_path):
+        base_part = load(base_path)
+        if "baseline_labels" in base_part:
+            merged["baseline_labels"] = base_part["baseline_labels"]
+            status.append(("baseline_labels", "✅ 已更新", "baseline_labels"))
+
     print("重跑结果状态：")
     for g, st, detail in status:
         print(f"  {g:<14} {st:<10} {detail}")
@@ -159,10 +169,15 @@ def main() -> None:
         print(f"  已写入 data_parts/{fname}  ← {key}")
 
     # 清掉不再对应任何键的旧分片
+    # ⚠️ protected 里是"被独立脚本直接写入 data_parts/ 的源文件"
+    #    （_part_featuresnr.json、_part_baseline.json）。它们同时也是合并的输入，
+    #    如果按"没被本次写入"就删，会把刚跑出来的源数据删掉 —— 踩过一次。
+    protected = set(PART_FILES.values())
     for old in glob.glob(os.path.join("data_parts", "*.json")):
-        if os.path.basename(old) not in written:
+        name = os.path.basename(old)
+        if name not in written and name not in protected:
             os.remove(old)
-            print(f"  已删除过期分片 {os.path.basename(old)}")
+            print(f"  已删除过期分片 {name}")
 
     print("\n最终包含的实验组：")
     for key in sorted(k for k in merged if k not in ("meta", "board_size", "komi", "protocol")):

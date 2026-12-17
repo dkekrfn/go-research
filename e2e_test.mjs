@@ -136,9 +136,9 @@ await page
     { timeout: 15000 },
   )
   .catch(() => {});
-// AI 推演 3 手：每手在棋盘上标一个最佳点（序号 + 概率 = 2 个标签）
+// AI 推演 3 手：每手在棋盘上标一个圈 + 手数序号
 const probLabels = await page.locator('#board .prob-label').count();
-check(probLabels >= 4, `棋盘上标出了推演手的概率与序号（${probLabels} 个）`);
+check(probLabels >= 3, `棋盘上标出了推演手的序号（${probLabels} 个）`);
 const probRings = await page.locator('#board .prob-ring').count();
 check(probRings >= 2, `推演圆环已绘制（${probRings} 个）`);
 const probText = (await page.textContent('#prob-note'))?.trim() || '';
@@ -149,15 +149,17 @@ const probNoteVisible = await page.evaluate(() => {
 });
 check(probNoteVisible, '推演说明文字已填充');
 
-// 概率不应全为 0
-const probValues = await page.evaluate(() =>
-  [...document.querySelectorAll('#board .prob-label')]
-    .map((e) => parseFloat(e.textContent))
-    .filter((v) => !isNaN(v)),
+// 棋盘上只留手数序号，百分比一律在侧栏面板里 —— 防止两边又长出两套数字
+const boardLabels = await page.evaluate(() =>
+  [...document.querySelectorAll('#board .prob-label')].map((e) => e.textContent.trim()),
 );
 check(
-  probValues.some((v) => v > 0),
-  `概率数值有效（非全 0）：${probValues.join(' / ')}`,
+  boardLabels.every((t) => !t.includes('%')),
+  `棋盘上不显示百分比（${boardLabels.length} 个标签，全是序号）`,
+);
+check(
+  boardLabels.slice().sort().join(',') === '1,2,3',
+  `棋盘上的手数序号为 1/2/3（实测 ${boardLabels.join(',')}）`,
 );
 
 // 推演文字：至少出现"下一手"和第 2 手
@@ -165,29 +167,45 @@ const noteText = (await page.textContent('#prob-note')) || '';
 check(noteText.includes('下一手') && noteText.includes('第 2 手'), '面板按手序列出推演');
 check(noteText.includes('不会替你落子'), '明确说明推演不会真的落子');
 
-// 面板与棋盘必须对得上：第 1 手的①名，就是棋盘上标着 1 的那个圈。
-// 这两个数字来自同一次搜索，用户会直接拿来对照，
-// 一旦不一致就会怀疑是显示 bug —— 这里把它钉死。
+// 面板与棋盘必须对得上：面板每行的①名，就是棋盘上同序号那个圈的位置。
+// 百分比只存在于面板里，棋盘上只有序号 —— 两边不会再长出两套数字。
 const consistency = await page.evaluate(() => {
-  const hand = document.querySelector('#prob-note .prob-hand');
-  const cand = hand?.querySelector('.prob-cand b');
-  const panelPct = cand ? parseFloat(cand.textContent) : null;
-  const labels = [...document.querySelectorAll('#board .prob-label')];
-  const seqOne = labels.find((e) => e.textContent.trim() === '1');
-  const boardPct = seqOne?.nextElementSibling
-    ? parseFloat(seqOne.nextElementSibling.textContent)
-    : null;
-  return { panelPct, boardPct, hands: document.querySelectorAll('#prob-note .prob-hand').length };
+  const SIZE = 9;
+  const hands = [...document.querySelectorAll('#prob-note .prob-hand')];
+  const rings = [...document.querySelectorAll('#board .prob-ring')];
+
+  // 面板每行①名 -> 棋盘索引
+  const panelIdx = hands.map((h) => {
+    const t = h.querySelector('.prob-cand')?.textContent || '';
+    const m = t.match(/\((\d+),(\d+)\)/);
+    if (!m) return null;
+    return (parseInt(m[1], 10) - 1) * SIZE + (parseInt(m[2], 10) - 1);
+  });
+
+  // 棋盘上每个圈带的手数序号与索引
+  const ringIdx = rings
+    .map((r) => ({ ply: r.dataset.ply, idx: parseInt(r.dataset.idx, 10) }))
+    .sort((a, b) => a.ply - b.ply)
+    .map((r) => r.idx);
+
+  return {
+    hands: hands.length,
+    rings: rings.length,
+    panelIdx,
+    ringIdx,
+    panelPct: parseFloat(hands[0]?.querySelector('.prob-cand b')?.textContent || '0'),
+  };
 });
+check(consistency.hands >= 2, `面板按手分块显示（${consistency.hands} 块）`);
+check(consistency.rings === consistency.hands, `圈的数量与推演手数一致（${consistency.rings}）`);
 check(
-  consistency.hands >= 2,
-  `面板按手分块显示（${consistency.hands} 块）`,
+  consistency.panelIdx.length === consistency.ringIdx.length &&
+    consistency.panelIdx.every((v, i) => v === consistency.ringIdx[i]),
+  `每行①名的落点与棋盘圈位置一一对应（面板 ${consistency.panelIdx.join(',')} / 棋盘 ${consistency.ringIdx.join(',')}）`,
 );
 check(
-  consistency.panelPct !== null &&
-    consistency.boardPct !== null &&
-    Math.abs(consistency.panelPct - consistency.boardPct) < 0.01,
-  `面板第 1 手①名与棋盘圈"1"的百分比一致（${consistency.panelPct} vs ${consistency.boardPct}）`,
+  consistency.panelPct > 0 && consistency.panelPct <= 100,
+  `面板①名的百分比有效（${consistency.panelPct}%）`,
 );
 
 // --- 5c. 白色光标 ---

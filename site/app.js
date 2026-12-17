@@ -111,6 +111,15 @@ function renderBoard(container, board, opts = {}) {
   };
 
   if (forecast && forecast.length) {
+    // 棋盘上只画"手数序号"，不画百分比。
+    // 原因有二：一是三个圈的百分比挤在木纹底上又乱又容易叠字
+    // （实测出现过 "14.7525.00%" 糊成一团）；二是圈上的数字和右侧面板
+    // 并排时容易被误读成两个不同的量。百分比统一到面板里看，
+    // 那里有一手的前三名完整排名。
+    const FORECAST_PALETTE2 = {
+      black: ['#e8c25a', '#c9a227', '#a8842a'],
+      white: ['#ffa7b1', '#ff8b98', '#d97a86'],
+    };
     forecast.forEach((f, i) => {
       const best = f.moves[0];
       if (!best) return;
@@ -121,21 +130,19 @@ function renderBoard(container, board, opts = {}) {
       const isBlack = f.color === BLACK;
       // 越靠后的手，圆环画得越小，避免几手叠在同一点时互相盖住
       const scale = 0.95 - i * 0.13;
-      const color = (isBlack ? FORECAST_PALETTE.black : FORECAST_PALETTE.white)[i] ||
-                    (isBlack ? FORECAST_PALETTE.black : FORECAST_PALETTE.white)[0];
+      const color = (isBlack ? FORECAST_PALETTE2.black : FORECAST_PALETTE2.white)[i] ||
+                    (isBlack ? FORECAST_PALETTE2.black : FORECAST_PALETTE2.white)[0];
       const cls = isBlack ? 'you' : 'ai';
 
       probRings +=
         `<circle class="prob-ring prob-ring--${cls}" cx="${cx}" cy="${cy}" ` +
-        `r="${stoneR * scale}" stroke="${color}" stroke-width="0.055" fill="none"/>`;
-      // 圆环中心写手序号，下一行写概率
+        `r="${stoneR * scale}" stroke="${color}" stroke-width="0.055" fill="none" ` +
+        `data-ply="${f.ply}" data-idx="${best.idx}"/>`;
+      // 圈里只写手数序号
       probMarks +=
         `<text class="prob-label prob-label--${cls}" x="${cx}" ` +
         `y="${cy - stoneR * 0.05}" text-anchor="middle" dominant-baseline="middle" ` +
-        `fill="${color}" style="font-weight:600">${f.ply}</text>` +
-        `<text class="prob-label prob-label--${cls}" x="${cx}" ` +
-        `y="${cy + stoneR * (scale * 1.5)}" text-anchor="middle" ` +
-        `dominant-baseline="middle" fill="${color}">${(best.p * 100).toFixed(2)}%</text>`;
+        `fill="${color}" style="font-weight:700">${f.ply}</text>`;
     });
   } else if (probs && probs.size) {
     // 兜底：万一推演还没跑出来，退回旧版"当前局面前三"
@@ -565,10 +572,9 @@ class GameController {
         `<span class="prob-note-foot">` +
         `每手用 ${sims} 次模拟，沿 AI 的最佳着法往后推演 ${forecast.length} 手，` +
         `耗时 ${(elapsed / 1000).toFixed(2)} 秒。<br>` +
-        `<strong>每一行是那一手搜索内部的前三名候选</strong>（①②③ 是排名），` +
-        `行与行之间不能横向比较 —— ` +
-        `棋盘上标着 1/2/3 的圈，是<strong>各手最佳点</strong>在那一手里的占比，` +
-        `对应该行第①名。灰色数字是 AI 认为的接下来走法，不会替你落子。` +
+        `<strong>棋盘上标着 1 / 2 / 3 的圈，是 AI 预测接下来三手会下在哪</strong>（金色黑棋、红色白棋）；` +
+        `百分比在这里看。<strong>每一行是那一手搜索内部的前三名候选</strong>（①②③ 是排名），` +
+        `行与行之间不能横向比较。灰色数字是 AI 认为的接下来走法，不会替你落子。` +
         `概率 = 该点获得的模拟次数占比。` +
         `</span>`;
     }
@@ -1217,16 +1223,16 @@ function makeCharts(data) {
 
       const note = document.getElementById('note-leaf');
       if (note && hRow && sRow) {
-        const se = Math.round(Math.sqrt(0.25 / hRow.games) * 100);
+        const se = Math.round(Math.sqrt(0.25 / hRow.games + 0.25 / sRow.games) * 100);
         const gap = Math.abs(Math.round((hRow.win_rate - sRow.win_rate) * 100));
         note.innerHTML = `同样的引擎、同样的基线、同样的算力，<strong>只换叶子评估方式</strong>：` +
           `启发式评估 <strong>${hRow.wins}/${hRow.games}</strong> 局，` +
           `随机终局计分 <strong>${sRow.wins}/${sRow.games}</strong> 局。` +
           `机制上说得通：随机 rollout 结束时棋盘已被重新瓜分，` +
           `终局比分不再反映原局面的优劣，MCTS 拿到的学习信号更弱。` +
-          `但这一格只差 ${gap} 个百分点，而每档 ${hRow.games} 局的标准就有 ±${se}%——` +
-          `<strong>差距小于这个数还算不出胜负</strong>，` +
-          `这一组的具体量级请看上面 Q2 里的效应量对比。` +
+          `但这一格差 ${gap} 个百分点，而两档合起来的标准误就有 ±${se}%——` +
+          `<strong>差得不够多，读不出谁更好</strong>。` +
+          `合并同口径样本后的量化对比见上面 Q2。` +
           `<span class="chart-foot">（rollout ${hRow.rollout} 步 · ${hRow.simulations} 次模拟 · 每档 ${hRow.games} 局）</span>`;
       }
     }
@@ -1525,38 +1531,54 @@ function fillThesisCards(data) {
   const heurAt = pickRow(evalRows, 30, 200, 'heuristic');
   const heurLow = pickRow(evalRows, 30, 60, 'heuristic');
   const heurLong = pickRow(evalRows, 120, 200, 'heuristic');
-  const scoreAt = pickRow(evalRows, 30, 200, 'score');
 
-  // 叶子评估的对照：leaf_focus 样本更多，优先用它
-  const focusH = focusRows.find((p) => p.leaf_eval === 'heuristic');
-  const focusS = focusRows.find((p) => p.leaf_eval === 'score');
+  // 叶子评估的对照：leaf_focus（10 局）和 leaf_eval（5 局）跑的是同一格，
+  // 分两次跑的。合并成 15 局，既样本更大，也避免只挑好看的那次报。
+  const mergeLeaf = (leaf) => {
+    const rows = [...evalRows, ...focusRows].filter(
+      (p) => p.leaf_eval === leaf && p.rollout === 120 && p.simulations === 200,
+    );
+    const wins = rows.reduce((s, p) => s + p.wins, 0);
+    const games = rows.reduce((s, p) => s + p.games, 0);
+    return games ? { wins, games, win_rate: wins / games } : null;
+  };
+  const hAgg = mergeLeaf('heuristic');
+  const sAgg = mergeLeaf('score');
+
+  // 两个胜率之差够不够大：两比例差的近似标准误，z > 1.96 才算 95% 显著
+  const stat = (a, b) => {
+    if (!a || !b) return null;
+    const se = Math.sqrt(0.25 / a.games + 0.25 / b.games) * 100;
+    const gap = (a.win_rate - b.win_rate) * 100;
+    return { gap: Math.round(gap), se: Math.round(se), z: Math.abs(gap) / se };
+  };
 
   if (infoPoints.length && heurAt) {
     const first = infoPoints[0];
     const last = infoPoints[infoPoints.length - 1];
     const drop = first.heuristic.snr / Math.max(last.heuristic.snr, 0.0001);
-    const games = heurAt.games;
-    const se = Math.round(Math.sqrt(0.25 / games) * 100);
-    const pp = (a, b) => Math.round((a.win_rate - b.win_rate) * 100);
 
-    // 三个杠杆的效应量（单位：胜率百分点）
     const levers = [];
-    if (heurLow) {
-      levers.push({ name: '加算力（60 → 200 次模拟）', v: pp(heurAt, heurLow) });
-    }
-    if (heurLong) {
-      levers.push({ name: '缩短 rollout（120 → 30 步）', v: pp(heurAt, heurLong) });
-    }
-    if (focusH && focusS) {
-      levers.push({ name: '换叶子评估（终局计分 → 启发式）', v: pp(focusH, focusS) });
-    } else if (scoreAt) {
-      levers.push({ name: '换叶子评估（终局计分 → 启发式）', v: pp(heurAt, scoreAt) });
-    }
-    levers.sort((a, b) => b.v - a.v);
+    const addLever = (label, detail, a, b) => {
+      const s = stat(a, b);
+      if (s) levers.push({ label, detail, ...s });
+    };
+    addLever('加算力', '60 → 200 次模拟', heurAt, heurLow);
+    addLever('缩短 rollout', '120 → 30 步', heurAt, heurLong);
+    addLever('换叶子评估', '终局计分 → 启发式', hAgg, sAgg);
+    // 显著的排前面，其次按效应量
+    levers.sort(
+      (a, b) => (b.z >= 1.96) - (a.z >= 1.96) || b.z - a.z,
+    );
 
     const leverTxt = levers
-      .map((l, i) => `${'①②③'[i]} ${l.name} <strong>+${l.v}</strong> 个百分点`)
-      .join('、');
+      .map((l, i) => {
+        const sig = l.z >= 1.96 ? '站得住' : '不显著';
+        const sign = l.gap > 0 ? '+' : '−';
+        return `${'①②③'[i]} ${l.label}（${l.detail}）${sign}${Math.abs(l.gap)} 个百分点` +
+          `，z=${l.z.toFixed(1)}，${sig}`;
+      })
+      .join('；');
 
     const greedyTxt = data?.win_rate
       ? `MCTS 对贪心基线已经打到 <strong>${data.win_rate.mcts_wins}/${data.win_rate.games}</strong>`
@@ -1564,17 +1586,20 @@ function fillThesisCards(data) {
 
     put(
       'q-answer-2',
-      `叶子值的<strong>信噪比</strong>随随机模拟长度衰减：rollout ${first.rollout} 时为 ` +
-        `<strong>${first.heuristic.snr.toFixed(2)}</strong>，rollout ${last.rollout} 时只剩 ` +
-        `<strong>${last.heuristic.snr.toFixed(2)}</strong>（衰减 ${drop.toFixed(1)} 倍）。` +
-        `落到 1 附近，叶子值已经分不清局面与噪声。<br><br>` +
-        `但把三个杠杆的效应量排在一起，结论比"评估最重要"要复杂：` +
-        `${leverTxt}。每档 ${games} 局，标准误 ±${se}%，` +
-        `<strong>只有排第一的那一项稳稳站得住</strong>。` +
-        `在 9 路棋盘这个尺度上，<strong>加算力最管用，改进叶子评估反而是最小的一项</strong>。` +
-        `这不等于评估不重要，而是<strong>评估还没差到成为瓶颈</strong>——` +
-        `${greedyTxt}，瓶颈压根没走到评估那一层。` +
-        `评估函数真正变成天花板，要等对手变强、搜索规模大几个数量级之后。`,
+      `机制上站得住：叶子值的<strong>信噪比</strong>随随机模拟长度衰减，` +
+        `rollout ${first.rollout} 时为 <strong>${first.heuristic.snr.toFixed(2)}</strong>，` +
+        `rollout ${last.rollout} 时只剩 <strong>${last.heuristic.snr.toFixed(2)}</strong>` +
+        `（衰减 ${drop.toFixed(1)} 倍）。落到 1 附近，叶子值已经分不清局面与噪声。<br><br>` +
+        `但落到胜率上就没那么干脆了。三个杠杆的效应量：${leverTxt}。` +
+        `<strong>只有排第一的那一项勉强站得住</strong>——` +
+        `在 9 路棋盘这个尺度上，加算力最管用，"改进叶子评估"这一项测不出可靠差异` +
+        `（同口径合并 15 局，胜率 ${hAgg ? `${hAgg.wins}/${hAgg.games}` : '—'} 对 ` +
+        `${sAgg ? `${sAgg.wins}/${sAgg.games}` : '—'}，z=${levers.find((l) => l.label === '换叶子评估')?.z.toFixed(1) ?? '—'}）。<br><br>` +
+        `两个原因：一是 <code>leaf_eval="score"</code> 在 rollout 走不到终局时会` +
+        `<strong>退回启发式评估</strong>，两种策略很多时候在做同一件事；` +
+        `二是 ${greedyTxt}，瓶颈压根还没到评估那一层。` +
+        `要把评估质量的差别量出来，得换更强的对手、更大的棋盘——` +
+        `那正是 Q4 要做的事。`,
     );
   } else if (heurAt && scoreAt) {
     put(

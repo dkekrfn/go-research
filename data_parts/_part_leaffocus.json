@@ -5,63 +5,99 @@
         "leaf_eval": "heuristic",
         "simulations": 200,
         "rollout": 120,
-        "games": 6,
-        "wins": 1,
-        "win_rate": 0.16666666666666666,
+        "games": 10,
+        "wins": 3,
+        "win_rate": 0.3,
         "detail": [
           {
             "game": 1,
             "mcts_color": "black",
             "winner": "white",
-            "black_score": 16.0,
-            "white_score": 41.5,
-            "moves": 200,
-            "seconds": 115.93
+            "black_score": 9.0,
+            "white_score": 77.5,
+            "moves": 169,
+            "seconds": 90.27
           },
           {
             "game": 2,
             "mcts_color": "white",
             "winner": "black",
-            "black_score": 79.0,
-            "white_score": 7.5,
-            "moves": 179,
-            "seconds": 75.45
+            "black_score": 64.0,
+            "white_score": 16.5,
+            "moves": 200,
+            "seconds": 105.84
           },
           {
             "game": 3,
             "mcts_color": "black",
-            "winner": "white",
-            "black_score": 9.0,
-            "white_score": 40.5,
+            "winner": "black",
+            "black_score": 69.0,
+            "white_score": 12.5,
             "moves": 200,
-            "seconds": 105.55
+            "seconds": 92.77
           },
           {
             "game": 4,
             "mcts_color": "white",
-            "winner": "white",
-            "black_score": 3.0,
-            "white_score": 48.5,
+            "winner": "black",
+            "black_score": 63.0,
+            "white_score": 19.5,
             "moves": 200,
-            "seconds": 86.84
+            "seconds": 102.82
           },
           {
             "game": 5,
             "mcts_color": "black",
-            "winner": "white",
-            "black_score": 1.0,
-            "white_score": 85.5,
-            "moves": 172,
-            "seconds": 72.31
+            "winner": "black",
+            "black_score": 78.0,
+            "white_score": 8.5,
+            "moves": 196,
+            "seconds": 89.12
           },
           {
             "game": 6,
             "mcts_color": "white",
             "winner": "black",
-            "black_score": 37.0,
+            "black_score": 78.0,
+            "white_score": 8.5,
+            "moves": 173,
+            "seconds": 79.8
+          },
+          {
+            "game": 7,
+            "mcts_color": "black",
+            "winner": "white",
+            "black_score": 1.0,
+            "white_score": 85.5,
+            "moves": 170,
+            "seconds": 82.66
+          },
+          {
+            "game": 8,
+            "mcts_color": "white",
+            "winner": "black",
+            "black_score": 69.0,
+            "white_score": 17.5,
+            "moves": 174,
+            "seconds": 89.87
+          },
+          {
+            "game": 9,
+            "mcts_color": "black",
+            "winner": "black",
+            "black_score": 55.0,
+            "white_score": 18.5,
+            "moves": 200,
+            "seconds": 94.63
+          },
+          {
+            "game": 10,
+            "mcts_color": "white",
+            "winner": "black",
+            "black_score": 36.0,
             "white_score": 22.5,
             "moves": 200,
-            "seconds": 86.55
+            "seconds": 98.97
           }
         ]
       },
@@ -69,63 +105,99 @@
         "leaf_eval": "score",
         "simulations": 200,
         "rollout": 120,
-        "games": 6,
-        "wins": 0,
-        "win_rate": 0.0,
+        "games": 10,
+        "wins": 7,
+        "win_rate": 0.7,
         "detail": [
           {
             "game": 1,
             "mcts_color": "black",
             "winner": "white",
-            "black_score": 13.0,
-            "white_score": 38.5,
+            "black_score": 36.0,
+            "white_score": 41.5,
             "moves": 200,
-            "seconds": 88.9
+            "seconds": 94.67
           },
           {
             "game": 2,
             "mcts_color": "white",
-            "winner": "black",
-            "black_score": 67.0,
-            "white_score": 19.5,
-            "moves": 157,
-            "seconds": 62.85
+            "winner": "white",
+            "black_score": 7.0,
+            "white_score": 78.5,
+            "moves": 200,
+            "seconds": 89.3
           },
           {
             "game": 3,
             "mcts_color": "black",
             "winner": "white",
-            "black_score": 9.0,
-            "white_score": 53.5,
+            "black_score": 33.0,
+            "white_score": 33.5,
             "moves": 200,
-            "seconds": 90.37
+            "seconds": 86.86
           },
           {
             "game": 4,
             "mcts_color": "white",
             "winner": "black",
-            "black_score": 59.0,
-            "white_score": 26.5,
-            "moves": 200,
-            "seconds": 91.54
+            "black_score": 79.0,
+            "white_score": 7.5,
+            "moves": 175,
+            "seconds": 78.23
           },
           {
             "game": 5,
             "mcts_color": "black",
-            "winner": "white",
-            "black_score": 0.0,
-            "white_score": 86.5,
-            "moves": 180,
-            "seconds": 76.85
+            "winner": "black",
+            "black_score": 29.0,
+            "white_score": 10.5,
+            "moves": 200,
+            "seconds": 93.41
           },
           {
             "game": 6,
             "mcts_color": "white",
+            "winner": "white",
+            "black_score": 16.0,
+            "white_score": 43.5,
+            "moves": 200,
+            "seconds": 92.01
+          },
+          {
+            "game": 7,
+            "mcts_color": "black",
             "winner": "black",
             "black_score": 79.0,
             "white_score": 7.5,
-            "moves": 183,
-            "seconds": 76.0
+            "moves": 193,
+            "seconds": 78.54
+          },
+          {
+            "game": 8,
+            "mcts_color": "white",
+            "winner": "white",
+            "black_score": 7.0,
+            "white_score": 72.5,
+            "moves": 200,
+            "seconds": 89.4
+          },
+          {
+            "game": 9,
+            "mcts_color": "black",
+            "winner": "black",
+            "black_score": 74.0,
+            "white_score": 12.5,
+            "moves": 201,
+            "seconds": 77.75
+          },
+          {
+            "game": 10,
+            "mcts_color": "white",
+            "winner": "white",
+            "black_score": 10.0,
+            "white_score": 70.5,
+            "moves": 200,
+            "seconds": 84.96
           }
         ]
       }

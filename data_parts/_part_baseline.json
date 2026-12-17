@@ -1,0 +1,53 @@
+{
+  "baseline_labels": {
+    "config": {
+      "n_positions": 48,
+      "base_sims": 32,
+      "side_sims": 20,
+      "k_repeat": 3
+    },
+    "label_mean": -0.2896,
+    "label_sd": 0.5062,
+    "side_win_rate": 0.2708,
+    "label_quality": {
+      "territory": {
+        "r": -0.3506,
+        "ci": [
+          -0.5996,
+          -0.1092
+        ]
+      },
+      "liberty": {
+        "r": 0.1158,
+        "ci": [
+          -0.1542,
+          0.402
+        ]
+      },
+      "center": {
+        "r": -0.3269,
+        "ci": [
+          -0.5582,
+          -0.1071
+        ]
+      }
+    },
+    "r2_hand": -0.8664,
+    "r2_fit": -0.2765,
+    "weights_fit": [
+      -0.0291,
+      -0.0587,
+      -0.2656
+    ],
+    "cv_r2_fit_mean": -0.4947,
+    "cv_r2_fit_sd": 0.2882,
+    "cv_r2_hand_mean": -0.9843,
+    "cv_r2_hand_sd": 0.312,
+    "sign_stability": {
+      "territory": 11,
+      "liberty": 5,
+      "center": 3
+    },
+    "elapsed": 1123.2
+  }
+}

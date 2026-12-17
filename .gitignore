@@ -15,6 +15,8 @@ shots_video/
 
 # 实验日志（数据本身在 data_parts/ 和 data.json 里）
 logs/*.txt
+logs/*.png
+logs/*.jpg
 # 分批重跑的中间产物：合并完就进 data.json 了，不入库
 logs/*.json
 # 例外：深搜索标签稳定性检验是 merge_rerun.py 的输入源，必须跟着走

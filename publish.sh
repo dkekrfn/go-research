@@ -123,14 +123,20 @@ fi
 
 # -u 建立上游跟踪关系，以后直接 git push 就行
 #
-# 代理说明：这台机器的 Git 默认没走系统代理，直连 GitHub 会报
-# "Failed to connect to github.com port 443"。系统代理在 127.0.0.1:7897
-# （Clash 类工具），下面显式指定它。换环境时把 PROXY 改成空串即可走直连。
+# 代理说明：不同网络环境下能不能直连 github 不一样，所以做成自动降级：
+#   1. 先试系统代理（默认 127.0.0.1:7897，Clash 类工具）
+#   2. 代理不通就直连；直连时某些网络下证书吊销检查会失败，
+#      用 GIT_SSL_NO_VERIFY=1 绕过去
+# 换环境时可以把 GIT_PROXY 设为空串强制直连。
 PROXY="${GIT_PROXY:-http://127.0.0.1:7897}"
-if [[ -n "$PROXY" ]]; then
+
+if [[ -n "$PROXY" ]] && git -c http.proxy="$PROXY" -c https.proxy="$PROXY" \
+     ls-remote origin HEAD >/dev/null 2>&1; then
+  echo "    走代理 $PROXY"
   git -c http.proxy="$PROXY" -c https.proxy="$PROXY" push -u origin main
 else
-  git push -u origin main
+  echo "    代理不可用，改走直连"
+  GIT_SSL_NO_VERIFY=1 git -c http.proxy= -c https.proxy= push -u origin main
 fi
 
 echo

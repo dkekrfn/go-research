@@ -641,44 +641,51 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
   margin-right: 3px;
 }
 
-/* 棋盘百分比说明 */
+/* 棋盘百分比说明（收在侧栏里，details 可折叠） */
 .prob-legend {
-  margin-top: 16px;
-  padding: 16px 18px;
-  border: 1px solid var(--rule);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--paper-alt);
-  font-size: 12.5px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  font-size: 12px;
   color: var(--ink-soft);
-  line-height: 1.85;
+  line-height: 1.8;
 }
 
 .prob-legend-title {
   display: block;
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--accent);
-  margin-bottom: 8px;
+  cursor: pointer;
+  list-style: none;
+  margin-bottom: 0;
   letter-spacing: 0.02em;
 }
+.prob-legend-title::-webkit-details-marker { display: none; }
+.prob-legend-title::before { content: "▸ "; color: var(--ink-faint); }
+.prob-legend[open] .prob-legend-title { margin-bottom: 8px; }
+.prob-legend[open] .prob-legend-title::before { content: "▾ "; }
 
 .prob-legend ul {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 16px;
 }
 
-.prob-legend li { margin: 3px 0; }
+.prob-legend li { margin: 4px 0; }
 .prob-legend b { color: var(--ink); font-weight: 600; }
 
 .prob-legend code {
   font-family: Consolas, "SF Mono", Menlo, monospace;
-  font-size: 11.5px;
+  font-size: 11px;
   background: var(--accent-soft);
   color: var(--accent);
-  padding: 1px 5px;
+  padding: 1px 4px;
   border-radius: 3px;
 }
+
+/* 侧栏里的推演面板 */
+.side-block--forecast .prob-note { margin-top: 0; }
+.side-block--forecast h3 { margin-bottom: 10px; }
 
 /* 手数编号 */
 .move-num {
