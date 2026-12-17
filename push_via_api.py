@@ -89,10 +89,17 @@ def local_tree() -> dict[str, tuple[str, str]]:
 
 
 def upload_blob(item: tuple[str, str]) -> tuple[str, str]:
-    """上传一个文件，返回 (path, blob_sha)。"""
-    path, _sha = item
-    with open(path, "rb") as f:
-        content = f.read()
+    """上传一个文件，返回 (path, blob_sha)。
+
+    内容必须从 git 对象里取，不能直接读工作区文件：
+    工作区是 CRLF（Windows 检出），而仓库里存的是 LF（.gitattributes 统一过）。
+    直接读工作区会导致上传的 blob sha 和本地不一致，仓库里就混进了两种换行符。
+    """
+    path, sha = item
+    content = subprocess.run(
+        ["git", "cat-file", "blob", sha],
+        capture_output=True, check=True,
+    ).stdout
     res = api("POST", "/git/blobs", {
         "content": base64.b64encode(content).decode(),
         "encoding": "base64",
