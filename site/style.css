@@ -511,12 +511,41 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
   stroke-linejoin: round;
 }
 
+/* AI 视角的圆环稍大一点，与"你"的视角区分开 */
+.prob-ring--ai { stroke-dasharray: 0.42 0.16; }
+
 /* 概率文字说明 */
+.prob-line {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.prob-tag {
+  display: inline-block;
+  min-width: 2.2em;
+  padding: 0 6px;
+  margin-right: 8px;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 11px;
+  line-height: 1.7;
+  text-align: center;
+  color: var(--paper);
+  background: var(--accent);
+}
+
+.prob-tag--ai { background: var(--lose); }
+
 .prob-note {
   font-size: 12.5px;
   color: var(--ink-soft);
   margin: 10px 0 0;
   line-height: 1.7;
+}
+
+.prob-warn {
+  color: var(--lose);
+  font-size: 11.5px;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
 }
 
 .prob-note-foot {
@@ -809,35 +838,40 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
   font-style: italic;
 }
 
-/* --- 根号：钩与顶横线画在同一个 SVG 里 ---
-   横线的右端就是 viewBox 的右边缘，N 紧贴在横线正下方，
-   所以不会出现"横线穿过 N"或"横线够不到 N"的问题。 */
+/* --- 根号：用字符 √，靠上划线补出横线 ---
+   SVG 方案试过，横线总是和 N 重叠或错位。
+   字符方案不完美但稳定，不会出现"线穿过字母"这种明显错误。 */
 .sqrt {
   display: inline-block;
   position: relative;
-  vertical-align: -0.02em;
-  margin: 0 0.1em 0 0.04em;
-  width: 1.15em;
-  height: 1.15em;
+  vertical-align: baseline;
+  margin: 0 0.04em;
   line-height: 1;
 }
 
-.sqrt svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  color: var(--ink);
+.sqrt-sign {
+  font-size: 1.16em;
+  line-height: 1;
+  position: relative;
+  top: 0.02em;
 }
 
-/* N 放在横线下方 */
+/* 被开方内容上方的横线 */
 .sqrt-body {
-  position: absolute;
-  left: 0.62em;
-  top: 0.30em;
+  display: inline-block;
+  position: relative;
   font-weight: 500;
-  line-height: 1;
+  padding-top: 0.1em;
+}
+
+.sqrt-body::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: var(--ink);
 }
 
 /* f-term 里混排中文说明时，用无衬线体更易读 */

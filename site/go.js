@@ -83,14 +83,25 @@ export class GoBoard {
     return { stones, liberties };
   }
 
-  /** 在 i 落子会提掉对方的棋 */
+  /**
+   * 在 i 落子会提掉对方的棋。
+   *
+   * ⚠️ 提子条件是"对方这块棋的气**恰好只有 i 这一口**"（即对方在打吃），
+   *    不是"气已经为 0"。落子填掉这口气，整块才被提掉。
+   *    写成 `liberties.size === 0` 会导致**永远提不掉任何子**，
+   *    连带把"能提子所以不算自杀"这个豁免也弄丢了 ——
+   *    结果是引擎误判大量点为自杀，合法着法变少，棋下得又臭又偏。
+   */
   capturesAt(i) {
     const opp = this._opponent(this.toPlay);
     const captured = new Set();
     for (const nb of this.nbrs[i]) {
       if (this.cells[nb] === opp) {
         const { stones, liberties } = this.groupAndLiberties(nb);
-        if (liberties.size === 0) for (const s of stones) captured.add(s);
+        // 对方这块棋只剩一口气，且那口气就是 i -> 填掉后整块被提
+        if (liberties.size === 1 && liberties.has(i)) {
+          for (const s of stones) captured.add(s);
+        }
       }
     }
     return captured;
@@ -105,7 +116,11 @@ export class GoBoard {
     const opp = this._opponent(color);
     const captured = this.capturesAt(i);
 
-    // 自杀判定：临时落子后己方这块棋还有没有气
+    // 自杀判定：临时落子后己方这块棋还有没有气。
+    // 三种情况不算自杀：
+    //   1. 落子后能提掉对方 —— 提子腾出的空间就是自己的气
+    //   2. 挨着的己方棋块本来就有 2 口以上的气
+    //   3. 落子点旁边还有空点
     this.cells[i] = color;
     for (const s of captured) this.cells[s] = EMPTY;
     const { liberties } = this.groupAndLiberties(i);
@@ -279,8 +294,22 @@ function evaluateFor(board, color) {
   return board.toPlay === color ? evaluate(board) : -evaluate(board);
 }
 
-/** 随机模拟到终局，返回该局面行棋方视角的价值 [-1,1] */
-function rollout(board, rng, maxMoves = 120) {
+/**
+ * 随机模拟到终局，返回该局面行棋方视角的价值 [-1,1]
+ *
+ * leafEval 决定"模拟结束后怎么给这个叶子打分"：
+ *   'heuristic' —— 用启发式评估函数给当前位置打分（**默认**）
+ *   'score'     —— 用终局计分（棋子数 + 领地，含贴目）
+ *
+ * ⚠️ 为什么默认必须是 'heuristic'：
+ * 随机走子会把整个棋盘重新瓜分，终局计分**几乎不携带原局面的信息**
+ * （本项目的信噪比实验量化过：rollout 120 时信噪比只剩 0.83）。
+ * 用它打分，搜索就变成在拟合噪声 —— 表现是引擎偏爱某些无意义的位置
+ * （实测开局 16 次有 11 次落在同一行），而不是在评估棋局优劣。
+ *
+ * Python 版 MCTSEngine 的默认也是 'heuristic'，两边必须一致。
+ */
+function rollout(board, rng, maxMoves = 120, leafEval = 'heuristic') {
   // 注意：必须是 let —— 循环里要用 sim = sim.play(...) 推进棋局。
   // 用 const 会在第一次迭代就抛 "Assignment to constant variable"，
   // 导致整个 AI 回合静默失败（表现为 AI 一直不出手、不显示耗时）。
@@ -295,6 +324,13 @@ function rollout(board, rng, maxMoves = 120) {
     sim = sim.play(moves[Math.floor(rng() * moves.length)]);
   }
 
+  // 叶子打分
+  if (leafEval === 'heuristic') {
+    // 直接用启发式评估当前局面（不关心随机走子的结果）
+    return evaluateFor(sim, startColor);
+  }
+
+  // 'score'：走到终局就用终局比分
   if (sim.consecutivePasses >= 2) {
     const s = sim.score();
     const result = (s.black - s.white) / (sim.size * sim.size);
@@ -312,9 +348,11 @@ function rollout(board, rng, maxMoves = 120) {
  *   U(a) = c_puct*P(a)*sqrt(N)/(1+N(a))  探索项
  */
 export class MCTSEngine {
-  constructor(cPuct = 1.5, simulations = 120, seed = 1) {
+  constructor(cPuct = 1.5, simulations = 120, seed = 1, leafEval = 'heuristic') {
     this.cPuct = cPuct;
     this.simulations = simulations;
+    // leafEval: 'heuristic' 用启发式评估叶子；'score' 用随机终局计分
+    this.leafEval = leafEval;
     this.rng = mulberry32(seed);
     this.lastStats = null;
   }
@@ -382,9 +420,10 @@ export class MCTSEngine {
   }
 
   search(board) {
+    const rootBoard = board.copy();
     const root = {
       move: -1,
-      board: board.copy(),
+      board: rootBoard,
       parent: null,
       children: new Map(),
       visits: 0,
@@ -392,7 +431,7 @@ export class MCTSEngine {
       prior: 0,
     };
     this._expand(root);
-    if (!root.children.size) return { move: -1, root, stats: null };
+    if (!root.children.size) return { move: null, root, stats: null };
 
     for (let sim = 0; sim < this.simulations; sim++) {
       // --- 1. 选择 Selection ---
@@ -419,7 +458,7 @@ export class MCTSEngine {
         if (!node) break;
       }
       // 3. 模拟
-      let value = rollout(node.board, this.rng, 120);
+      let value = rollout(node.board, this.rng, 120, this.leafEval);
       // 4. 回传
       while (node) {
         node.visits++;
@@ -452,7 +491,12 @@ export class MCTSEngine {
     }
     this.lastStats = { visits, qValues, total, branches: root.children.size };
 
-    return { move: best ? best.move : -1, root, stats: this.lastStats };
+    // 对外统一返回 (row, col)，与 Python 版一致（pass 返回 null）。
+    // 之前返回的是棋盘索引，与 Python 的 (r,c) 语义不同，
+    // 跨语言对比时要额外换算，容易看错。
+    const chosen = best ? best.move : -1;
+    const moveRC = chosen >= 0 ? rootBoard.rowcol(chosen) : null;
+    return { move: moveRC, root, stats: this.lastStats };
   }
 }
 

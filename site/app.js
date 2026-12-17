@@ -33,6 +33,7 @@ function renderBoard(container, board, opts = {}) {
     coords = true,
     moveNumbers = null,
     probs = null,
+    probsAi = null,
   } = opts;
 
   // 每块棋盘的渐变 id 必须唯一，否则同页两块棋盘会互相串色。
@@ -96,32 +97,36 @@ function renderBoard(container, board, opts = {}) {
     }
   }
 
-  // --- 落子概率标注（前 3 名）---
+  // --- 落子概率标注（前 3 名 × 两个视角）---
   // 参考野狐的 AI 分析：把引擎对每个候选点的落子概率标在棋盘上。
-  // probs 是 { 棋盘索引: 概率(0~1) }，这里只标概率最高的三个点。
+  // probs   = "你"的视角（金色系实线圆环）
+  // probsAi = "AI"的视角（红色系虚线圆环）
   let probMarks = '';
   let probRings = '';
-  if (probs && probs.size) {
-    const ranked = [...probs.entries()]
+
+  const drawProbs = (map, palette, cls, scale) => {
+    if (!map || !map.size) return;
+    const ranked = [...map.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3);
-    const RANK_COLOR = ['#c9a227', '#8b6f1e', '#a8925a'];
     ranked.forEach(([idx, p], k) => {
       const r = Math.floor(idx / size);
       const c = idx % size;
       const cx = gridStart + c;
       const cy = gridStart + r;
-      // 圆环标记
+      const color = palette[k];
       probRings +=
-        `<circle class="prob-ring" cx="${cx}" cy="${cy}" r="${stoneR * 0.92}" ` +
-        `stroke="${RANK_COLOR[k]}" stroke-width="0.055" fill="none"/>`;
-      // 百分比标签（保留两位小数）
+        `<circle class="prob-ring prob-ring--${cls}" cx="${cx}" cy="${cy}" ` +
+        `r="${stoneR * scale}" stroke="${color}" stroke-width="0.05" fill="none"/>`;
       probMarks +=
-        `<text class="prob-label" x="${cx}" y="${cy + stoneR * 1.32}" ` +
-        `text-anchor="middle" dominant-baseline="middle" ` +
-        `fill="${RANK_COLOR[k]}">${(p * 100).toFixed(2)}%</text>`;
+        `<text class="prob-label prob-label--${cls}" x="${cx}" ` +
+        `y="${cy + stoneR * (scale * 1.45)}" text-anchor="middle" ` +
+        `dominant-baseline="middle" fill="${color}">${(p * 100).toFixed(2)}%</text>`;
     });
-  }
+  };
+
+  drawProbs(probs, ['#c9a227', '#8b6f1e', '#a8925a'], 'you', 0.92);
+  drawProbs(probsAi, ['#9b3b32', '#b5695f', '#c99b95'], 'ai', 0.72);
 
   // --- 棋子与交互层 ---
   let stones = '';
@@ -230,7 +235,9 @@ class GameController {
     // 手数编号：棋盘索引 -> 手数（用于在棋子上显示数字）
     this.moveNumbers = new Map();
     // 落子概率：棋盘索引 -> 概率（引擎搜索结果归一化）
+    // probs = "你"的视角，probsAi = "AI"的视角
     this.probs = new Map();
+    this.probsAi = new Map();
     this.engine = null;
     this.busy = false;
     this.humanColor = BLACK;
@@ -309,6 +316,7 @@ class GameController {
     this.history = [];
     this.moveNumbers = new Map();
     this.probs = new Map();
+    this.probsAi = new Map();
     this.engine = new MCTSEngine(1.5, this.simulations, Math.floor(Math.random() * 1e9));
     this.el.overlay.hidden = true;
     this.el.heatNote.textContent = '等待 AI 落子后显示。';
@@ -323,6 +331,7 @@ class GameController {
       lastMove: this.board.lastMove,
       moveNumbers: this.moveNumbers,
       probs: this.probs,
+      probsAi: this.probsAi,
     });
     const black = this.board.toPlay === BLACK;
     this.el.turnDot.classList.toggle('is-white', !black);
@@ -379,16 +388,20 @@ class GameController {
     const elapsed = performance.now() - t0;
 
     this.el.infoTime.textContent = `${(elapsed / 1000).toFixed(2)} 秒`;
+
+    // search() 现在返回 (row, col)，落子前转回棋盘索引
+    const idx = move ? this.board.idx(move[0], move[1]) : -1;
+
     if (stats) {
-      const best = stats.visits[move] || 0;
+      const best = stats.visits[idx] || 0;
       const rate = best > 0 ? (best / stats.total) * 100 : 0;
       this.el.infoEval.textContent = `${rate.toFixed(0)}%`;
       this.renderHeat(stats);
     }
 
     this.history.push(this.board);
-    this.board = this.board.play(move);
-    if (move >= 0) this.moveNumbers.set(move, this.board.moveNumber);
+    this.board = this.board.play(idx);
+    if (idx >= 0) this.moveNumbers.set(idx, this.board.moveNumber);
     this.busy = false;
     this.render();
 
@@ -396,72 +409,107 @@ class GameController {
       this.showResult();
     } else if (this.board.toPlay === this.humanColor) {
       this.el.hint.textContent = '点击交叉点落子。';
-      // 轮到玩家了：实时给出对手视角的落子概率（野狐式 AI 分析）
-      this.analyzeProbs();
-      this.render();
+      // 轮到玩家了：实时给出落子概率（野狐式 AI 分析，双视角）
+      this.analyzeProbs().then(() => this.render());
     }
   }
 
   /**
    * 落子概率分析（参考野狐的 AI 分析视图）。
    *
-   * 做法：站在**玩家的对手方**视角跑一次搜索，
-   * 把每个候选分支的访问次数归一化成落子概率。
+   * 同时给出**两个视角**：
+   *   · "你"  —— 引擎站在当前行棋方（玩家）的角度，认为**你会**下在哪
+   *   · "AI"  —— 引擎站在 AI 的角度，认为**它自己**会下在哪
+   *
+   * 两个视角的意义不同：
+   *   "你" 的分布告诉你 AI 怎么应对你的选择；
+   *   "AI" 的分布告诉你 AI 心里在想哪 —— 它俩不一样，
+   *   说明 AI 认为双方的最佳着法不同，这正是有价值的信号。
    *
    * 为什么用访问次数而不是 Q 值：
    * 访问次数是"搜索把多少算力分给了这个点"，本质上就是策略网络的输出；
    * Q 值是这个点的胜率估计，两者含义不同。野狐展示的也是前者。
    *
-   * ⚠️ 用一个**独立的引擎实例**做分析，不复用 AI 对局的那个 ——
-   * 否则随机数状态会互相干扰，AI 的着法会被分析过程带偏。
+   * ⚠️ 用**独立的引擎实例**做分析，不复用 AI 对局的那个 ——
+   *    否则随机数状态会互相干扰，AI 的着法会被分析过程带偏。
    */
-  analyzeProbs() {
+  async analyzeProbs() {
     if (this.busy) return;
     if (this.board.isTerminal()) return;
 
-    // ⚠️ 关键：直接用当前棋盘搜，**不要改 toPlay**。
-    //
-    // 引擎返回的是"当前行棋方下一步会落在哪"。
-    // 在玩家回合，当前行棋方就是玩家 —— 所以这正是玩家要的分布。
-    //
-    // 之前试过把 toPlay 改成对手再来搜，结果是：
-    //   ① 棋盘的合法性判断、提子逻辑都基于被篡改的行棋方，局面是错的；
-    //   ② 分布算出来是"对手会落在哪"，答非所问。
-    //
-    // 用独立引擎实例，避免随机数状态干扰 AI 对局。
-    const oppEngine = new MCTSEngine(
-      1.5,
-      Math.max(60, this.simulations),
-      Math.floor(Math.random() * 1e9),
-    );
+    // 分析用的模拟次数要比对局时多：只有 ~80 个候选点，
+    // 120 次模拟平均每点才分到 1.5 次，概率全是 1.8% 这种没意义的数字。
+    // 提到 600 次左右，分布才有区分度。
+    const sims = Math.max(400, this.simulations * 4);
+
+    // 让出主线程，避免分析过程卡住界面
+    await new Promise((r) => setTimeout(r, 0));
 
     const t0 = performance.now();
-    const { stats } = oppEngine.search(this.board);
+
+    // --- 视角一：当前行棋方（玩家）---
+    const playerEngine = new MCTSEngine(1.5, sims, Math.floor(Math.random() * 1e9));
+    const { stats: playerStats } = playerEngine.search(this.board);
+
+    // --- 视角二：AI ---
+    // 把行棋方换成 AI，得到"如果现在轮到 AI，它会下哪"。
+    // 这在规则上不成立（不能连走两次），但作为**意图分析**是有意义的：
+    // 它回答的是"AI 认为这盘棋眼下该走哪"。
+    const aiBoard = this.board.copy();
+    aiBoard.toPlay = this.humanColor === BLACK ? WHITE : BLACK;
+    const aiEngine = new MCTSEngine(1.5, sims, Math.floor(Math.random() * 1e9));
+    const { stats: aiStats } = aiEngine.search(aiBoard);
+
     const elapsed = performance.now() - t0;
 
-    this.probs = new Map();
-    if (stats && stats.total > 0) {
-      for (const key in stats.visits) {
-        const idx = parseInt(key, 10);
-        if (idx < 0) continue; // pass 不算落子点
-        this.probs.set(idx, stats.visits[idx] / stats.total);
+    const toMap = (stats) => {
+      const m = new Map();
+      if (stats && stats.total > 0) {
+        for (const key in stats.visits) {
+          const idx = parseInt(key, 10);
+          if (idx < 0) continue; // pass 不算落子点
+          m.set(idx, stats.visits[idx] / stats.total);
+        }
       }
-    }
+      return m;
+    };
 
-    // 概率最高的三个点，文字说明
-    const top = [...this.probs.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([idx, p]) => {
-        const r = Math.floor(idx / SIZE), c = idx % SIZE;
-        return `(${r + 1},${c + 1}) ${(p * 100).toFixed(2)}%`;
-      });
+    this.probs = toMap(playerStats);
+    this.probsAi = toMap(aiStats);
+
+    // 文字说明：两个视角的前 3 名
+    //
+    // ⚠️ 塌缩检测：flat MCTS 有一个固有缺陷 —— 随机 rollout 的噪声很大，
+    // 某个分支一旦随机得到一次高值，它的 Q 值就被"固化"，
+    // 之后每次模拟都回到它，Q 的方差越来越小、探索项越来越小，
+    // 于是全部算力都压在一条路径上（实测出现过 120/120）。
+    //
+    // 这时显示出来的 99% 是**噪声的产物**，不是真实的把握。
+    // 遇到这种情况必须如实说明，而不是假装引擎很确定。
+    const isCollapsed = (map) => {
+      const top = Math.max(...map.values());
+      return top > 0.6;
+    };
+
+    const fmt = (map) => {
+      const ranked = [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+      const body = ranked
+        .map(([idx, p]) => {
+          const r = Math.floor(idx / SIZE), c = idx % SIZE;
+          return `(${r + 1},${c + 1}) ${(p * 100).toFixed(2)}%`;
+        })
+        .join('　');
+      return isCollapsed(map) ? body + ' <span class="prob-warn">（算力塌缩，数值不可靠）</span>' : body;
+    };
 
     if (this.el.probNote) {
       this.el.probNote.innerHTML =
-        `AI 评估的落子概率（前 3）：${top.join('　')}` +
-        `<span class="prob-note-foot">用 ${Math.max(60, this.simulations)} 次模拟估算，耗时 ${(elapsed / 1000).toFixed(2)} 秒。` +
-        `概率 = 该分支获得的模拟次数占比。</span>`;
+        `<span class="prob-line"><span class="prob-tag prob-tag--you">你</span>${fmt(this.probs)}</span>` +
+        `<span class="prob-line"><span class="prob-tag prob-tag--ai">AI</span>${fmt(this.probsAi)}</span>` +
+        `<span class="prob-note-foot">` +
+        `两个视角各用 ${sims} 次模拟估算，耗时 ${(elapsed / 1000).toFixed(2)} 秒。` +
+        `概率 = 该分支获得的模拟次数占比；两者不同说明 AI 认为双方的最佳着法不一样。` +
+        `</span>`;
     }
   }
 
@@ -556,7 +604,7 @@ function renderMCTSDiagram() {
       <div class="f-row">
         <span class="f-name">U(a)</span>
         <span class="f-op">=</span>
-        <span class="f-term"><span class="frac"><span class="num">c<sub>puct</sub> · P(a) · <span class="sqrt"><svg viewBox="0 0 14 20" preserveAspectRatio="none" aria-hidden="true"><path d="M1 12.5 L4 12.5 L4.9 2.5 L8.2 18 L9.3 12.5 L14 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sqrt-body">N</span></span></span><span class="den">1 + N(a)</span></span></span>
+        <span class="f-term"><span class="frac"><span class="num">c<sub>puct</sub> · P(a) · <span class="sqrt"><span class="sqrt-sign">√</span><span class="sqrt-body">N</span></span></span><span class="den">1 + N(a)</span></span></span>
         <span class="f-note-inline">探索：访问越少越不确定，越值得多看</span>
       </div>
       <p class="f-note">
