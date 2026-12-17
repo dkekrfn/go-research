@@ -243,7 +243,7 @@ git push -u origin main
 
 | 报错 | 原因 | 怎么办 |
 |---|---|---|
-| `fatal: unable to access ... CONNECT tunnel failed` | 网络被代理拦了 | 关掉代理，或换网络；也可以在 IDE 的终端里重试 |
+| `fatal: unable to access ... CONNECT tunnel failed` | Git 没走系统代理（直连 GitHub 会超时） | 显式指定系统代理的端口：`git -c http.proxy=http://127.0.0.1:7897 -c https.proxy=http://127.0.0.1:7897 push`。端口以本机 Clash / 代理工具为准，可以用 `git config --get http.proxy` 查；`publish.sh` 已内置 7897 |
 | `rejected: fetch first` | 远程有你本地没有的提交 | 先 `git pull --rebase origin main`，解决冲突后再推 |
 | `Authentication failed` | 没配好凭据 | 换 HTTPS 令牌，或改用 SSH 密钥（`git remote set-url origin git@github.com:...`） |
 | `Permission denied` | 当前账号对这个仓库没有写权限 | 确认仓库名和账号；`ssh -T git@github.com` 可以测认证 |
@@ -251,6 +251,29 @@ git push -u origin main
 页脚会自动显示当前版本号、构建时间与提交号，评审一眼能看出进度。
 
 **仓库地址**写在 `REPO_URL` 文件里（纯文本一行），换仓库不用改代码。
+
+### 网站上线：Pages 为什么指向 docs/ 而不是 site/
+
+GitHub Pages 的 Source 只接受 `/` 或 `/docs`，不接受 `/site`。
+网页源文件放在 `site/` 便于开发，发布目录用 `docs/`。
+`python build_site.py` 的最后一步会把 `site/` 完整同步到 `docs/`，
+所以每次发布只要跑构建，不用手动复制。
+
+Pages 设置（仓库 Settings → Pages）：
+
+- Source: **Deploy from a branch**
+- Branch: **main** / **/docs**
+
+网站地址：`https://dkekrfn.github.io/go-research/`
+
+> 踩过的坑：仓库根目录没有 `index.html` 时，Pages 会返回一个自带的 404 页面
+> （它引用 `assets/css/style.css` 和 `anchor.js`），而不是我们的网站。
+> 单看 HTTP 200 会误判成发布成功——要检查页面里有没有 `mcts-diagram`、
+> `part-divider` 这些我们的元素才算数。
+
+> 另一个坑：曾添加过 GitHub Actions 部署 workflow，但 Pages 的 `build_type`
+> 仍是 legacy 时，API 切换会返回 404，两个流程会互相打架。
+> 现在已统一用 legacy + `/docs`，workflow 文件保留但不影响发布。
 
 ---
 
