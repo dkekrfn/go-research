@@ -83,7 +83,7 @@ def inject_inline_data(merged: dict) -> None:
     with open(SITE_HTML, encoding="utf-8") as f:
         html = f.read()
 
-    payload = json.dumps(merged, ensure_ascii=False, indent=2)
+    payload = json.dumps(merged, ensure_ascii=False, indent=2, allow_nan=False)
     # 防止 JSON 内容意外截断 script 标签
     payload = payload.replace("</", "<\\/")
 

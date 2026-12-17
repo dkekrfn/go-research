@@ -1,0 +1,71 @@
+{
+  "leaf_eval": {
+    "points": [
+      {
+        "leaf_eval": "heuristic",
+        "simulations": 60,
+        "rollout": 30,
+        "games": 5,
+        "wins": 2,
+        "win_rate": 0.4
+      },
+      {
+        "leaf_eval": "heuristic",
+        "simulations": 200,
+        "rollout": 30,
+        "games": 5,
+        "wins": 5,
+        "win_rate": 1.0
+      },
+      {
+        "leaf_eval": "score",
+        "simulations": 60,
+        "rollout": 30,
+        "games": 5,
+        "wins": 1,
+        "win_rate": 0.2
+      },
+      {
+        "leaf_eval": "score",
+        "simulations": 200,
+        "rollout": 30,
+        "games": 5,
+        "wins": 4,
+        "win_rate": 0.8
+      },
+      {
+        "leaf_eval": "heuristic",
+        "simulations": 60,
+        "rollout": 120,
+        "games": 5,
+        "wins": 0,
+        "win_rate": 0.0
+      },
+      {
+        "leaf_eval": "heuristic",
+        "simulations": 200,
+        "rollout": 120,
+        "games": 5,
+        "wins": 3,
+        "win_rate": 0.6
+      },
+      {
+        "leaf_eval": "score",
+        "simulations": 60,
+        "rollout": 120,
+        "games": 5,
+        "wins": 1,
+        "win_rate": 0.2
+      },
+      {
+        "leaf_eval": "score",
+        "simulations": 200,
+        "rollout": 120,
+        "games": 5,
+        "wins": 3,
+        "win_rate": 0.6
+      }
+    ],
+    "opponent": "greedy"
+  }
+}

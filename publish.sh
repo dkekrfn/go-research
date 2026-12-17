@@ -56,6 +56,23 @@ if [[ $DRY_RUN -eq 0 ]]; then
   python -m unittest test_go_board test_mcts_correctness 2>&1 | tail -3
   node parity_test.mjs 2>&1 | tail -2
   node parity_rollout_test.mjs 2>&1 | tail -2
+  # JSON 合法性：Infinity / NaN 会让浏览器 JSON.parse 失败，
+  # 页面上所有图表静默消失但 HTTP 仍是 200。必须拦在发布之前。
+  python verify_json.py
+
+  # 浏览器端到端：起个临时静态服务器，点一次棋盘、查一次画布，跑完就关
+  if [[ -d node_modules/playwright ]]; then
+    echo "    浏览器端到端…"
+    PORT=8766
+    python -m http.server "$PORT" --bind 127.0.0.1 --directory site >/dev/null 2>&1 &
+    SRV_PID=$!
+    # 无论从哪一步退出，都要把临时服务器收掉
+    trap 'kill $SRV_PID 2>/dev/null || true' EXIT
+    sleep 1.5
+    SITE_URL="http://127.0.0.1:$PORT/index.html" node e2e_test.mjs 2>&1 | tail -4
+    kill $SRV_PID 2>/dev/null || true
+    trap - EXIT
+  fi
   echo "    测试通过"
   echo
 fi

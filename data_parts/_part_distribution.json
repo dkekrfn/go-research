@@ -1,0 +1,121 @@
+{
+  "distribution": {
+    "simulations": 200,
+    "best_move": [
+      7,
+      2
+    ],
+    "total_branches": 82,
+    "total_visits": 200,
+    "distribution": [
+      {
+        "move": [
+          7,
+          2
+        ],
+        "label": "(7,2)",
+        "visits": 72,
+        "percent": 36.0
+      },
+      {
+        "move": [
+          7,
+          1
+        ],
+        "label": "(7,1)",
+        "visits": 35,
+        "percent": 17.5
+      },
+      {
+        "move": [
+          7,
+          8
+        ],
+        "label": "(7,8)",
+        "visits": 19,
+        "percent": 9.5
+      },
+      {
+        "move": [
+          6,
+          4
+        ],
+        "label": "(6,4)",
+        "visits": 17,
+        "percent": 8.5
+      },
+      {
+        "move": [
+          7,
+          3
+        ],
+        "label": "(7,3)",
+        "visits": 14,
+        "percent": 7.0
+      },
+      {
+        "move": [
+          6,
+          8
+        ],
+        "label": "(6,8)",
+        "visits": 11,
+        "percent": 5.5
+      },
+      {
+        "move": [
+          7,
+          0
+        ],
+        "label": "(7,0)",
+        "visits": 5,
+        "percent": 2.5
+      },
+      {
+        "move": [
+          7,
+          5
+        ],
+        "label": "(7,5)",
+        "visits": 4,
+        "percent": 2.0
+      },
+      {
+        "move": [
+          6,
+          7
+        ],
+        "label": "(6,7)",
+        "visits": 3,
+        "percent": 1.5
+      },
+      {
+        "move": [
+          7,
+          6
+        ],
+        "label": "(7,6)",
+        "visits": 3,
+        "percent": 1.5
+      },
+      {
+        "move": [
+          6,
+          5
+        ],
+        "label": "(6,5)",
+        "visits": 2,
+        "percent": 1.0
+      },
+      {
+        "move": [
+          7,
+          4
+        ],
+        "label": "(7,4)",
+        "visits": 2,
+        "percent": 1.0
+      }
+    ]
+  }
+}

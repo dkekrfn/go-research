@@ -1,0 +1,32 @@
+{
+  "scaling": {
+    "points": [
+      {
+        "simulations": 40,
+        "games": 10,
+        "wins": 3,
+        "win_rate": 0.3
+      },
+      {
+        "simulations": 100,
+        "games": 10,
+        "wins": 7,
+        "win_rate": 0.7
+      },
+      {
+        "simulations": 200,
+        "games": 10,
+        "wins": 9,
+        "win_rate": 0.9
+      },
+      {
+        "simulations": 400,
+        "games": 10,
+        "wins": 9,
+        "win_rate": 0.9
+      }
+    ],
+    "opponent": "greedy",
+    "rollout": 30
+  }
+}

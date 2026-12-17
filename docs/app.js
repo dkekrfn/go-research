@@ -135,7 +135,7 @@ function renderBoard(container, board, opts = {}) {
         `fill="${color}" style="font-weight:600">${f.ply}</text>` +
         `<text class="prob-label prob-label--${cls}" x="${cx}" ` +
         `y="${cy + stoneR * (scale * 1.5)}" text-anchor="middle" ` +
-        `dominant-baseline="middle" fill="${color}">${(best.p * 100).toFixed(1)}%</text>`;
+        `dominant-baseline="middle" fill="${color}">${(best.p * 100).toFixed(2)}%</text>`;
     });
   } else if (probs && probs.size) {
     // 兜底：万一推演还没跑出来，退回旧版"当前局面前三"
@@ -538,27 +538,38 @@ class GameController {
     this.probsAi = new Map();
 
     if (this.el.probNote) {
-      const fmtMove = (m) => {
-        const r = Math.floor(m.idx / SIZE), c = m.idx % SIZE;
-        return `(${r + 1},${c + 1}) ${(m.p * 100).toFixed(2)}%`;
-      };
+      const RANK_MARKS = ['①', '②', '③'];
       const lines = forecast.map((f) => {
         const side = f.color === BLACK
           ? '<span class="prob-tag prob-tag--you">黑</span>'
           : '<span class="prob-tag prob-tag--ai">白</span>';
         const who = f.ply === 1 ? '下一手' : `第 ${f.ply} 手`;
-        const seq = f.moves.map(fmtMove).join('　');
+        // 每一手单独一行，候选点用 ①②③ 标出排名。
+        // 之前三个点平铺在一行，很容易被看成"三手"，
+        // 或者拿这一手的第三名去跟棋盘上另一手的最佳点比。
+        const cands = f.moves.map((m, i) => {
+          const r = Math.floor(m.idx / SIZE), c = m.idx % SIZE;
+          return `<span class="prob-cand">` +
+            `<i class="prob-rank">${RANK_MARKS[i] || i + 1}</i>` +
+            `(${r + 1},${c + 1}) <b>${(m.p * 100).toFixed(2)}%</b></span>`;
+        }).join('');
         // 塌缩警告：单一分支超过 60% 时如实标注（修复后极少出现，但保留兜底）
         const warn = f.moves[0].p > 0.6
-          ? ' <span class="prob-warn">（算力集中，仅供参考）</span>' : '';
-        return `<span class="prob-line">${who} ${side}${seq}${warn}</span>`;
+          ? ' <span class="prob-warn">（算力过度集中，仅供参考）</span>' : '';
+        return `<span class="prob-hand">` +
+          `<span class="prob-hand-title">${who} ${side}</span>` +
+          `<span class="prob-cands">${cands}</span>${warn}</span>`;
       }).join('');
 
       this.el.probNote.innerHTML = lines +
         `<span class="prob-note-foot">` +
         `每手用 ${sims} 次模拟，沿 AI 的最佳着法往后推演 ${forecast.length} 手，` +
-        `耗时 ${(elapsed / 1000).toFixed(2)} 秒。灰色数字是 AI 认为的接下来走法，` +
-        `不会替你落子。概率 = 该点获得的模拟次数占比。` +
+        `耗时 ${(elapsed / 1000).toFixed(2)} 秒。<br>` +
+        `<strong>每一行是那一手搜索内部的前三名候选</strong>（①②③ 是排名），` +
+        `行与行之间不能横向比较 —— ` +
+        `棋盘上标着 1/2/3 的圈，是<strong>各手最佳点</strong>在那一手里的占比，` +
+        `对应该行第①名。灰色数字是 AI 认为的接下来走法，不会替你落子。` +
+        `概率 = 该点获得的模拟次数占比。` +
         `</span>`;
     }
   }
@@ -582,7 +593,7 @@ class GameController {
     const desc = top.map(([k, v]) => {
       const i = parseInt(k, 10);
       const r = Math.floor(i / SIZE), c = i % SIZE;
-      return `(${r + 1},${c + 1}) ${((v / stats.total) * 100).toFixed(1)}%`;
+      return `(${r + 1},${c + 1}) ${((v / stats.total) * 100).toFixed(2)}%`;
     }).join('　');
     this.el.heatNote.textContent = `AI 把算力集中在：${desc}`;
   }
@@ -791,6 +802,101 @@ function makeCharts(data) {
     }
   }
 
+  /* --- 算力-胜率曲线 --- */
+  // 这组数据一直在采，但一直没画出来。补上：它是 AlphaGo 论文里
+  // "更多计算带来更强棋力"这一核心主张的最小复现版本。
+  const scaling = data.scaling?.points || [];
+  if (scaling.length) {
+    const ctx = document.getElementById('chart-scaling');
+    if (ctx) {
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: scaling.map((p) => `${p.simulations} 次`),
+          datasets: [
+            {
+              label: '对贪心基线胜率',
+              data: scaling.map((p) => Math.round(p.win_rate * 100)),
+              borderColor: CHART_COLORS.accent,
+              backgroundColor: 'rgba(127, 227, 208, 0.10)',
+              borderWidth: 2,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              pointBackgroundColor: CHART_COLORS.accent,
+              pointBorderColor: CHART_COLORS.paper,
+              pointBorderWidth: 1.5,
+              tension: 0.25,
+              fill: true,
+            },
+            {
+              label: '平手线（50%）',
+              data: scaling.map(() => 50),
+              borderColor: 'rgba(255, 139, 152, 0.5)',
+              borderWidth: 1,
+              borderDash: [5, 4],
+              pointRadius: 0,
+              fill: false,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: true,
+              position: 'bottom',
+              labels: { boxWidth: 12, boxHeight: 12, padding: 16, color: CHART_COLORS.soft },
+            },
+          },
+          scales: {
+            y: {
+              min: 0,
+              max: 100,
+              ticks: { callback: (v) => `${v}%` },
+              grid: { color: CHART_COLORS.rule },
+            },
+            x: { ticks: { autoSkip: false }, grid: { display: false } },
+          },
+        },
+      });
+
+      const note = document.getElementById('note-scaling');
+      if (note) {
+        const games = scaling[0].games;
+        const first = scaling[0];
+        const last = scaling[scaling.length - 1];
+        const best = scaling.reduce((a, b) => (b.win_rate > a.win_rate ? b : a));
+        // 胜率的标准误估计：p=0.5 时最坏情况的 sqrt(0.25/n)
+        const se = Math.round(Math.sqrt(0.25 / games) * 100);
+        const monotone = scaling.every((p, i) => i === 0 || p.win_rate >= scaling[i - 1].win_rate);
+        const rising = last.win_rate > first.win_rate;
+
+        let verdict;
+        if (monotone) {
+          verdict = `曲线<strong>单调上升</strong>：模拟次数从 ${first.simulations} 涨到 ` +
+            `${last.simulations}，胜率从 ${Math.round(first.win_rate * 100)}% 升到 ` +
+            `${Math.round(last.win_rate * 100)}%。这就是 AlphaGo 那篇论文里` +
+            `"更多计算 = 更强棋力"的最小复现——同引擎、同评估函数，唯一变量是算力。`;
+        } else if (rising) {
+          verdict = `整体方向成立：模拟次数从 ${first.simulations} 涨到 ${last.simulations}，` +
+            `胜率从 ${Math.round(first.win_rate * 100)}% 升到 ${Math.round(last.win_rate * 100)}%。` +
+            `中间档有起伏——每档只有 ${games} 局，胜率的标准误约 ±${se}%，` +
+            `所以相邻档之间的差别要大于这个数才算数。`;
+        } else {
+          verdict = `这里出现了一个<strong>反直觉的结果</strong>：算力翻了几倍，胜率却没有跟着涨。` +
+            `这不是搜索框架不行，而是<strong>叶子评估太弱</strong>——` +
+            `多出来的模拟次数都拿去重复同一套粗糙的启发式评分，` +
+            `精度提升追不上噪声。`;
+        }
+
+        note.innerHTML = verdict +
+          `<span class="chart-foot">（每档 ${games} 局 · 最优档为 ${best.simulations} 次模拟 · ` +
+          `胜率标准误约 ±${se}% · 9×9 棋盘 · 对手是单步贪心基线）</span>`;
+      }
+    }
+  }
+
   /* --- 叶子值的信噪比 --- */
   const infoPoints = data.leaf_info?.points || [];
   if (infoPoints.length) {
@@ -971,6 +1077,45 @@ function makeCharts(data) {
     }
   }
 
+  /* --- 深搜索标签：手工权重本身站不站得住 --- */
+  // 上一段实验说"权重最大的特征最经不起扰动"。这里换个角度再验一次：
+  // 拿 MCTS 自己的搜索结果当标准答案（深搜索标签），学一组权重出来，
+  // 再看它在"没见过的局面"上解释不解释得动。
+  const deep = data.deep_label_stability;
+  if (deep) {
+    const body = document.getElementById('deep-stability-body');
+    if (body) {
+      const sign = deep.sign_positive_rate || {};
+      const pc = (v) => `${Math.round((v || 0) * 100)}%`;
+      body.innerHTML =
+        `<p>上一段实验说"权重最大的那个特征最经不起扰动"。这里换个角度再验一次：` +
+        `拿 MCTS 自己的搜索结果当<strong>标准答案</strong>（深搜索标签），` +
+        `学一组权重出来，再看它在<strong>没见过的局面</strong>上解释不解释得动。</p>` +
+
+        `<p>学出来的权重，交叉验证 R² = <strong>${deep.cv_r2_fit_mean.toFixed(3)}</strong>` +
+        ` ± ${deep.cv_r2_fit_sd.toFixed(3)}；` +
+        `手工权重（0.6 / 0.25 / 0.15）的 R² = ` +
+        `<strong>${deep.cv_r2_hand_mean.toFixed(3)}</strong> ± ${deep.cv_r2_hand_sd.toFixed(3)}。` +
+        `<strong>手工权重这个数是负的</strong>——意味着它在没见过的局面上，` +
+        `比"什么都不看、直接取平均"还差。</p>` +
+
+        `<p>再看每个特征到底该给多少权重（${deep.config.n_sign} 次对半抽样里，` +
+        `权重为正的比例）：<strong>中心 ${pc(sign.center)}</strong>、` +
+        `<strong>气数 ${pc(sign.liberty)}</strong>，` +
+        `而<strong>领地只有 ${pc(sign.territory)}</strong>。` +
+        `手工权重给中心 0.15、给领地 0.6——` +
+        `<strong>权重最大的那个，恰恰是最不稳定的那个</strong>。` +
+        `两条完全不同的路径（扰动稳定性、泛化稳定性）指向了同一个结论。</p>` +
+
+        `<p>这才是"评估函数该学、不该手写"的真正理由：` +
+        `不是手写的精度不够，而是<strong>手写的人根本不知道自己写对了没有</strong>——` +
+        `写完之后没有任何办法回头检验它。</p>` +
+        `<p class="chart-foot">（${deep.config.n_positions} 个局面，` +
+        `每个局面的标签由 ${deep.config.search_sims} 次模拟的深搜索给出；` +
+        `交叉验证 ${deep.config.n_cv} 次随机对半抽样，测的是没参与拟合的那一半）</p>`;
+    }
+  }
+
   /* --- 叶子评估策略对照 --- */
   const leafData = data.leaf_eval?.points || [];
   if (leafData.length) {
@@ -1072,11 +1217,16 @@ function makeCharts(data) {
 
       const note = document.getElementById('note-leaf');
       if (note && hRow && sRow) {
+        const se = Math.round(Math.sqrt(0.25 / hRow.games) * 100);
+        const gap = Math.abs(Math.round((hRow.win_rate - sRow.win_rate) * 100));
         note.innerHTML = `同样的引擎、同样的基线、同样的算力，<strong>只换叶子评估方式</strong>：` +
           `启发式评估 <strong>${hRow.wins}/${hRow.games}</strong> 局，` +
           `随机终局计分 <strong>${sRow.wins}/${sRow.games}</strong> 局。` +
-          `差距的根源是：随机 rollout 结束时棋盘已被重新瓜分，` +
-          `终局比分不再反映原局面的优劣，MCTS 因此失去了学习信号。` +
+          `机制上说得通：随机 rollout 结束时棋盘已被重新瓜分，` +
+          `终局比分不再反映原局面的优劣，MCTS 拿到的学习信号更弱。` +
+          `但这一格只差 ${gap} 个百分点，而每档 ${hRow.games} 局的标准就有 ±${se}%——` +
+          `<strong>差距小于这个数还算不出胜负</strong>，` +
+          `这一组的具体量级请看上面 Q2 里的效应量对比。` +
           `<span class="chart-foot">（rollout ${hRow.rollout} 步 · ${hRow.simulations} 次模拟 · 每档 ${hRow.games} 局）</span>`;
       }
     }
@@ -1121,17 +1271,22 @@ function makeCharts(data) {
         const first = sweep[0];
         const last = sweep[sweep.length - 1];
         const best = sweep.reduce((a, b) => (b.win_rate > a.win_rate ? b : a));
+        const worst = sweep.reduce((a, b) => (b.win_rate < a.win_rate ? b : a));
         const timeRatio = (last.seconds / Math.max(first.seconds, 0.1)).toFixed(1);
+        const se = Math.round(Math.sqrt(0.25 / first.games) * 100);
+        const spread = Math.round((best.win_rate - worst.win_rate) * 100);
         note.innerHTML =
-          `随机模拟走得越远，<strong>棋力反而越差</strong>：` +
-          `rollout ${first.rollout} 时胜率 ${Math.round(first.win_rate * 100)}%，` +
-          `rollout ${last.rollout} 时只剩 ${Math.round(last.win_rate * 100)}%，` +
-          `而一局耗时涨了 <strong>${timeRatio} 倍</strong>。` +
-          `原因是随机走子把局面搅乱，叶子值里残存的原局面信息越来越少——` +
-          `<strong>算力投在了噪声上</strong>。` +
-          `所以本项目主实验取 rollout=30；叶子评估对照实验必须取 rollout=120，` +
-          `否则"随机终局计分"走不到终局，会退化成启发式评估，两种策略就变成同一件事。` +
-          `<span class="chart-foot">（每档 ${first.games} 局 · 最优档为 rollout ${best.rollout} · 9×9 棋盘 · 200 次模拟）</span>`;
+          `四个档位的胜率落在 ${Math.round(worst.win_rate * 100)}% ~ ` +
+          `${Math.round(best.win_rate * 100)}% 之间，极差 ${spread} 个百分点，` +
+          `而每档 ${first.games} 局的标准误就有 ±${se}%——` +
+          `<strong>在这个样本量下，读不出 rollout 长度的系统性影响</strong>。` +
+          `但耗时差得很远：rollout ${first.rollout} 一档要 ${Math.round(first.seconds)} 秒，` +
+          `rollout ${last.rollout} 一档要 ${Math.round(last.seconds)} 秒，` +
+          `<strong>${timeRatio} 倍</strong>。` +
+          `所以这里能下的结论是<strong>工程上的</strong>：` +
+          `把 rollout 拉长只会让每一手更慢，换不来可测量的棋力。` +
+          `<span class="chart-foot">（每档 ${first.games} 局 · 200 次模拟 · ` +
+          `第一版每档只打 4 局，曲线看着是单调下降，重跑之后趋势消失——那是噪声）</span>`;
       }
     }
   }
@@ -1175,10 +1330,17 @@ function makeCharts(data) {
       if (note) {
         const top = dist[0];
         const total = data.distribution.total_visits;
-        note.innerHTML = `在空盘上 ${total} 次模拟被分配到 ${data.distribution.total_branches} 个候选分支中，` +
-          `最大分支 <strong>${top.label}</strong> 独占 <strong>${Math.round(top.percent)}%</strong>。` +
-          `算力<strong>高度集中而非均匀分配</strong>——这就是"用模拟经验指导搜索"的直接证据，` +
-          `也是理解 AlphaGo 中策略网络（提供先验 P(a)）作用的前提。`;
+        const branches = data.distribution.total_branches;
+        const top3 = dist.slice(0, 3).reduce((s, d) => s + d.percent, 0);
+        const avg = 100 / Math.max(branches, 1);
+        note.innerHTML = `在空盘上 ${total} 次模拟被分配到 ${branches} 个候选分支中，` +
+          `最大分支 <strong>${top.label}</strong> 独占 <strong>${Math.round(top.percent)}%</strong>，` +
+          `前三名合计 ${Math.round(top3)}%，而平均每个分支只有 ${avg.toFixed(1)}%。` +
+          `算力<strong>集中在少数关键走法上</strong>，而不是均匀摊开——` +
+          `这就是"用模拟经验指导搜索"的直接证据，` +
+          `也是理解 AlphaGo 中策略网络（提供先验 P(a)）作用的前提。` +
+          `<span class="chart-foot">（修 bug 之前这里曾出现 72% —— ` +
+          `未访问分支的探索分被多乘了 0.1，算力会塌向单一分支）</span>`;
       }
     }
   }
@@ -1332,46 +1494,93 @@ function fillThesisCards(data) {
   const ladder = data?.ladder?.points || [];
   if (rnd && greedy) {
     const ladderTxt = ladder.length
-      ? `自对弈阶梯（只变模拟次数）里，算力多的一方胜率 ` +
-        ladder.map((p) => `${p.strong}对${p.weak} 为 ${Math.round(p.win_rate * 100)}%`).join('、') + '。'
+      ? `自对弈阶梯（只变模拟次数）里，${ladder
+          .map((p) => `${p.strong} 次对 ${p.weak} 次是 ${Math.round(p.win_rate * 100)}%`)
+          .join('、')}。`
       : '';
     put(
       'q-answer-1',
       `对纯随机 <strong>${Math.round(rnd.win_rate * 100)}%</strong>（${rnd.mcts_wins}/${rnd.games} 局），` +
-        `但对"同一评估函数的一步贪心"只有 <strong>${Math.round(greedy.win_rate * 100)}%</strong>` +
-        `（${greedy.mcts_wins}/${greedy.games} 局）。${ladderTxt}` +
-        `说明<strong>算力只有在评估函数够好时才转化为棋力</strong>——评估是天花板，搜索只是在天花板下用好算力。`,
+        `对"用同一个评估函数、但只走一步"的贪心基线是 ` +
+        `<strong>${Math.round(greedy.win_rate * 100)}%</strong>（${greedy.mcts_wins}/${greedy.games} 局）。` +
+        `${ladderTxt}` +
+        `关键在于<strong>基线用的是同一套评估函数</strong>——` +
+        `贪心不是"评估得差"，只是"不搜索"，它照样打不过 MCTS。` +
+        `而阶梯实验里强算力稳定压制弱算力，说明这份增益随算力单调放大。` +
+        `<strong>评估是天花板，搜索是在天花板之下把算力用满。</strong>`,
     );
   }
 
-  /* Q2：叶子评估策略 */
+  /* Q2：三个杠杆各有多大影响 */
   const infoPoints = data?.leaf_info?.points || [];
-  const leafRows =
-    data?.leaf_focus?.points?.length ? data.leaf_focus.points : (data?.leaf_eval?.points || []);
-  const h = leafRows.filter((p) => p.leaf_eval === 'heuristic')
-    .reduce((a, b) => (!a || b.win_rate > a.win_rate ? b : a), null);
-  const s = leafRows.filter((p) => p.leaf_eval === 'score')
-    .reduce((a, b) => (!a || b.win_rate > a.win_rate ? b : a), null);
+  const evalRows = data?.leaf_eval?.points || [];
+  const focusRows = data?.leaf_focus?.points || [];
 
-  if (infoPoints.length && h && s) {
+  const pickRow = (rows, r, s, leaf) =>
+    rows.find(
+      (p) => p.rollout === r && p.simulations === s && p.leaf_eval === leaf,
+    ) || null;
+
+  // 主口径：rollout 30 步、200 次模拟这一格
+  const heurAt = pickRow(evalRows, 30, 200, 'heuristic');
+  const heurLow = pickRow(evalRows, 30, 60, 'heuristic');
+  const heurLong = pickRow(evalRows, 120, 200, 'heuristic');
+  const scoreAt = pickRow(evalRows, 30, 200, 'score');
+
+  // 叶子评估的对照：leaf_focus 样本更多，优先用它
+  const focusH = focusRows.find((p) => p.leaf_eval === 'heuristic');
+  const focusS = focusRows.find((p) => p.leaf_eval === 'score');
+
+  if (infoPoints.length && heurAt) {
     const first = infoPoints[0];
     const last = infoPoints[infoPoints.length - 1];
     const drop = first.heuristic.snr / Math.max(last.heuristic.snr, 0.0001);
+    const games = heurAt.games;
+    const se = Math.round(Math.sqrt(0.25 / games) * 100);
+    const pp = (a, b) => Math.round((a.win_rate - b.win_rate) * 100);
+
+    // 三个杠杆的效应量（单位：胜率百分点）
+    const levers = [];
+    if (heurLow) {
+      levers.push({ name: '加算力（60 → 200 次模拟）', v: pp(heurAt, heurLow) });
+    }
+    if (heurLong) {
+      levers.push({ name: '缩短 rollout（120 → 30 步）', v: pp(heurAt, heurLong) });
+    }
+    if (focusH && focusS) {
+      levers.push({ name: '换叶子评估（终局计分 → 启发式）', v: pp(focusH, focusS) });
+    } else if (scoreAt) {
+      levers.push({ name: '换叶子评估（终局计分 → 启发式）', v: pp(heurAt, scoreAt) });
+    }
+    levers.sort((a, b) => b.v - a.v);
+
+    const leverTxt = levers
+      .map((l, i) => `${'①②③'[i]} ${l.name} <strong>+${l.v}</strong> 个百分点`)
+      .join('、');
+
+    const greedyTxt = data?.win_rate
+      ? `MCTS 对贪心基线已经打到 <strong>${data.win_rate.mcts_wins}/${data.win_rate.games}</strong>`
+      : 'MCTS 对贪心基线已经接近全胜';
+
     put(
       'q-answer-2',
-      `叶子值的<strong>信噪比</strong>随随机模拟长度衰减：` +
-        `rollout ${first.rollout} 时为 <strong>${first.heuristic.snr.toFixed(2)}</strong>，` +
-        `rollout ${last.rollout} 时只剩 <strong>${last.heuristic.snr.toFixed(2)}</strong>` +
-        `（衰减 ${drop.toFixed(1)} 倍）。落到 1 附近，叶子值已分不清局面与噪声，` +
-        `搜索面对的就基本是噪声。胜率对照也印证：同算力下启发式叶子评估 ` +
-        `<strong>${h.wins}/${h.games}</strong> 局，随机终局计分 <strong>${s.wins}/${s.games}</strong> 局。` +
-        `<strong>决定棋力的是评估质量，不是搜索深度。</strong>`,
+      `叶子值的<strong>信噪比</strong>随随机模拟长度衰减：rollout ${first.rollout} 时为 ` +
+        `<strong>${first.heuristic.snr.toFixed(2)}</strong>，rollout ${last.rollout} 时只剩 ` +
+        `<strong>${last.heuristic.snr.toFixed(2)}</strong>（衰减 ${drop.toFixed(1)} 倍）。` +
+        `落到 1 附近，叶子值已经分不清局面与噪声。<br><br>` +
+        `但把三个杠杆的效应量排在一起，结论比"评估最重要"要复杂：` +
+        `${leverTxt}。每档 ${games} 局，标准误 ±${se}%，` +
+        `<strong>只有排第一的那一项稳稳站得住</strong>。` +
+        `在 9 路棋盘这个尺度上，<strong>加算力最管用，改进叶子评估反而是最小的一项</strong>。` +
+        `这不等于评估不重要，而是<strong>评估还没差到成为瓶颈</strong>——` +
+        `${greedyTxt}，瓶颈压根没走到评估那一层。` +
+        `评估函数真正变成天花板，要等对手变强、搜索规模大几个数量级之后。`,
     );
-  } else if (h && s) {
+  } else if (heurAt && scoreAt) {
     put(
       'q-answer-2',
-      `同样算力下，启发式叶子评估 <strong>${h.wins}/${h.games}</strong> 局，` +
-        `随机终局计分 <strong>${s.wins}/${s.games}</strong> 局。` +
+      `同样算力下，启发式叶子评估 <strong>${heurAt.wins}/${heurAt.games}</strong> 局，` +
+        `随机终局计分 <strong>${scoreAt.wins}/${scoreAt.games}</strong> 局。` +
         `随机 rollout 会把棋盘重新瓜分，终局比分几乎不携带原局面信息。` +
         `<strong>决定棋力的是评估质量，不是搜索深度。</strong>`,
     );
@@ -1381,10 +1590,12 @@ function fillThesisCards(data) {
   const dist = data?.distribution;
   if (dist && dist.distribution?.length) {
     const top = dist.distribution[0];
+    const avg = (100 / Math.max(dist.total_branches, 1)).toFixed(1);
     put(
       'q-answer-3',
       `${dist.total_branches} 个根分支里，最大的一支拿到 <strong>${top.percent}%</strong> 的模拟次数，` +
-        `算力高度集中在少数分支而非均匀分配。这是"用模拟经验指导搜索"的直接证据。`,
+        `而平均每支只有 ${avg}%——算力明显向少数分支倾斜，而不是均匀摊开。` +
+        `这是"用模拟经验指导搜索"的直接证据。`,
     );
   }
 }

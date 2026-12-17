@@ -1,0 +1,34 @@
+{
+  "config": {
+    "n_positions": 40,
+    "search_sims": 200,
+    "n_cv": 20,
+    "n_sign": 30
+  },
+  "label_sd": 0.2636,
+  "weights_fit": [
+    -0.016,
+    0.1056,
+    0.5091
+  ],
+  "weights_hand": [
+    0.6,
+    0.25,
+    0.15
+  ],
+  "r2_full_fit": 0.468,
+  "r2_full_hand": -0.0003,
+  "cv_r2_fit_mean": 0.2738,
+  "cv_r2_fit_sd": 0.1694,
+  "cv_r2_hand_mean": -0.0538,
+  "cv_r2_hand_sd": 0.3104,
+  "cv_ratio": Infinity,
+  "rank_match": "0/20",
+  "sign_positive_rate": {
+    "territory": 0.433,
+    "liberty": 0.933,
+    "center": 1.0
+  },
+  "verdict": "深搜索标签部分可用：解释力优于手工权重，但符号不稳定",
+  "elapsed": 195.3
+}

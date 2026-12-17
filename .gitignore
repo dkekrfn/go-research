@@ -15,6 +15,10 @@ shots_video/
 
 # 实验日志（数据本身在 data_parts/ 和 data.json 里）
 logs/*.txt
+# 分批重跑的中间产物：合并完就进 data.json 了，不入库
+logs/*.json
+# 例外：深搜索标签稳定性检验是 merge_rerun.py 的输入源，必须跟着走
+!logs/deep_label_stability.json
 
 # 一次性补丁脚本（改动已落盘，脚本本身不必留）
 patch_go_search.py

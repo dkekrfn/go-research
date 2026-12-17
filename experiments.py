@@ -777,22 +777,27 @@ def main() -> None:
     }
 
     if args.only in ("all", "win_rate"):
-        data["win_rate"] = experiment_win_rate(simulations=200, games=8, opponent="greedy")
+        data["win_rate"] = experiment_win_rate(simulations=200, games=12, opponent="greedy")
         data["win_rate_vs_random"] = experiment_win_rate(
-            simulations=200, games=4, opponent="random", seed=2027
+            simulations=200, games=6, opponent="random", seed=2027
         )
     if args.only in ("all", "scaling"):
-        data["scaling"] = experiment_scaling(sim_counts=[40, 100, 200], games=2, opponent="greedy")
+        # 局数从 2 提到 10：2 局的胜率只有 0/50/100 三档，噪声完全盖过
+        # 信号（实测出现过 100% -> 0% -> 100% 的锯齿），撑不起"算力越多
+        # 越强"的结论。10 局能把粒度压到 10%，曲线才有可读性。
+        data["scaling"] = experiment_scaling(
+            sim_counts=[40, 100, 200, 400], games=10, opponent="greedy"
+        )
     if args.only in ("all", "leaf"):
-        data["leaf_eval"] = experiment_leaf_eval(games=2)
+        data["leaf_eval"] = experiment_leaf_eval(games=5)
     if args.only in ("all", "leaf_focus"):
-        data["leaf_focus"] = experiment_leaf_focus(games=6)
+        data["leaf_focus"] = experiment_leaf_focus(games=10)
     if args.only in ("all", "leaf_info"):
         data["leaf_info"] = experiment_leaf_information()
     if args.only in ("all", "ladder"):
-        data["ladder"] = experiment_compute_ladder(games=4)
+        data["ladder"] = experiment_compute_ladder(games=8)
     if args.only in ("all", "rollout"):
-        data["rollout_sweep"] = experiment_rollout_sweep(games=4)
+        data["rollout_sweep"] = experiment_rollout_sweep(games=8)
     if args.only in ("all", "distribution"):
         data["distribution"] = experiment_search_distribution(simulations=200)
 

@@ -165,6 +165,31 @@ const noteText = (await page.textContent('#prob-note')) || '';
 check(noteText.includes('下一手') && noteText.includes('第 2 手'), '面板按手序列出推演');
 check(noteText.includes('不会替你落子'), '明确说明推演不会真的落子');
 
+// 面板与棋盘必须对得上：第 1 手的①名，就是棋盘上标着 1 的那个圈。
+// 这两个数字来自同一次搜索，用户会直接拿来对照，
+// 一旦不一致就会怀疑是显示 bug —— 这里把它钉死。
+const consistency = await page.evaluate(() => {
+  const hand = document.querySelector('#prob-note .prob-hand');
+  const cand = hand?.querySelector('.prob-cand b');
+  const panelPct = cand ? parseFloat(cand.textContent) : null;
+  const labels = [...document.querySelectorAll('#board .prob-label')];
+  const seqOne = labels.find((e) => e.textContent.trim() === '1');
+  const boardPct = seqOne?.nextElementSibling
+    ? parseFloat(seqOne.nextElementSibling.textContent)
+    : null;
+  return { panelPct, boardPct, hands: document.querySelectorAll('#prob-note .prob-hand').length };
+});
+check(
+  consistency.hands >= 2,
+  `面板按手分块显示（${consistency.hands} 块）`,
+);
+check(
+  consistency.panelPct !== null &&
+    consistency.boardPct !== null &&
+    Math.abs(consistency.panelPct - consistency.boardPct) < 0.01,
+  `面板第 1 手①名与棋盘圈"1"的百分比一致（${consistency.panelPct} vs ${consistency.boardPct}）`,
+);
+
 // --- 5c. 白色光标 ---
 console.log('\n[5b] 落子光标');
 const target = page.locator('.hit-target').nth(50);
@@ -203,8 +228,61 @@ check(Number(movesAfterNew) === 0, `新开一局已重置（手数 ${movesAfterN
 const stonesAfterNew = await page.locator('#board .stone').count();
 check(stonesAfterNew === 0, `新开一局后棋盘已清空（${stonesAfterNew} 颗子）`);
 
-// --- 6. 无 JS 异常、无 404 ---
-console.log('\n[6] 运行时健康');
+// --- 6. 图表必须真的画出来 ---
+// 这个项目栽过两次"静默失效"：容器在、样式对、内容是空的。
+// 图表同理——canvas 元素存在不等于上面画了东西。空白画布在页面上
+// 看起来就是一个灰框，肉眼很容易滑过去。
+console.log('\n[6] 图表渲染');
+const chartStatus = await page.evaluate(() => {
+  const canvases = Array.from(document.querySelectorAll('canvas[id^="chart-"]'));
+  return canvases.map((el) => {
+    const inst = window.Chart?.getChart?.(el) || null;
+    let painted = 0;
+    try {
+      const ctx2d = el.getContext('2d');
+      const w = el.width;
+      const h = el.height;
+      if (w > 0 && h > 0) {
+        const px = ctx2d.getImageData(0, 0, w, h).data;
+        // 抽样检查 alpha 通道：每隔 13 个像素看一次有没有画过东西
+        for (let i = 3; i < px.length; i += 4 * 13) {
+          if (px[i] > 0) painted++;
+        }
+      }
+    } catch (e) {
+      painted = -1;
+    }
+    return { id: el.id, hasChart: !!inst, painted };
+  });
+});
+
+for (const c of chartStatus) {
+  if (!c.hasChart) {
+    console.log(`  ➖ ${c.id}：数据为空，未渲染（跳过）`);
+  } else {
+    check(c.painted > 0, `${c.id} 已渲染且画布非空（抽样命中 ${c.painted} 像素）`);
+  }
+}
+const scalingChart = chartStatus.find((c) => c.id === 'chart-scaling');
+check(scalingChart?.hasChart === true, '算力-胜率曲线（chart-scaling）已挂载');
+
+// --- 6b. 动态填写的结论不能停在占位符上 ---
+// 第 06 节结尾那段"手工权重站不站得住"是数据驱动的，
+// 如果 deep_label_stability 没进 data.json，它会永远停在"正在从实验数据生成…"
+console.log('\n[6b] 数据驱动文案');
+const deepText = (await page.textContent('#deep-stability-body')) || '';
+check(
+  deepText.trim().length > 40 && !deepText.includes('正在从实验数据生成'),
+  `深搜索标签稳定性结论已渲染（${deepText.trim().length} 字）`,
+);
+const scalingNote = (await page.textContent('#note-scaling')) || '';
+check(
+  scalingNote.trim().length > 20 && !scalingNote.includes('正在从实验数据生成'),
+  `算力-胜率曲线图注已渲染（${scalingNote.trim().length} 字）`,
+);
+
+// --- 7. 无 JS 异常、无 404 ---
+console.log('\n[7] 运行时健康');
 check(pageErrors.length === 0, `无未捕获 JS 异常${pageErrors.length ? '：' + pageErrors.join(' | ') : ''}`);
 check(badResponses.length === 0, `无 4xx/5xx 资源${badResponses.length ? '：' + badResponses.join(' | ') : ''}`);
 

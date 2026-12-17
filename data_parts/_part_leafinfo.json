@@ -1,402 +1,54 @@
 {
-  "board_size": 9,
-  "komi": 7.5,
-  "protocol": "区域法计分，不做死活判定；剩余可下点<=2 时双方各停一手终局",
-  "rollout_main": 30,
-  "win_rate": {
-    "simulations": 200,
-    "games": 8,
-    "opponent": "greedy",
-    "rollout": 30,
-    "mcts_wins": 4,
-    "win_rate": 0.5,
-    "detail": [
-      {
-        "game": 1,
-        "mcts_color": "black",
-        "winner": "black",
-        "black_score": 73.0,
-        "white_score": 10.5,
-        "moves": 200,
-        "seconds": 32.26
-      },
-      {
-        "game": 2,
-        "mcts_color": "white",
-        "winner": "white",
-        "black_score": 2.0,
-        "white_score": 80.5,
-        "moves": 200,
-        "seconds": 33.13
-      },
-      {
-        "game": 3,
-        "mcts_color": "black",
-        "winner": "black",
-        "black_score": 35.0,
-        "white_score": 11.5,
-        "moves": 200,
-        "seconds": 32.9
-      },
-      {
-        "game": 4,
-        "mcts_color": "white",
-        "winner": "black",
-        "black_score": 65.0,
-        "white_score": 21.5,
-        "moves": 175,
-        "seconds": 28.92
-      },
-      {
-        "game": 5,
-        "mcts_color": "black",
-        "winner": "white",
-        "black_score": 18.0,
-        "white_score": 65.5,
-        "moves": 200,
-        "seconds": 34.81
-      },
-      {
-        "game": 6,
-        "mcts_color": "white",
-        "winner": "black",
-        "black_score": 79.0,
-        "white_score": 7.5,
-        "moves": 191,
-        "seconds": 31.11
-      },
-      {
-        "game": 7,
-        "mcts_color": "black",
-        "winner": "white",
-        "black_score": 15.0,
-        "white_score": 71.5,
-        "moves": 200,
-        "seconds": 32.48
-      },
-      {
-        "game": 8,
-        "mcts_color": "white",
-        "winner": "white",
-        "black_score": 23.0,
-        "white_score": 61.5,
-        "moves": 200,
-        "seconds": 33.55
-      }
-    ]
-  },
-  "win_rate_vs_random": {
-    "simulations": 200,
-    "games": 4,
-    "opponent": "random",
-    "rollout": 30,
-    "mcts_wins": 4,
-    "win_rate": 1.0,
-    "detail": [
-      {
-        "game": 1,
-        "mcts_color": "black",
-        "winner": "black",
-        "black_score": 46.0,
-        "white_score": 40.5,
-        "moves": 99,
-        "seconds": 16.06
-      },
-      {
-        "game": 2,
-        "mcts_color": "white",
-        "winner": "white",
-        "black_score": 9.0,
-        "white_score": 77.5,
-        "moves": 172,
-        "seconds": 24.92
-      },
-      {
-        "game": 3,
-        "mcts_color": "black",
-        "winner": "black",
-        "black_score": 74.0,
-        "white_score": 12.5,
-        "moves": 156,
-        "seconds": 23.33
-      },
-      {
-        "game": 4,
-        "mcts_color": "white",
-        "winner": "white",
-        "black_score": 11.0,
-        "white_score": 75.5,
-        "moves": 145,
-        "seconds": 20.51
-      }
-    ]
-  },
-  "scaling": {
-    "points": [
-      {
-        "simulations": 40,
-        "games": 2,
-        "wins": 1,
-        "win_rate": 0.5
-      },
-      {
-        "simulations": 100,
-        "games": 2,
-        "wins": 2,
-        "win_rate": 1.0
-      },
-      {
-        "simulations": 200,
-        "games": 2,
-        "wins": 0,
-        "win_rate": 0.0
-      }
-    ],
-    "opponent": "greedy",
-    "rollout": 30
-  },
-  "leaf_eval": {
-    "points": [
-      {
-        "leaf_eval": "heuristic",
-        "simulations": 60,
-        "rollout": 30,
-        "games": 2,
-        "wins": 1,
-        "win_rate": 0.5
-      },
-      {
-        "leaf_eval": "heuristic",
-        "simulations": 200,
-        "rollout": 30,
-        "games": 2,
-        "wins": 1,
-        "win_rate": 0.5
-      },
-      {
-        "leaf_eval": "score",
-        "simulations": 60,
-        "rollout": 30,
-        "games": 2,
-        "wins": 0,
-        "win_rate": 0.0
-      },
-      {
-        "leaf_eval": "score",
-        "simulations": 200,
-        "rollout": 30,
-        "games": 2,
-        "wins": 1,
-        "win_rate": 0.5
-      },
-      {
-        "leaf_eval": "heuristic",
-        "simulations": 60,
-        "rollout": 120,
-        "games": 2,
-        "wins": 0,
-        "win_rate": 0.0
-      },
-      {
-        "leaf_eval": "heuristic",
-        "simulations": 200,
-        "rollout": 120,
-        "games": 2,
-        "wins": 1,
-        "win_rate": 0.5
-      },
-      {
-        "leaf_eval": "score",
-        "simulations": 60,
-        "rollout": 120,
-        "games": 2,
-        "wins": 1,
-        "win_rate": 0.5
-      },
-      {
-        "leaf_eval": "score",
-        "simulations": 200,
-        "rollout": 120,
-        "games": 2,
-        "wins": 0,
-        "win_rate": 0.0
-      }
-    ],
-    "opponent": "greedy"
-  },
-  "distribution": {
-    "simulations": 200,
-    "best_move": [
-      1,
-      5
-    ],
-    "total_branches": 82,
-    "total_visits": 200,
-    "distribution": [
-      {
-        "move": [
-          1,
-          5
-        ],
-        "label": "(1,5)",
-        "visits": 145,
-        "percent": 72.5
-      },
-      {
-        "move": [
-          0,
-          1
-        ],
-        "label": "(0,1)",
-        "visits": 11,
-        "percent": 5.5
-      },
-      {
-        "move": [
-          1,
-          0
-        ],
-        "label": "(1,0)",
-        "visits": 9,
-        "percent": 4.5
-      },
-      {
-        "move": [
-          0,
-          4
-        ],
-        "label": "(0,4)",
-        "visits": 8,
-        "percent": 4.0
-      },
-      {
-        "move": [
-          0,
-          5
-        ],
-        "label": "(0,5)",
-        "visits": 8,
-        "percent": 4.0
-      },
-      {
-        "move": [
-          0,
-          3
-        ],
-        "label": "(0,3)",
-        "visits": 4,
-        "percent": 2.0
-      },
-      {
-        "move": [
-          1,
-          4
-        ],
-        "label": "(1,4)",
-        "visits": 4,
-        "percent": 2.0
-      },
-      {
-        "move": [
-          1,
-          1
-        ],
-        "label": "(1,1)",
-        "visits": 3,
-        "percent": 1.5
-      },
-      {
-        "move": [
-          0,
-          7
-        ],
-        "label": "(0,7)",
-        "visits": 2,
-        "percent": 1.0
-      },
-      {
-        "move": [
-          0,
-          0
-        ],
-        "label": "(0,0)",
-        "visits": 1,
-        "percent": 0.5
-      },
-      {
-        "move": [
-          0,
-          2
-        ],
-        "label": "(0,2)",
-        "visits": 1,
-        "percent": 0.5
-      },
-      {
-        "move": [
-          0,
-          6
-        ],
-        "label": "(0,6)",
-        "visits": 1,
-        "percent": 0.5
-      }
-    ]
-  },
-  "meta": {
-    "total_seconds": 1.6,
-    "python_version": "3.13"
-  },
   "leaf_info": {
     "n_positions": 40,
     "rollouts_per": 8,
     "points": [
       {
         "rollout": 10,
-        "terminal_rate": 0.0094,
+        "terminal_rate": 0.0,
         "heuristic": {
-          "sigma_mu": 0.4899,
-          "sigma_within": 0.1135,
-          "snr": 4.3176,
-          "corr_with_reference": 0.9789
+          "sigma_mu": 0.4949,
+          "sigma_within": 0.1053,
+          "snr": 4.7004,
+          "corr_with_reference": 0.9629
         },
         "score": {
-          "sigma_mu": 0.4845,
-          "sigma_within": 0.1166,
-          "snr": 4.1542,
-          "corr_with_reference": 0.978
+          "sigma_mu": 0.4949,
+          "sigma_within": 0.1053,
+          "snr": 4.7004,
+          "corr_with_reference": 0.9629
         }
       },
       {
         "rollout": 30,
-        "terminal_rate": 0.0531,
+        "terminal_rate": 0.0469,
         "heuristic": {
-          "sigma_mu": 0.4877,
-          "sigma_within": 0.2134,
-          "snr": 2.2854,
-          "corr_with_reference": 0.9195
+          "sigma_mu": 0.4732,
+          "sigma_within": 0.2271,
+          "snr": 2.0839,
+          "corr_with_reference": 0.9215
         },
         "score": {
-          "sigma_mu": 0.4775,
-          "sigma_within": 0.2172,
-          "snr": 2.1986,
-          "corr_with_reference": 0.9121
+          "sigma_mu": 0.464,
+          "sigma_within": 0.2252,
+          "snr": 2.0606,
+          "corr_with_reference": 0.9103
         }
       },
       {
         "rollout": 120,
-        "terminal_rate": 0.4531,
+        "terminal_rate": 0.3844,
         "heuristic": {
-          "sigma_mu": 0.5337,
-          "sigma_within": 0.6428,
-          "snr": 0.8302,
-          "corr_with_reference": 0.8178
+          "sigma_mu": 0.5235,
+          "sigma_within": 0.6506,
+          "snr": 0.8046,
+          "corr_with_reference": 0.7089
         },
         "score": {
-          "sigma_mu": 0.4712,
-          "sigma_within": 0.6227,
-          "snr": 0.7568,
-          "corr_with_reference": 0.8052
+          "sigma_mu": 0.478,
+          "sigma_within": 0.6343,
+          "snr": 0.7535,
+          "corr_with_reference": 0.6721
         }
       }
     ],

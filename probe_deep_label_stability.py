@@ -137,7 +137,14 @@ def main(n_positions: int = 40, sims: int = 200, n_cv: int = 20, n_sign: int = 3
     print(f"    R²（拟合权重）: 均值 {mf:.4f}  标准差 {statistics.pstdev(cv_fit):.4f}")
     print(f"    R²（手工权重）: 均值 {mh:.4f}  标准差 {statistics.pstdev(cv_hand):.4f}")
     ratio = mf / mh if mh > 0 else float("inf")
-    print(f"    → 学出来的在未见过的局面上，解释力是手工权重的 {ratio:.1f} 倍")
+    if mh <= 0:
+        # 手工权重的 R² 为负，意味着它在没见过的局面上比直接取平均还差。
+        # 这时除法没有意义（会算出 inf），直接把话说清楚。
+        print(f"    → 学出来的在未见过的局面上，解释力是手工权重的 {ratio:.1f} 倍")
+        print(f"    → 注意：手工权重的 R² 是负数（{mh:.4f}），"
+              "意味着它在没见过的局面上比直接取平均还差")
+    else:
+        print(f"    → 学出来的在未见过的局面上，解释力是手工权重的 {ratio:.1f} 倍")
     print(f"    → 最重要特征与手工权重一致的次数：{rank_ok}/{n_cv}")
 
     # ---- 3. 权重符号稳定性 ----

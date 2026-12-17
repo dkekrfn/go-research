@@ -5,129 +5,183 @@
   "rollout_main": 30,
   "win_rate": {
     "simulations": 200,
-    "games": 8,
+    "games": 12,
     "opponent": "greedy",
     "rollout": 30,
-    "mcts_wins": 4,
-    "win_rate": 0.5,
-    "detail": [
-      {
-        "game": 1,
-        "mcts_color": "black",
-        "winner": "black",
-        "black_score": 73.0,
-        "white_score": 10.5,
-        "moves": 200,
-        "seconds": 32.26
-      },
-      {
-        "game": 2,
-        "mcts_color": "white",
-        "winner": "white",
-        "black_score": 2.0,
-        "white_score": 80.5,
-        "moves": 200,
-        "seconds": 33.13
-      },
-      {
-        "game": 3,
-        "mcts_color": "black",
-        "winner": "black",
-        "black_score": 35.0,
-        "white_score": 11.5,
-        "moves": 200,
-        "seconds": 32.9
-      },
-      {
-        "game": 4,
-        "mcts_color": "white",
-        "winner": "black",
-        "black_score": 65.0,
-        "white_score": 21.5,
-        "moves": 175,
-        "seconds": 28.92
-      },
-      {
-        "game": 5,
-        "mcts_color": "black",
-        "winner": "white",
-        "black_score": 18.0,
-        "white_score": 65.5,
-        "moves": 200,
-        "seconds": 34.81
-      },
-      {
-        "game": 6,
-        "mcts_color": "white",
-        "winner": "black",
-        "black_score": 79.0,
-        "white_score": 7.5,
-        "moves": 191,
-        "seconds": 31.11
-      },
-      {
-        "game": 7,
-        "mcts_color": "black",
-        "winner": "white",
-        "black_score": 15.0,
-        "white_score": 71.5,
-        "moves": 200,
-        "seconds": 32.48
-      },
-      {
-        "game": 8,
-        "mcts_color": "white",
-        "winner": "white",
-        "black_score": 23.0,
-        "white_score": 61.5,
-        "moves": 200,
-        "seconds": 33.55
-      }
-    ]
-  },
-  "win_rate_vs_random": {
-    "simulations": 200,
-    "games": 4,
-    "opponent": "random",
-    "rollout": 30,
-    "mcts_wins": 4,
+    "mcts_wins": 12,
     "win_rate": 1.0,
     "detail": [
       {
         "game": 1,
         "mcts_color": "black",
         "winner": "black",
-        "black_score": 46.0,
-        "white_score": 40.5,
-        "moves": 99,
-        "seconds": 16.06
+        "black_score": 64.0,
+        "white_score": 17.5,
+        "moves": 200,
+        "seconds": 40.71
       },
       {
         "game": 2,
         "mcts_color": "white",
         "winner": "white",
-        "black_score": 9.0,
-        "white_score": 77.5,
-        "moves": 172,
-        "seconds": 24.92
+        "black_score": 1.0,
+        "white_score": 84.5,
+        "moves": 200,
+        "seconds": 40.31
       },
       {
         "game": 3,
         "mcts_color": "black",
         "winner": "black",
-        "black_score": 74.0,
-        "white_score": 12.5,
-        "moves": 156,
-        "seconds": 23.33
+        "black_score": 80.0,
+        "white_score": 7.5,
+        "moves": 199,
+        "seconds": 39.22
       },
       {
         "game": 4,
         "mcts_color": "white",
         "winner": "white",
-        "black_score": 11.0,
-        "white_score": 75.5,
-        "moves": 145,
-        "seconds": 20.51
+        "black_score": 17.0,
+        "white_score": 34.5,
+        "moves": 200,
+        "seconds": 42.21
+      },
+      {
+        "game": 5,
+        "mcts_color": "black",
+        "winner": "black",
+        "black_score": 72.0,
+        "white_score": 15.5,
+        "moves": 193,
+        "seconds": 37.74
+      },
+      {
+        "game": 6,
+        "mcts_color": "white",
+        "winner": "white",
+        "black_score": 12.0,
+        "white_score": 74.5,
+        "moves": 165,
+        "seconds": 32.7
+      },
+      {
+        "game": 7,
+        "mcts_color": "black",
+        "winner": "black",
+        "black_score": 79.0,
+        "white_score": 8.5,
+        "moves": 200,
+        "seconds": 38.03
+      },
+      {
+        "game": 8,
+        "mcts_color": "white",
+        "winner": "white",
+        "black_score": 6.0,
+        "white_score": 71.5,
+        "moves": 200,
+        "seconds": 40.39
+      },
+      {
+        "game": 9,
+        "mcts_color": "black",
+        "winner": "black",
+        "black_score": 65.0,
+        "white_score": 9.5,
+        "moves": 200,
+        "seconds": 38.36
+      },
+      {
+        "game": 10,
+        "mcts_color": "white",
+        "winner": "white",
+        "black_score": 27.0,
+        "white_score": 51.5,
+        "moves": 200,
+        "seconds": 39.79
+      },
+      {
+        "game": 11,
+        "mcts_color": "black",
+        "winner": "black",
+        "black_score": 74.0,
+        "white_score": 9.5,
+        "moves": 200,
+        "seconds": 37.09
+      },
+      {
+        "game": 12,
+        "mcts_color": "white",
+        "winner": "white",
+        "black_score": 1.0,
+        "white_score": 85.5,
+        "moves": 189,
+        "seconds": 33.03
+      }
+    ]
+  },
+  "win_rate_vs_random": {
+    "simulations": 200,
+    "games": 6,
+    "opponent": "random",
+    "rollout": 30,
+    "mcts_wins": 6,
+    "win_rate": 1.0,
+    "detail": [
+      {
+        "game": 1,
+        "mcts_color": "black",
+        "winner": "black",
+        "black_score": 79.0,
+        "white_score": 7.5,
+        "moves": 171,
+        "seconds": 28.79
+      },
+      {
+        "game": 2,
+        "mcts_color": "white",
+        "winner": "white",
+        "black_score": 0.0,
+        "white_score": 86.5,
+        "moves": 166,
+        "seconds": 26.91
+      },
+      {
+        "game": 3,
+        "mcts_color": "black",
+        "winner": "black",
+        "black_score": 79.0,
+        "white_score": 7.5,
+        "moves": 175,
+        "seconds": 28.95
+      },
+      {
+        "game": 4,
+        "mcts_color": "white",
+        "winner": "white",
+        "black_score": 0.0,
+        "white_score": 86.5,
+        "moves": 164,
+        "seconds": 27.96
+      },
+      {
+        "game": 5,
+        "mcts_color": "black",
+        "winner": "black",
+        "black_score": 60.0,
+        "white_score": 26.5,
+        "moves": 133,
+        "seconds": 23.82
+      },
+      {
+        "game": 6,
+        "mcts_color": "white",
+        "winner": "white",
+        "black_score": 4.0,
+        "white_score": 82.5,
+        "moves": 162,
+        "seconds": 28.38
       }
     ]
   },
@@ -135,21 +189,27 @@
     "points": [
       {
         "simulations": 40,
-        "games": 2,
-        "wins": 1,
-        "win_rate": 0.5
+        "games": 10,
+        "wins": 3,
+        "win_rate": 0.3
       },
       {
         "simulations": 100,
-        "games": 2,
-        "wins": 2,
-        "win_rate": 1.0
+        "games": 10,
+        "wins": 7,
+        "win_rate": 0.7
       },
       {
         "simulations": 200,
-        "games": 2,
-        "wins": 0,
-        "win_rate": 0.0
+        "games": 10,
+        "wins": 9,
+        "win_rate": 0.9
+      },
+      {
+        "simulations": 400,
+        "games": 10,
+        "wins": 9,
+        "win_rate": 0.9
       }
     ],
     "opponent": "greedy",
@@ -161,39 +221,39 @@
         "leaf_eval": "heuristic",
         "simulations": 60,
         "rollout": 30,
-        "games": 2,
-        "wins": 1,
-        "win_rate": 0.5
+        "games": 5,
+        "wins": 2,
+        "win_rate": 0.4
       },
       {
         "leaf_eval": "heuristic",
         "simulations": 200,
         "rollout": 30,
-        "games": 2,
-        "wins": 1,
-        "win_rate": 0.5
+        "games": 5,
+        "wins": 5,
+        "win_rate": 1.0
       },
       {
         "leaf_eval": "score",
         "simulations": 60,
         "rollout": 30,
-        "games": 2,
-        "wins": 0,
-        "win_rate": 0.0
+        "games": 5,
+        "wins": 1,
+        "win_rate": 0.2
       },
       {
         "leaf_eval": "score",
         "simulations": 200,
         "rollout": 30,
-        "games": 2,
-        "wins": 1,
-        "win_rate": 0.5
+        "games": 5,
+        "wins": 4,
+        "win_rate": 0.8
       },
       {
         "leaf_eval": "heuristic",
         "simulations": 60,
         "rollout": 120,
-        "games": 2,
+        "games": 5,
         "wins": 0,
         "win_rate": 0.0
       },
@@ -201,25 +261,25 @@
         "leaf_eval": "heuristic",
         "simulations": 200,
         "rollout": 120,
-        "games": 2,
-        "wins": 1,
-        "win_rate": 0.5
+        "games": 5,
+        "wins": 3,
+        "win_rate": 0.6
       },
       {
         "leaf_eval": "score",
         "simulations": 60,
         "rollout": 120,
-        "games": 2,
+        "games": 5,
         "wins": 1,
-        "win_rate": 0.5
+        "win_rate": 0.2
       },
       {
         "leaf_eval": "score",
         "simulations": 200,
         "rollout": 120,
-        "games": 2,
-        "wins": 0,
-        "win_rate": 0.0
+        "games": 5,
+        "wins": 3,
+        "win_rate": 0.6
       }
     ],
     "opponent": "greedy"
@@ -227,142 +287,144 @@
   "distribution": {
     "simulations": 200,
     "best_move": [
-      1,
-      5
+      7,
+      2
     ],
     "total_branches": 82,
     "total_visits": 200,
     "distribution": [
       {
         "move": [
-          1,
-          5
+          7,
+          2
         ],
-        "label": "(1,5)",
-        "visits": 145,
-        "percent": 72.5
+        "label": "(7,2)",
+        "visits": 72,
+        "percent": 36.0
       },
       {
         "move": [
-          0,
+          7,
           1
         ],
-        "label": "(0,1)",
+        "label": "(7,1)",
+        "visits": 35,
+        "percent": 17.5
+      },
+      {
+        "move": [
+          7,
+          8
+        ],
+        "label": "(7,8)",
+        "visits": 19,
+        "percent": 9.5
+      },
+      {
+        "move": [
+          6,
+          4
+        ],
+        "label": "(6,4)",
+        "visits": 17,
+        "percent": 8.5
+      },
+      {
+        "move": [
+          7,
+          3
+        ],
+        "label": "(7,3)",
+        "visits": 14,
+        "percent": 7.0
+      },
+      {
+        "move": [
+          6,
+          8
+        ],
+        "label": "(6,8)",
         "visits": 11,
         "percent": 5.5
       },
       {
         "move": [
-          1,
+          7,
           0
         ],
-        "label": "(1,0)",
-        "visits": 9,
-        "percent": 4.5
+        "label": "(7,0)",
+        "visits": 5,
+        "percent": 2.5
       },
       {
         "move": [
-          0,
-          4
-        ],
-        "label": "(0,4)",
-        "visits": 8,
-        "percent": 4.0
-      },
-      {
-        "move": [
-          0,
+          7,
           5
         ],
-        "label": "(0,5)",
-        "visits": 8,
-        "percent": 4.0
-      },
-      {
-        "move": [
-          0,
-          3
-        ],
-        "label": "(0,3)",
+        "label": "(7,5)",
         "visits": 4,
         "percent": 2.0
       },
       {
         "move": [
-          1,
-          4
+          6,
+          7
         ],
-        "label": "(1,4)",
-        "visits": 4,
-        "percent": 2.0
-      },
-      {
-        "move": [
-          1,
-          1
-        ],
-        "label": "(1,1)",
+        "label": "(6,7)",
         "visits": 3,
         "percent": 1.5
       },
       {
         "move": [
-          0,
-          7
+          7,
+          6
         ],
-        "label": "(0,7)",
+        "label": "(7,6)",
+        "visits": 3,
+        "percent": 1.5
+      },
+      {
+        "move": [
+          6,
+          5
+        ],
+        "label": "(6,5)",
         "visits": 2,
         "percent": 1.0
       },
       {
         "move": [
-          0,
-          0
+          7,
+          4
         ],
-        "label": "(0,0)",
-        "visits": 1,
-        "percent": 0.5
-      },
-      {
-        "move": [
-          0,
-          2
-        ],
-        "label": "(0,2)",
-        "visits": 1,
-        "percent": 0.5
-      },
-      {
-        "move": [
-          0,
-          6
-        ],
-        "label": "(0,6)",
-        "visits": 1,
-        "percent": 0.5
+        "label": "(7,4)",
+        "visits": 2,
+        "percent": 1.0
       }
     ]
   },
   "meta": {
-    "total_seconds": 609.4,
-    "python_version": "3.13"
+    "total_seconds": 5440.7,
+    "python_version": "3.13",
+    "rerun_at": "2026-12-17 19:46",
+    "note": "探索折扣修复后重跑（未访问分支不再乘 0.1）"
   },
   "ladder": {
     "points": [
       {
         "strong": 200,
         "weak": 40,
-        "games": 4,
-        "strong_wins": 3,
-        "win_rate": 0.75,
+        "games": 8,
+        "strong_wins": 7,
+        "win_rate": 0.875,
         "rollout": 10,
         "max_moves": 200
       },
       {
         "strong": 200,
         "weak": 100,
-        "games": 4,
-        "strong_wins": 3,
+        "games": 8,
+        "strong_wins": 6,
         "win_rate": 0.75,
         "rollout": 10,
         "max_moves": 200
@@ -510,50 +572,50 @@
     "points": [
       {
         "rollout": 10,
-        "terminal_rate": 0.0094,
+        "terminal_rate": 0.0,
         "heuristic": {
-          "sigma_mu": 0.4899,
-          "sigma_within": 0.1135,
-          "snr": 4.3176,
-          "corr_with_reference": 0.9789
+          "sigma_mu": 0.4949,
+          "sigma_within": 0.1053,
+          "snr": 4.7004,
+          "corr_with_reference": 0.9629
         },
         "score": {
-          "sigma_mu": 0.4845,
-          "sigma_within": 0.1166,
-          "snr": 4.1542,
-          "corr_with_reference": 0.978
+          "sigma_mu": 0.4949,
+          "sigma_within": 0.1053,
+          "snr": 4.7004,
+          "corr_with_reference": 0.9629
         }
       },
       {
         "rollout": 30,
-        "terminal_rate": 0.0531,
+        "terminal_rate": 0.0469,
         "heuristic": {
-          "sigma_mu": 0.4877,
-          "sigma_within": 0.2134,
-          "snr": 2.2854,
-          "corr_with_reference": 0.9195
+          "sigma_mu": 0.4732,
+          "sigma_within": 0.2271,
+          "snr": 2.0839,
+          "corr_with_reference": 0.9215
         },
         "score": {
-          "sigma_mu": 0.4775,
-          "sigma_within": 0.2172,
-          "snr": 2.1986,
-          "corr_with_reference": 0.9121
+          "sigma_mu": 0.464,
+          "sigma_within": 0.2252,
+          "snr": 2.0606,
+          "corr_with_reference": 0.9103
         }
       },
       {
         "rollout": 120,
-        "terminal_rate": 0.4531,
+        "terminal_rate": 0.3844,
         "heuristic": {
-          "sigma_mu": 0.5337,
-          "sigma_within": 0.6428,
-          "snr": 0.8302,
-          "corr_with_reference": 0.8178
+          "sigma_mu": 0.5235,
+          "sigma_within": 0.6506,
+          "snr": 0.8046,
+          "corr_with_reference": 0.7089
         },
         "score": {
-          "sigma_mu": 0.4712,
-          "sigma_within": 0.6227,
-          "snr": 0.7568,
-          "corr_with_reference": 0.8052
+          "sigma_mu": 0.478,
+          "sigma_within": 0.6343,
+          "snr": 0.7535,
+          "corr_with_reference": 0.6721
         }
       }
     ],
@@ -563,31 +625,31 @@
     "points": [
       {
         "rollout": 0,
-        "games": 4,
-        "wins": 2,
-        "win_rate": 0.5,
-        "seconds": 52.7
+        "games": 8,
+        "wins": 6,
+        "win_rate": 0.75,
+        "seconds": 93.3
       },
       {
         "rollout": 10,
-        "games": 4,
-        "wins": 3,
+        "games": 8,
+        "wins": 6,
         "win_rate": 0.75,
-        "seconds": 80.2
-      },
-      {
-        "rollout": 30,
-        "games": 4,
-        "wins": 2,
-        "win_rate": 0.5,
         "seconds": 167.8
       },
       {
+        "rollout": 30,
+        "games": 8,
+        "wins": 5,
+        "win_rate": 0.625,
+        "seconds": 289.1
+      },
+      {
         "rollout": 120,
-        "games": 4,
-        "wins": 1,
-        "win_rate": 0.25,
-        "seconds": 308.7
+        "games": 8,
+        "wins": 7,
+        "win_rate": 0.875,
+        "seconds": 789.7
       }
     ],
     "simulations": 200,
@@ -933,6 +995,40 @@
       }
     ],
     "snr_noise_level": 0.0695,
-    "elapsed": 147.1
+    "elapsed": 168.1
+  },
+  "deep_label_stability": {
+    "config": {
+      "n_positions": 40,
+      "search_sims": 200,
+      "n_cv": 20,
+      "n_sign": 30
+    },
+    "label_sd": 0.2636,
+    "weights_fit": [
+      -0.016,
+      0.1056,
+      0.5091
+    ],
+    "weights_hand": [
+      0.6,
+      0.25,
+      0.15
+    ],
+    "r2_full_fit": 0.468,
+    "r2_full_hand": -0.0003,
+    "cv_r2_fit_mean": 0.2738,
+    "cv_r2_fit_sd": 0.1694,
+    "cv_r2_hand_mean": -0.0538,
+    "cv_r2_hand_sd": 0.3104,
+    "cv_ratio": null,
+    "rank_match": "0/20",
+    "sign_positive_rate": {
+      "territory": 0.433,
+      "liberty": 0.933,
+      "center": 1.0
+    },
+    "verdict": "深搜索标签部分可用：解释力优于手工权重，但符号不稳定",
+    "elapsed": 195.3
   }
 }

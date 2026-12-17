@@ -1,0 +1,66 @@
+{
+  "win_rate_vs_random": {
+    "simulations": 200,
+    "games": 6,
+    "opponent": "random",
+    "rollout": 30,
+    "mcts_wins": 6,
+    "win_rate": 1.0,
+    "detail": [
+      {
+        "game": 1,
+        "mcts_color": "black",
+        "winner": "black",
+        "black_score": 79.0,
+        "white_score": 7.5,
+        "moves": 171,
+        "seconds": 28.79
+      },
+      {
+        "game": 2,
+        "mcts_color": "white",
+        "winner": "white",
+        "black_score": 0.0,
+        "white_score": 86.5,
+        "moves": 166,
+        "seconds": 26.91
+      },
+      {
+        "game": 3,
+        "mcts_color": "black",
+        "winner": "black",
+        "black_score": 79.0,
+        "white_score": 7.5,
+        "moves": 175,
+        "seconds": 28.95
+      },
+      {
+        "game": 4,
+        "mcts_color": "white",
+        "winner": "white",
+        "black_score": 0.0,
+        "white_score": 86.5,
+        "moves": 164,
+        "seconds": 27.96
+      },
+      {
+        "game": 5,
+        "mcts_color": "black",
+        "winner": "black",
+        "black_score": 60.0,
+        "white_score": 26.5,
+        "moves": 133,
+        "seconds": 23.82
+      },
+      {
+        "game": 6,
+        "mcts_color": "white",
+        "winner": "white",
+        "black_score": 4.0,
+        "white_score": 82.5,
+        "moves": 162,
+        "seconds": 28.38
+      }
+    ]
+  }
+}
