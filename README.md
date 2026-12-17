@@ -48,6 +48,7 @@ go_project/
 ├── build_site.py         构建入口：合并实验分片 + 内联数据 + 注入版本信息
 ├── test_go_board.py      规则内核单元测试（20 条）
 ├── test_mcts_correctness.py  搜索引擎正确性测试（13 条）
+├── parity_gen.py         生成跨语言测试数据（局面 + 评估 + 搜索结果）
 ├── parity_test.mjs       Python / JavaScript 双实现的跨语言一致性测试
 ├── smoke_test.mjs        网站逻辑冒烟测试（DOM 桩，Node 跑）
 ├── e2e_test.mjs          浏览器端到端测试（Playwright 驱动真实 Edge）
@@ -112,16 +113,33 @@ python build_site.py --bump 1.3 # 同时把版本号升到 1.3
 实验数据也以一份内联副本嵌在页面里（`file://` 下 fetch 会被跨域策略拦掉，
 所以做了兜底）。部署到服务器时则优先读 `site/data.json`。
 
-### 5. 跑网站冒烟测试
+### 5. 跑跨语言一致性测试
+
+```bash
+python parity_gen.py     # 生成测试数据（8 个局面 + 搜索结果）
+node parity_test.mjs     # 两边逐位对比
+```
+
+这一步不能省。历史上出现过三个"只有 JS 版有"的 bug：
+evaluate 把颜色写死、提子条件写错、rollout 叶子打分与 Python 不一致。
+它们都不报错，只是让网站上的棋下得又臭又偏——
+**而实验数据是 Python 跑的**，两边不一致就意味着"网站能玩"和"数据可信"是两件事。
+
+旧版 parity 测试用了一份 evaluate 的本地副本做检查，
+所以这类 bug 永远抓不到（副本永远是"对"的）。现在直接对比真实实现。
+
+### 6. 跑网站冒烟测试
 
 ```bash
 node smoke_test.mjs            # 在线模式：数据来自 data.json
 node smoke_test.mjs --offline  # 离线模式：数据来自页面内联副本
+node motion_test.mjs           # 动效系统
+node motion_safe.mjs          # 动效降级（禁用 JS / GSAP 加载失败）
 ```
 
 用 DOM 桩把 `app.js` 完整跑一遍，验证数据能正确渲染成文字与图表。
 
-### 6. 跑浏览器端到端测试
+### 7. 跑浏览器端到端测试
 
 ```bash
 # 先起服务器
