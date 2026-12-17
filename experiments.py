@@ -91,8 +91,9 @@ def play_game(
         # 双方都不愿意 pass 时棋局会一直拖下去，因此规定：
         # 当棋盘上剩余可下点很少（<= 2 个空点）时，双方都停手终局。
         # 这与真实围棋"无处可下即终局"的规则一致。
-        empty_count = sum(1 for c in board.cells if c == 0)
-        if empty_count <= 2:
+        #
+        # 判定走 Board.is_exhausted()，与 pretrain.py 的续弈、JS 端 go.js 共用同一口径。
+        if board.is_exhausted():
             board = board.play(None)
             board = board.play(None)  # 双方各停一手 -> 终局
             break

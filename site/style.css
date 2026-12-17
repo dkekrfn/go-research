@@ -1,32 +1,33 @@
 /* ============================================================
    style.css —— 围棋国手研究网站
    设计原则：
-   1. 克制的配色 —— 墨色纸感为底，围棋的黑白黄三色为点缀
+   1. 深色科技风 —— 近黑底 + 薄荷青主色，模拟实验室仪表盘的冷感
    2. 清晰的层级 —— 标题、正文、注释三级对比明确
    3. 大量留白 —— 让内容自己说话，装饰只做引导
    ============================================================ */
 
 :root {
-  /* 纸与墨 */
-  --paper: #faf8f4;
-  --paper-alt: #f2efe8;
-  --ink: #1a1814;
-  --ink-soft: #4a463e;
-  --ink-faint: #8a8378;
-  --rule: #ded8cc;
-  --rule-strong: #c4bcae;
+  /* 深色底 */
+  --paper: #0a0c10;
+  --paper-alt: #12161d;
+  --ink: #e8ecf2;
+  --ink-soft: #a8b1c0;
+  --ink-faint: #7d8797;
+  --rule: rgba(255, 255, 255, 0.09);
+  --rule-strong: rgba(255, 255, 255, 0.18);
 
-  /* 围棋三色 */
-  --stone-black: #1a1814;
-  --stone-white: #fffdf8;
-  --wood: #c9a227;
-  --wood-soft: #e8d9a8;
+  /* 围棋三色（适配深色底） */
+  --stone-black: #1c2029;
+  --stone-white: #f2f5f8;
+  --wood: #e8c98a;
+  --wood-soft: rgba(232, 201, 138, 0.14);
 
   /* 语义色 */
-  --accent: #8b6f1e;
-  --accent-soft: #f2e9cf;
-  --win: #3d6b3a;
-  --lose: #9b3b32;
+  --accent: #7fe3d0;
+  --accent-soft: rgba(127, 227, 208, 0.12);
+  --accent-glow: rgba(127, 227, 208, 0.35);
+  --win: #7fe3a0;
+  --lose: #ff8b98;
 
   --maxw: 1080px;
   --radius: 4px;
@@ -47,14 +48,42 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* ---------- 背景层 ----------
+   深色底 + 细网格 + 两团薄荷色光晕。
+   网格给"实验室坐标纸"的暗示，光晕让大面积深色不死板。 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(ellipse 900px 600px at 12% -5%, rgba(127, 227, 208, 0.10), transparent 60%),
+    radial-gradient(ellipse 800px 500px at 92% 8%, rgba(232, 201, 138, 0.06), transparent 62%),
+    var(--paper);
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,0.9), transparent 78%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.9), transparent 78%);
+}
+
 /* ---------- 导航 ---------- */
 
 .nav {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(250, 248, 244, 0.92);
-  backdrop-filter: blur(12px);
+  background: rgba(10, 12, 16, 0.72);
+  backdrop-filter: blur(16px) saturate(140%);
   border-bottom: 1px solid var(--rule);
 }
 
@@ -111,7 +140,7 @@ body {
   padding: 92px 32px 76px;
   border-bottom: 1px solid var(--rule);
   background:
-    radial-gradient(ellipse 70% 50% at 50% 0%, rgba(201, 162, 39, 0.07), transparent 70%),
+    radial-gradient(ellipse 70% 50% at 50% 0%, rgba(127, 227, 208, 0.09), transparent 70%),
     var(--paper);
 }
 
@@ -180,8 +209,12 @@ body {
   align-items: flex-start;
   gap: 12px;
   padding: 16px 20px;
-  background: var(--accent-soft);
-  border-left: 3px solid var(--wood);
+  background: var(--paper-alt);
+  border-left: 3px solid var(--accent);
+  border-top: 1px solid var(--rule);
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   max-width: 760px;
 }
 
@@ -210,6 +243,26 @@ body {
 .section { padding: 84px 32px; }
 .section--alt { background: var(--paper-alt); }
 .section-inner { max-width: var(--maxw); margin: 0 auto; }
+
+/* ---------- 正文行宽 ----------
+   中文正文一行超过 45 字，眼睛回扫时会漏行。
+   实测原样式下一行能到 72~86 字（容器 1080px / 字号 15px），
+   这里把纯文字段落限制在 46em 上下（约 44 字）。
+
+   只限文字段落：图表、表格、卡片网格仍用满容器宽度。 */
+.section-lede,
+.case-p,
+.case-foot {
+  max-width: 46em;
+}
+
+@media (max-width: 640px) {
+  .section-lede,
+  .case-p,
+  .case-foot {
+    max-width: none;
+  }
+}
 
 .section-head {
   display: flex;
@@ -433,7 +486,7 @@ body {
   border: 1px solid #9c7434;
   border-radius: 3px;
   overflow: hidden;
-  box-shadow: 0 2px 10px rgba(60, 40, 10, 0.16);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.55);
 }
 
 .board {
@@ -450,7 +503,7 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
 /* --- 木纹底 --- */
 .wood-grain {
   fill: none;
-  stroke: rgba(120, 80, 25, 0.16);
+  stroke: rgba(232, 201, 138, 0.16);
   stroke-width: 0.09;
   stroke-linecap: round;
 }
@@ -506,7 +559,7 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
   pointer-events: none;
   user-select: none;
   paint-order: stroke;
-  stroke: rgba(240, 225, 195, 0.92);
+  stroke: rgba(242, 245, 248, 0.92);
   stroke-width: 0.055px;
   stroke-linejoin: round;
 }
@@ -569,7 +622,7 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
 .overlay {
   position: absolute;
   inset: 0;
-  background: rgba(250, 248, 244, 0.93);
+  background: rgba(10, 12, 16, 0.93);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -762,6 +815,21 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
   font-family: "Noto Sans SC", "PingFang SC", sans-serif;
 }
 
+/* 与 AlphaGo 有差异的环节：淡赭底 + 左侧标记线 */
+.mcts-step--diff {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.mcts-step-diff {
+  margin-top: 9px !important;
+  padding-top: 8px;
+  border-top: 1px dashed var(--accent);
+  font-size: 12px !important;
+  color: var(--accent) !important;
+  font-weight: 500;
+}
+
 .mcts-formula {
   background: var(--paper-alt);
   border: 1px solid var(--rule);
@@ -781,6 +849,7 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
   flex-wrap: wrap;
   gap: 10px;
   padding: 7px 0;
+  position: relative; /* 窄屏下 f-op 靠绝对定位贴在表达式前 */
 }
 
 .f-row + .f-row { border-top: 1px dashed var(--rule); }
@@ -861,7 +930,7 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
   display: inline-block;
   position: relative;
   font-weight: 500;
-  padding-top: 0.1em;
+  padding-top: 0.14em;
 }
 
 .sqrt-body::before {
@@ -869,7 +938,7 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
   position: absolute;
   left: 0;
   right: 0;
-  top: 0;
+  top: 0.02em;
   height: 1px;
   background: var(--ink);
 }
@@ -918,13 +987,19 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
   gap: 20px;
 }
 
+/* 网格用 auto-fit，只有一张卡时它会撑满整行（1030px），
+   卡片里的句子就变成 76 字一行。给卡片正文单独限宽。 */
+.explain-card > p {
+  max-width: 46em;
+}
+
 .explain-card {
   background: var(--paper);
   border: 1px solid var(--rule);
   padding: 22px 24px;
 }
 
-.explain-card--accent { border-color: var(--wood); background: #fdfaf1; }
+.explain-card--accent { border-color: var(--wood); background: var(--paper-alt); }
 
 .explain-card h4 {
   font-size: 16.5px;
@@ -1090,7 +1165,7 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
 
 .q-card--key {
   border-color: var(--wood);
-  background: #fdfaf1;
+  background: var(--paper-alt);
 }
 
 .compare {
@@ -1107,7 +1182,7 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
   position: relative;
 }
 
-.compare-col--good { border-color: var(--wood); background: #fdfaf1; }
+.compare-col--good { border-color: var(--wood); background: var(--paper-alt); }
 
 .compare-col--bad { border-color: rgba(154, 59, 50, 0.35); }
 .compare-col--bad .compare-badge { color: var(--lose); }
@@ -1228,6 +1303,19 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
   padding: 24px 26px;
 }
 
+/* 窄屏时表格内容比容器宽（表头有 nowrap），
+   让它横向滚动，而不是把整页撑出横向滚动条。 */
+@media (max-width: 640px) {
+  .table-wrap {
+    padding: 18px 16px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .table-wrap .data-table {
+    min-width: 460px;
+  }
+}
+
 .table-wrap h3 {
   font-size: 16.5px;
   font-weight: 500;
@@ -1318,7 +1406,7 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
   border: 2px solid var(--rule-strong);
 }
 
-.tl-item--now .tl-body { border-color: var(--wood); background: #fdfaf1; }
+.tl-item--now .tl-body { border-color: var(--wood); background: var(--paper-alt); }
 .tl-item--now .tl-body::before { background: var(--wood); border-color: var(--wood); }
 
 .tl-body h3 {
@@ -1355,7 +1443,7 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
 /* 已完成的一周：实心木色顶边 + 浅色底 */
 .rm-item--done {
   border-top-color: var(--wood);
-  background: #fdfaf1;
+  background: var(--paper-alt);
 }
 
 .rm-week {
@@ -1547,7 +1635,7 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
 
 /* 爆点节点：李世石、柯洁两战 */
 .tl-item--hot .tl-body {
-  background: #fdfaf1;
+  background: var(--paper-alt);
   border-color: var(--wood);
 }
 
@@ -1749,7 +1837,7 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
 
 .case-note--accent {
   border-left-color: var(--wood);
-  background: #fdfaf1;
+  background: var(--paper-alt);
 }
 
 .case-note p {
@@ -1830,7 +1918,7 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
 }
 
 .mapping-table tr.mt-highlight td {
-  background: #fdfaf1;
+  background: var(--paper-alt);
 }
 
 .mapping-table .mt-good { color: var(--win); font-weight: 500; }
@@ -1851,7 +1939,7 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
 }
 
 .split-col--keep { border-top: 3px solid var(--rule-strong); }
-.split-col--swap { border-top: 3px solid var(--wood); background: #fdfaf1; }
+.split-col--swap { border-top: 3px solid var(--wood); background: var(--paper-alt); }
 
 .split-badge {
   display: inline-block;
@@ -2010,6 +2098,40 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
   .cl-item { grid-template-columns: 1fr; gap: 4px; }
   .hero h1 { font-size: 28px; }
   .lede { font-size: 16px; }
+
+  /* 窄屏公式：整个公式保持一行，不要让 flex 把等号两侧拆开。
+     原来 flex-wrap 会把 "score(a) = Q(a) +" 和 "U(a)" 拆到两行，
+     读起来像是两个不同的式子。
+     做法：行本身不换行，公式主体用 nowrap 保护，
+     附注（f-note-inline）另起一行。 */
+  .mcts-formula .f-row {
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+  .mcts-formula .f-name {
+    min-width: 0;
+    flex: 0 0 auto;
+  }
+  .mcts-formula .f-op {
+    flex: 0 0 auto;
+  }
+  .mcts-formula .f-term {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .mcts-formula .f-note-inline {
+    flex: 1 0 100%;
+    white-space: normal;
+    margin-top: 4px;
+  }
+  /* 主公式 score(a) = Q(a) + U(a) 有三个片段，
+     窄屏放不下就整体缩一点，别拆成两行 */
+  .mcts-formula .f-row--main .f-term {
+    font-size: 0.92em;
+  }
+  .mcts-formula .f-row--main {
+    gap: 6px;
+  }
 }
 
 
@@ -2100,4 +2222,381 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
 .nav-links a.is-current {
   color: var(--accent);
   border-bottom-color: var(--accent);
+}
+
+/* ============================================================
+   深色主题特效层
+   —— 在不改动原有结构的前提下，加上霓虹发光与微动效。
+   ============================================================ */
+
+/* ---------- 标题发光 ---------- */
+.hero h1 {
+  color: #f2f6fa;
+  text-shadow: 0 0 18px rgba(127, 227, 208, 0.28);
+}
+
+/* 标题里被强调的词换成薄荷色，形成双色对比 */
+.hero h1 em,
+.hero h1 strong {
+  color: var(--accent);
+  font-style: normal;
+  text-shadow: 0 0 16px rgba(127, 227, 208, 0.42);
+}
+
+.section-head h2 {
+  color: #f0f4f8;
+  text-shadow: 0 0 14px rgba(127, 227, 208, 0.18);
+}
+
+.part-title {
+  color: var(--accent);
+  text-shadow: 0 0 20px rgba(127, 227, 208, 0.28);
+}
+
+/* 章节编号：小号标签，薄荷描边 */
+.section-num {
+  color: var(--accent);
+  opacity: 0.85;
+  text-shadow: 0 0 12px rgba(127, 227, 208, 0.45);
+}
+
+/* ---------- 面板：细边 + 内发光 ---------- */
+.explain-card,
+.compare-col,
+.chart-card,
+.table-wrap,
+.mcts-step,
+.mcts-formula,
+.metric-explain,
+.takeaway,
+.split-col,
+.tl-body,
+.cl-body {
+  background: var(--paper-alt);
+  border-color: var(--rule-strong);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- 卡片顶部一道薄荷高光 ---------- */
+.chart-card,
+.compare-col,
+.explain-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.chart-card::before,
+.compare-col::before,
+.explain-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(127, 227, 208, 0.55), transparent);
+}
+
+/* ---------- 主色块：薄荷渐变 ---------- */
+.btn {
+  background: var(--accent);
+  color: #06110e;
+  border-color: var(--accent);
+  font-weight: 500;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.btn:hover {
+  background: #9df0e0;
+  border-color: #9df0e0;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(127, 227, 208, 0.26);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--ink-soft);
+  border-color: var(--rule-strong);
+}
+
+.btn--ghost:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 3px 12px rgba(127, 227, 208, 0.18);
+}
+
+/* ---------- 链接下划线改为发光 ---------- */
+a {
+  text-decoration-color: rgba(127, 227, 208, 0.35);
+  text-underline-offset: 3px;
+  transition: color 0.18s ease, text-decoration-color 0.18s ease;
+}
+
+a:hover {
+  text-decoration-color: var(--accent);
+}
+
+/* ---------- 强调块 ---------- */
+.takeaway {
+  border-left: 3px solid var(--accent);
+  background:
+    linear-gradient(90deg, rgba(127, 227, 208, 0.07), transparent 40%),
+    var(--paper-alt);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.takeaway-quote {
+  color: var(--accent);
+  text-shadow: 0 0 20px rgba(127, 227, 208, 0.2);
+}
+
+/* ---------- 棋盘：木纹改冷调 + 边缘发光 ---------- */
+.board-container {
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(127, 227, 208, 0.22),
+    0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- 分隔牌：横向光线 ---------- */
+.part-divider {
+  position: relative;
+}
+
+.part-divider-inner {
+  position: relative;
+}
+
+.part-divider-inner::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -28px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(127, 227, 208, 0.4), transparent);
+}
+
+.part-num {
+  color: var(--accent);
+  opacity: 0.75;
+  letter-spacing: 0.24em;
+}
+
+/* ---------- 表格：表头微光 ---------- */
+.data-table th {
+  color: var(--accent);
+  opacity: 0.9;
+  border-bottom-color: rgba(127, 227, 208, 0.28);
+}
+
+.data-table tbody tr:hover {
+  background: rgba(127, 227, 208, 0.045);
+}
+
+/* ---------- 公式块 ---------- */
+.mcts-formula {
+  background:
+    linear-gradient(180deg, rgba(127, 227, 208, 0.045), transparent 45%),
+    var(--paper-alt);
+}
+
+.f-name {
+  color: var(--accent) !important;
+  text-shadow: 0 0 14px rgba(127, 227, 208, 0.3);
+}
+
+.f-term {
+  color: var(--ink) !important;
+}
+
+.sqrt-body::before {
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(127, 227, 208, 0.5);
+}
+
+.frac .num {
+  border-bottom-color: var(--ink);
+}
+
+/* ---------- 流程图：差异格发光 ---------- */
+.mcts-step--diff {
+  background: rgba(127, 227, 208, 0.10);
+  border-color: var(--accent);
+  box-shadow: 0 0 24px rgba(127, 227, 208, 0.14);
+}
+
+.mcts-step-diff {
+  color: var(--accent) !important;
+  border-top-color: rgba(127, 227, 208, 0.4) !important;
+}
+
+/* ---------- 时间线节点发光 ---------- */
+.tl-body::before {
+  box-shadow: 0 0 0 3px var(--paper), 0 0 12px rgba(127, 227, 208, 0.55);
+}
+
+.tl-year {
+  color: var(--accent);
+}
+
+/* ---------- 徽章 ---------- */
+.compare-badge {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: rgba(127, 227, 208, 0.3);
+}
+
+/* ---------- 代码块 ---------- */
+code {
+  background: rgba(127, 227, 208, 0.09);
+  color: var(--accent);
+  border: 1px solid rgba(127, 227, 208, 0.16);
+}
+
+/* ---------- 悬停微光：卡片整体上浮 ---------- */
+.explain-card,
+.compare-col,
+.chart-card {
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.explain-card:hover,
+.compare-col:hover {
+  transform: translateY(-2px);
+  border-color: rgba(127, 227, 208, 0.34);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.05) inset,
+    0 10px 24px rgba(0, 0, 0, 0.45),
+    0 0 18px rgba(127, 227, 208, 0.08);
+}
+
+/* ---------- 减少动效偏好 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ============================================================
+   neon.js 配套样式
+   ============================================================ */
+
+/* 标题流光动画 */
+@keyframes title-sheen {
+  0%, 62% { background-position: 130% 0; }
+  88%, 100% { background-position: -30% 0; }
+}
+
+/* 统计数字呼吸 */
+@keyframes stat-breathe {
+  0%, 100% { text-shadow: 0 0 10px rgba(127, 227, 208, 0.32); }
+  50% { text-shadow: 0 0 18px rgba(127, 227, 208, 0.62); }
+}
+
+.stat-glow {
+  animation: stat-breathe 3.4s ease-in-out infinite;
+}
+
+/* 卡片光扫：跟随鼠标的柔光 */
+.explain-card,
+.compare-col,
+.chart-card,
+.metric-explain,
+.takeaway {
+  position: relative;
+}
+
+.explain-card::after,
+.compare-col::after,
+.chart-card::after,
+.metric-explain::after,
+.takeaway::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(127, 227, 208, 0.10),
+    transparent 70%
+  );
+}
+
+.sheen-on::after {
+  opacity: 1;
+}
+
+/* 首屏扫描光带 */
+.scan-beam {
+  position: absolute;
+  top: 0;
+  left: -30%;
+  width: 30%;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(127, 227, 208, 0.045),
+    transparent
+  );
+  animation: scan-sweep 9s ease-in-out infinite;
+}
+
+@keyframes scan-sweep {
+  0% { transform: translateX(0); }
+  55%, 100% { transform: translateX(430%); }
+}
+
+/* 首屏需要 relative 才能承载光带 */
+.hero {
+  position: relative;
+  overflow: hidden;
+}
+
+/* 分隔牌：菱形标记改成发光方块 */
+.part-divider-inner::before {
+  content: "";
+  display: block;
+  width: 7px;
+  height: 7px;
+  margin: 0 auto 18px;
+  background: var(--accent);
+  transform: rotate(45deg);
+  box-shadow: 0 0 14px rgba(127, 227, 208, 0.75);
+}
+
+/* 导航：当前项带光点 */
+.nav-links a {
+  position: relative;
+}
+
+.nav-links a:hover::after,
+.nav-links a.active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translateX(-50%);
+  box-shadow: 0 0 8px rgba(127, 227, 208, 0.9);
+}
+
+/* 焦点可见性：键盘用户必须看得见焦点圈 */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
 }

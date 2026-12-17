@@ -1,0 +1,65 @@
+{
+  "baseline_labels": {
+    "config": {
+      "n_positions": 48,
+      "base_sims": 60,
+      "side_sims": 20,
+      "k_repeat": 3
+    },
+    "label_mean": -0.2841,
+    "label_sd": 0.4293,
+    "side_win_rate": 0.1875,
+    "label_quality": {
+      "territory": {
+        "r": 0.1542,
+        "ci": [
+          -0.1621,
+          0.4393
+        ]
+      },
+      "liberty": {
+        "r": 0.251,
+        "ci": [
+          0.0293,
+          0.4532
+        ]
+      },
+      "center": {
+        "r": 0.1744,
+        "ci": [
+          -0.2336,
+          0.5097
+        ]
+      }
+    },
+    "r2_hand": -0.8487,
+    "r2_fit": -0.4003,
+    "weights_fit": [
+      0.0903,
+      0.1297,
+      -0.047
+    ],
+    "cv_r2_fit_mean": -0.6014,
+    "cv_r2_fit_sd": 0.3221,
+    "cv_r2_hand_mean": -0.8465,
+    "cv_r2_hand_sd": 0.2799,
+    "sign_stability": {
+      "territory": 12,
+      "liberty": 16,
+      "center": 7
+    },
+    "elapsed": 1797.8
+  },
+  "_note": {
+    "status": "ARCHIVED — 第一版，实验设计有缺陷，不要引用",
+    "problem": "基准引擎 60 模拟 vs 局面方 20 模拟，强度差距过大，局面方胜率仅 18.8%。标签主要反映强弱差而非局面优劣，相关性全被噪声淹没（R² 为负）。",
+    "fix": "已测定强度平衡点：基准 24~40 模拟时局面方胜率约 50%。experiment_baseline_labels.py 已改为默认 32 模拟，待重跑。",
+    "measured_balance": {
+      "base_60": 0.188,
+      "base_40": 0.5,
+      "base_32": 0.5,
+      "base_24": 0.5,
+      "base_20": 0.67
+    }
+  }
+}

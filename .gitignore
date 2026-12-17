@@ -8,3 +8,16 @@ Thumbs.db
 node_modules/
 package-lock.json
 package.json
+
+# 审查截图与视频抽帧（临时产物，不入库）
+shots/
+shots_video/
+
+# 实验日志（数据本身在 data_parts/ 和 data.json 里）
+logs/*.txt
+
+# 一次性补丁脚本（改动已落盘，脚本本身不必留）
+patch_go_search.py
+restructure_site.py
+move_roadmap.py
+apply_edits.py

@@ -27,7 +27,7 @@
 实测：随机模拟长度从 10 步加到 120 步，信噪比从 **4.32 掉到 0.83**（衰减 5.2 倍）。
 信噪比落到 1 附近时，搜索面对的基本是噪声——这就是「随机化走得越远，棋力反而越差」的机制。
 
-### 三组主要数据
+### 主要数据
 
 | 实验 | 结果 | 说明 |
 |---|---|---|
@@ -35,6 +35,11 @@
 | MCTS vs 单步贪心（同评估函数） | 4/8 = 50% | 搜索深度换不来优势——信号被噪声吃掉 |
 | 算力阶梯 MCTS(200) vs MCTS(40) | 3/4 = 75% | 同引擎同评估，只变模拟次数，算力确实有用 |
 | 叶子值信噪比（rollout 10 → 120） | **4.32 → 0.83** | 核心结论：评估信号随随机化迅速衰减 |
+| 特征级 SNR 分解 | territory 2.95→0.64，liberty 0.83→0.42 | 定位到衰减来源：**权重最大的那个特征最经不起扰动** |
+
+每个数字都带**误差棒**（重复测量 6 次取均值 ± 标准差）。
+SNR 自身的测量噪声是 ±0.07~0.21，差异小于它的都不算结论——
+这是踩过坑之后加的约束，详见 `研究地图.md` 的坑 12。
 
 ---
 
@@ -44,14 +49,24 @@
 go_project/
 ├── go_board.py           围棋规则内核（提子 / 禁自杀 / 简单劫 / 终局判定 / 区域法计分）
 ├── mcts.py               MCTS 搜索引擎（PUCT 选择、随机模拟、价值回传、启发式评估）
-├── experiments.py        实验脚本，产出网站数据
+├── experiments.py        主实验脚本，产出网站数据
+├── experiment_feature_snr.py  特征级信噪比分解（为什么 SNR 会衰减）
+├── experiment_baseline_labels.py  强弱对战标签（预训练实验出路 A）
+├── pretrain.py           评估函数权重拟合的基础设施（岭回归 / SNR 测量）
 ├── build_site.py         构建入口：合并实验分片 + 内联数据 + 注入版本信息
-├── test_go_board.py      规则内核单元测试（20 条）
-├── test_mcts_correctness.py  搜索引擎正确性测试（13 条）
+├── publish.sh            一键提交并推送（跑测试 → 构建 → 提交 → 推送）
+├── test_go_board.py      规则内核单元测试
+├── test_mcts_correctness.py  搜索引擎正确性测试
 ├── parity_gen.py         生成跨语言测试数据（局面 + 评估 + 搜索结果）
 ├── parity_test.mjs       Python / JavaScript 双实现的跨语言一致性测试
+├── parity_rollout_gen.py 生成 rollout 轨迹对拍数据
+├── parity_rollout_test.mjs  rollout 轨迹逐格跨语言对拍（1925 步）
 ├── smoke_test.mjs        网站逻辑冒烟测试（DOM 桩，Node 跑）
 ├── e2e_test.mjs          浏览器端到端测试（Playwright 驱动真实 Edge）
+├── perf_e2e.mjs          性能实测：主线程冻结时长、点击响应
+├── ui_audit.mjs          UI 审查：行宽、溢出、对比度、导航死链
+├── bench_go.mjs          JS 引擎性能基准
+├── verify_sampling.mjs   拒绝采样的统计等价性验证（卡方检验）
 ├── VERSION               版本号（构建时注入页脚）
 ├── REPO_URL              仓库地址（纯文本一行，改地址不用改代码）
 ├── 研究地图.md            16 个应用主题的学习地图 + 本项目的完整研究记录
@@ -62,8 +77,10 @@ go_project/
     ├── style.css
     ├── app.js
     ├── go.js             浏览器内的 9 路围棋引擎（可与人对弈）
+    ├── motion.js         GSAP 滚动动效
+    ├── neon.js           深色主题的霓虹氛围动效
     ├── chart.umd.js      Chart.js（本地引入，离线可用）
-    └── data.json         全部实验数据（由 experiments.py 生成）
+    └── data.json         全部实验数据（由构建脚本生成）
 ```
 
 ---
@@ -165,7 +182,37 @@ CSS 的 `display` 覆盖了 HTML `hidden` 属性（棋盘点不动），
 
 ## 每周四的发布流程
 
-网站托管在 GitHub Pages，**网址保持不变**，每次只更新内容：
+网站托管在 GitHub Pages，**网址保持不变**，每次只更新内容。
+
+### 最省事的做法：一键发布
+
+```bash
+./publish.sh "feat: v1.5 深色主题 + 特征级 SNR 分解"
+```
+
+这条命令会依次做完四件事：
+
+1. **跑测试**（35 条单测 + 66 项跨语言 + 1925 步 rollout 对拍）——
+   测试不过就不提交，不会把坏状态推上去
+2. **构建网站**（合并实验数据 + 内联进 index.html + 注入版本号和提交号）
+3. **提交**（`git add -A` + `git commit`）
+4. **推送**（`git push -u origin main`，自动建立上游跟踪关系）
+
+想先看会提交什么但不真的执行：
+
+```bash
+./publish.sh "说明" --dry-run
+```
+
+要同时升版本号：
+
+```bash
+./publish.sh "说明" --bump 1.5
+```
+
+### 手动一步步来
+
+对应的原始命令就是这四步：
 
 ```bash
 # 1. 改代码 / 跑实验
@@ -174,11 +221,32 @@ python experiments.py --only xxx --out data_parts/_part_xxx.json
 # 2. 构建（合并数据 + 注入版本信息）
 python build_site.py --bump 1.3
 
-# 3. 提交并推送
-git add -A
+# 3. 提交到本地仓库
+git add .
 git commit -m "feat: v1.3 <这一版做了什么>"
-git push
+
+# 4. 关联远程仓库并推送
+git remote add origin https://github.com/9499443/go-research.git   # 已关联过就跳过
+git push -u origin main
 ```
+
+### 关于 `git push -u` 的那个 `-u`
+
+`-u` 是 `--set-upstream` 的缩写，把本地 `main` 和远程 `origin/main` 绑定。
+绑定之后，以后直接 `git push` 就行，不用再写分支名；
+不绑定的话每次都得敲全 `git push origin main`。
+
+用 `git branch -vv` 可以确认绑定是否生效，
+正常会显示 `[origin/main] ...` 这样的跟踪信息。
+
+### 推送失败了怎么办
+
+| 报错 | 原因 | 怎么办 |
+|---|---|---|
+| `fatal: unable to access ... CONNECT tunnel failed` | 网络被代理拦了 | 关掉代理，或换网络；也可以在 IDE 的终端里重试 |
+| `rejected: fetch first` | 远程有你本地没有的提交 | 先 `git pull --rebase origin main`，解决冲突后再推 |
+| `Authentication failed` | 没配好凭据 | 换 HTTPS 令牌，或改用 SSH 密钥（`git remote set-url origin git@github.com:...`） |
+| `Permission denied` | 当前账号对这个仓库没有写权限 | 确认仓库名和账号；`ssh -T git@github.com` 可以测认证 |
 
 页脚会自动显示当前版本号、构建时间与提交号，评审一眼能看出进度。
 

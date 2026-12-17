@@ -126,7 +126,7 @@ class Node:
         # 如果所有孩子都访问过，fallback 为空，直接用 best
         return best if best is not None else fallback
 
-    def most_visited_child(self) -> "Node":
+    def most_visited_child(self, rng: random.Random | None = None) -> "Node":
         """最终选子策略：选访问次数最多的孩子（最稳健，不受单次运气影响）。"""
         if not self.children:
             raise ValueError("叶子节点没有子节点")
@@ -136,8 +136,17 @@ class Node:
             if child.visits > best_visits:
                 best_visits = child.visits
                 best = child
-            elif child.visits == best_visits and random.random() < 0.5:
+            elif (
+                child.visits == best_visits
+                and rng is not None
+                and rng.random() < 0.5
+            ):
                 # 访问次数相同也算平局，随机打散
+                #
+                # ⚠️ rng 必须由调用方传入，不能用全局 random.random()。
+                #    用全局 RNG 有两个问题：
+                #    1. 破坏可复现性 —— 同样的引擎种子，跑两次结果可能不同；
+                #    2. 污染全局随机状态 —— 别的模块（数据采样等）会跟着变。
                 best = child
         return best
 
@@ -284,22 +293,68 @@ def rollout_board(
     #      并没有真的下过，不应该受真实历史的约束。
     sim_board.check_repetition = False
     color_at_start = sim_board.to_play
+    n = sim_board.size * sim_board.size
 
     for _ in range(max_moves):
         if sim_board.consecutive_passes >= 2:
             break
-        moves = sim_board.legal_move_indices()
-        # 去掉 pass，随机走到底；末段偶尔允许 pass，让棋局能正常终局
-        real_moves = [m for m in moves if m is not None]
-        if not real_moves:
+
+        # 随机取一步：拒绝采样，而不是先算全部合法着法。
+        #
+        # 为什么改：全量枚举要把所有空点判一遍合法性，
+        # 而随机走子其实只需要**一个**合法点。
+        #
+        # 为什么等价：从空点里等概率抽、抽到非法点就重抽，
+        # 最终每个合法点被选中的概率都是 1/|合法着法数|，
+        # 与"从合法着法里等概率选一个"完全一致。
+        # JS 端（site/go.js）已用同样方式实现并做过蒙特卡洛验证。
+        mv = _random_legal_move(sim_board, rng)
+
+        if mv is None:
+            # 试了很多次都没抽到合法点（快终局时空点极少）——退一步，全量枚举。
+            real_moves = [m for m in sim_board.legal_move_indices() if m is not None]
+            if not real_moves:
+                sim_board = sim_board.play(None)
+                continue
+            mv = real_moves[rng.randrange(len(real_moves))]
+
+        # 末段偶尔允许 pass，让棋局能正常终局。
+        #
+        # 判定用"空点 <= 2"而不是原来的"合法着法 <= 2"：
+        # 后者要求先算出全部合法着法，与拒绝采样的目的冲突；
+        # 前者是前者的**充分条件**（空点 <= 2 则合法着法必然 <= 2），
+        # 实测 859 个"空点<=2"的局面全部满足，零反例。
+        if sim_board.is_exhausted() and rng.random() < 0.5:
             sim_board = sim_board.play(None)
             continue
-        if len(real_moves) <= 2 and rng.random() < 0.5:
-            sim_board = sim_board.play(None)
-            continue
-        sim_board = sim_board.play(sim_board.rowcol(rng.choice(real_moves)))
+
+        sim_board = sim_board.play(sim_board.rowcol(mv))
 
     return sim_board, color_at_start
+
+
+def _random_legal_move(board: Board, rng: random.Random, max_tries: int = 64) -> int | None:
+    """
+    随机挑一个合法着法（返回棋盘下标），失败返回 None。
+
+    做法：在空点中等概率抽，非法就重抽。
+    统计上与"枚举全部合法着法再等概率选"等价。
+    """
+    n = board.size * board.size
+    info = board._analyze()
+    legal_no_rep = info["legal_no_rep"]
+    ko = board.ko_point
+
+    for _ in range(max_tries):
+        i = rng.randrange(n)
+        if board.cells[i] != EMPTY:
+            continue
+        if i == ko:
+            continue
+        if not legal_no_rep[i]:
+            continue
+        return i
+    return None
 
 
 def score_terminal(board: Board, color_at_start: int) -> float:
@@ -457,7 +512,7 @@ class MCTSEngine:
                 node = node.parent
 
         # 最终选子：访问次数最多的分支
-        best = root.most_visited_child()
+        best = root.most_visited_child(self.rng)
 
         # 记录搜索统计供可视化使用
         self.last_search_stats = {

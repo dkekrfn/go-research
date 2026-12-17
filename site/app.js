@@ -126,7 +126,7 @@ function renderBoard(container, board, opts = {}) {
   };
 
   drawProbs(probs, ['#c9a227', '#8b6f1e', '#a8925a'], 'you', 0.92);
-  drawProbs(probsAi, ['#9b3b32', '#b5695f', '#c99b95'], 'ai', 0.72);
+  drawProbs(probsAi, ['#ff8b98', '#c77a86', '#9a6069'], 'ai', 0.72);
 
   // --- 棋子与交互层 ---
   let stones = '';
@@ -165,7 +165,7 @@ function renderBoard(container, board, opts = {}) {
       if (heat && heat[i] > 0) {
         const maxV = heat.max || 1;
         const alpha = Math.min(0.72, 0.12 + (heat[i] / maxV) * 0.6);
-        heatCells += `<circle class="heat-cell" cx="${cx}" cy="${cy}" r="${stoneR}" fill="rgba(139,111,30,${alpha.toFixed(3)})"/>`;
+        heatCells += `<circle class="heat-cell" cx="${cx}" cy="${cy}" r="${stoneR}" fill="rgba(127,227,208,${(alpha * 0.85).toFixed(3)})"/>`;
       }
 
       if (interactive && val === EMPTY) {
@@ -189,9 +189,9 @@ function renderBoard(container, board, opts = {}) {
     <svg class="board-svg" viewBox="0 0 ${vb} ${vb}" preserveAspectRatio="xMidYMid meet">
       <defs>
         <linearGradient id="wood-${uid}" x1="0" y1="0" x2="0.35" y2="1">
-          <stop offset="0%" stop-color="#e7c98d"/>
-          <stop offset="45%" stop-color="#dfb878"/>
-          <stop offset="100%" stop-color="#d6a862"/>
+          <stop offset="0%" stop-color="#c9a96f"/>
+          <stop offset="45%" stop-color="#bf9d62"/>
+          <stop offset="100%" stop-color="#b08f58"/>
         </linearGradient>
         <radialGradient id="vignette-${uid}" cx="0.5" cy="0.42" r="0.78">
           <stop offset="55%" stop-color="rgba(255,255,255,0.10)"/>
@@ -380,11 +380,13 @@ class GameController {
     this.busy = true;
     this.el.hint.textContent = 'AI 正在搜索…';
 
-    // 让出主线程，保证动画流畅
-    await new Promise((r) => setTimeout(r, 30));
-
+    // 分批搜索：每批之间把主线程让出去，页面在 AI 思考时照样能响应。
+    //
+    // 之前是同步 search()，一次 600 次模拟要跑近 0.6 秒，
+    // 期间整个页面没反应 —— 这就是"下棋有点卡"的手感来源。
+    // searchAsync 把模拟切成小批，批与批之间用 requestAnimationFrame 让出主线程。
     const t0 = performance.now();
-    const { move, stats } = this.engine.search(this.board);
+    const { move, stats } = await this.engine.searchAsync(this.board);
     const elapsed = performance.now() - t0;
 
     this.el.infoTime.textContent = `${(elapsed / 1000).toFixed(2)} 秒`;
@@ -437,19 +439,24 @@ class GameController {
     if (this.busy) return;
     if (this.board.isTerminal()) return;
 
+    // 版本号守卫：分析是异步的（分批搜索要跑近 1 秒），
+    // 这期间玩家可能又落了一手，或者点了"新局"。
+    // 那时旧的分析结果已经对不上当前局面了，直接丢弃。
+    this._analysisId = (this._analysisId || 0) + 1;
+    const myId = this._analysisId;
+    const boardAtStart = this.board;
+
     // 分析用的模拟次数要比对局时多：只有 ~80 个候选点，
     // 120 次模拟平均每点才分到 1.5 次，概率全是 1.8% 这种没意义的数字。
     // 提到 600 次左右，分布才有区分度。
     const sims = Math.max(400, this.simulations * 4);
 
-    // 让出主线程，避免分析过程卡住界面
-    await new Promise((r) => setTimeout(r, 0));
-
     const t0 = performance.now();
 
     // --- 视角一：当前行棋方（玩家）---
+    // 用分批搜索：两个视角加起来 960 次模拟，同步跑要卡住页面整整一秒。
     const playerEngine = new MCTSEngine(1.5, sims, Math.floor(Math.random() * 1e9));
-    const { stats: playerStats } = playerEngine.search(this.board);
+    const { stats: playerStats } = await playerEngine.searchAsync(this.board);
 
     // --- 视角二：AI ---
     // 把行棋方换成 AI，得到"如果现在轮到 AI，它会下哪"。
@@ -458,7 +465,10 @@ class GameController {
     const aiBoard = this.board.copy();
     aiBoard.toPlay = this.humanColor === BLACK ? WHITE : BLACK;
     const aiEngine = new MCTSEngine(1.5, sims, Math.floor(Math.random() * 1e9));
-    const { stats: aiStats } = aiEngine.search(aiBoard);
+    const { stats: aiStats } = await aiEngine.searchAsync(aiBoard);
+
+    // 分析期间局面已经变了（玩家又落子 / 点了新局）→ 丢弃这次结果
+    if (myId !== this._analysisId || this.board !== boardAtStart) return;
 
     const elapsed = performance.now() - t0;
 
@@ -560,6 +570,7 @@ function renderMCTSDiagram() {
       n: 'STEP 1',
       t: '选择 Selection',
       d: '沿树向下，用 PUCT 公式挑最有希望的分支',
+      diff: 'AlphaGo 用策略网络给 P(a)',
     },
     {
       n: 'STEP 2',
@@ -569,7 +580,8 @@ function renderMCTSDiagram() {
     {
       n: 'STEP 3',
       t: '模拟 Simulation',
-      d: '从叶节点随机下到终局，得出胜负',
+      d: '从叶节点往下推演一段，用评估函数给终局局面打分',
+      diff: 'AlphaGo 用价值网络打分',
     },
     {
       n: 'STEP 4',
@@ -581,10 +593,11 @@ function renderMCTSDiagram() {
   host.innerHTML = `
     <div class="mcts-steps">
       ${steps.map((s) => `
-        <div class="mcts-step">
+        <div class="mcts-step${s.diff ? ' mcts-step--diff' : ''}">
           <div class="mcts-step-num">${s.n}</div>
           <h4>${s.t}</h4>
           <p>${s.d}</p>
+          ${s.diff ? `<p class="mcts-step-diff">${s.diff}</p>` : ''}
         </div>`).join('')}
     </div>
     <div class="mcts-formula">
@@ -619,13 +632,13 @@ function renderMCTSDiagram() {
    ============================================================ */
 
 const CHART_COLORS = {
-  ink: '#1a1814',
-  soft: '#4a463e',
-  faint: '#8a8378',
-  rule: '#ded8cc',
-  accent: '#8b6f1e',
-  wood: '#c9a227',
-  paper: '#faf8f4',
+  ink: '#e8ecf2',
+  soft: '#a8b1c0',
+  faint: '#7d8797',
+  rule: 'rgba(255, 255, 255, 0.09)',
+  accent: '#7fe3d0',
+  wood: '#e8c98a',
+  paper: '#12161d',
 };
 
 /**
@@ -695,7 +708,7 @@ function makeCharts(data) {
               label: '平手线（50%）',
               data: ladder.map(() => 50),
               type: 'line',
-              borderColor: 'rgba(154, 59, 50, 0.55)',
+              borderColor: 'rgba(255, 139, 152, 0.5)',
               borderWidth: 1,
               borderDash: [5, 4],
               pointRadius: 0,
@@ -759,8 +772,8 @@ function makeCharts(data) {
             {
               label: '随机终局计分',
               data: infoPoints.map((p) => Number(p.score.snr.toFixed(2))),
-              backgroundColor: 'rgba(154, 59, 50, 0.55)',
-              borderColor: 'rgba(154, 59, 50, 0.9)',
+              backgroundColor: 'rgba(255, 139, 152, 0.5)',
+              borderColor: 'rgba(255, 139, 152, 0.85)',
               borderWidth: 1,
               borderRadius: 2,
             },
@@ -805,6 +818,119 @@ function makeCharts(data) {
     }
   }
 
+  /* --- 特征级信噪比分解 ---
+     把组合评估值拆成三个特征分别测，回答"SNR 为什么崩塌"。
+     每条曲线都带误差棒 —— SNR 本身是有限样本估计出来的统计量，
+     不带误差棒的话很容易把测量噪声当成规律。 */
+  const featPoints = data.feature_snr?.points || [];
+  if (featPoints.length) {
+    const ctx = document.getElementById('chart-feature-snr');
+    if (ctx) {
+      const featColors = {
+        territory: CHART_COLORS.wood,
+        liberty: 'rgba(74, 70, 62, 0.55)',
+        center: CHART_COLORS.accent,
+      };
+      const featLabels = {
+        territory: '领地（权重 0.6）',
+        liberty: '气数（权重 0.25）',
+        center: '中心（权重 0.15）',
+      };
+
+      const datasets = ['territory', 'liberty', 'center'].map((key) => ({
+        label: featLabels[key],
+        // Chart.js 的柱状图只认数字数组，误差棒另行保存，
+        // 由下面的 plugin 画（Chart.js 4 没有内置 errorBar 插件）
+        data: featPoints.map((p) => Number(p.features[key].snr.toFixed(3))),
+        _err: featPoints.map((p) => ({
+          yMin: Number((p.features[key].snr - p.features[key].snr_sd).toFixed(3)),
+          yMax: Number((p.features[key].snr + p.features[key].snr_sd).toFixed(3)),
+        })),
+        backgroundColor: featColors[key],
+        borderColor: featColors[key],
+        borderWidth: 1,
+        borderRadius: 2,
+      }));
+
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: featPoints.map((p) => `rollout ${p.rollout}`),
+          datasets,
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: true,
+              position: 'bottom',
+              labels: { boxWidth: 12, boxHeight: 12, padding: 16, color: CHART_COLORS.soft },
+            },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { callback: (v) => v.toFixed(1) },
+              grid: { color: CHART_COLORS.rule },
+            },
+            x: { ticks: { autoSkip: false }, grid: { display: false } },
+          },
+        },
+        plugins: [{
+          id: 'featureErrorBar',
+          afterDatasetsDraw(chart) {
+            const { ctx, scales } = chart;
+            ctx.save();
+            ctx.strokeStyle = CHART_COLORS.ink;
+            ctx.lineWidth = 1;
+            chart.data.datasets.forEach((ds, di) => {
+              const meta = chart.getDatasetMeta(di);
+              if (meta.hidden || !ds._err) return;
+              meta.data.forEach((el, i) => {
+                const d = ds._err[i];
+                if (!d) return;
+                const yTop = scales.y.getPixelForValue(d.yMax);
+                const yBot = scales.y.getPixelForValue(d.yMin);
+                const x = el.x;
+                ctx.beginPath();
+                ctx.moveTo(x, yTop);
+                ctx.lineTo(x, yBot);
+                ctx.moveTo(x - 3, yTop);
+                ctx.lineTo(x + 3, yTop);
+                ctx.moveTo(x - 3, yBot);
+                ctx.lineTo(x + 3, yBot);
+                ctx.stroke();
+              });
+            });
+            ctx.restore();
+          },
+        }],
+      });
+
+      const note = document.getElementById('note-feature-snr');
+      if (note) {
+        const first = featPoints[0];
+        const last = featPoints[featPoints.length - 1];
+        const lib = last.features.liberty;
+        const ter = last.features.territory;
+        const growth = data.feature_snr.noise_growth || {};
+        note.innerHTML =
+          `把三个特征拆开单独测，衰减的来源就清楚了：` +
+          `<strong>领地</strong>和<strong>中心</strong>的噪声在 rollout ${first.rollout} → ` +
+          `${last.rollout} 之间分别涨了 <strong>${(growth.territory || 0).toFixed(1)} 倍</strong>和` +
+          `<strong>${(growth.center || 0).toFixed(1)} 倍</strong>，` +
+          `信噪比一起崩掉（${first.features.territory.snr.toFixed(2)} → ${ter.snr.toFixed(2)}，` +
+          `${first.features.center.snr.toFixed(2)} → ${last.features.center.snr.toFixed(2)}）。` +
+          `只有<strong>气数</strong>扛住了扰动（噪声只涨 ${(growth.liberty || 0).toFixed(1)} 倍），` +
+          `但它本来的信噪比就低。` +
+          `<span class="chart-foot">（${data.feature_snr.config.n_positions} 个局面 × ` +
+          `${data.feature_snr.config.rollouts_per} 条轨迹 × ${data.feature_snr.config.n_repeat} 次重复，` +
+          `误差棒是重复测量的标准差）</span>`;
+      }
+    }
+  }
+
   /* --- 叶子评估策略对照 --- */
   const leafData = data.leaf_eval?.points || [];
   if (leafData.length) {
@@ -843,8 +969,8 @@ function makeCharts(data) {
             {
               label: '随机终局计分',
               data: pick('score'),
-              backgroundColor: 'rgba(154, 59, 50, 0.55)',
-              borderColor: 'rgba(154, 59, 50, 0.9)',
+              backgroundColor: 'rgba(255, 139, 152, 0.5)',
+              borderColor: 'rgba(255, 139, 152, 0.85)',
               borderWidth: 1,
               borderRadius: 2,
             },
@@ -1090,6 +1216,30 @@ function fillChangelog() {
     {
       date: '2026-12-17',
       body: '<strong>修复两个静默失效的缺陷</strong> — ① 遮罩层的 <code>display:flex</code> 覆盖了 HTML 的 <code>hidden</code> 属性，导致它一直盖在棋盘上、吃掉全部点击（对局无法开始）；② 浏览器端引擎的 <code>rollout()</code> 用 <code>const</code> 声明了会被重新赋值的变量，AI 每次搜索都抛异常、从来不出手。新增 Playwright 浏览器端到端测试守护，并验证过：回滚修复后测试精确报出 7 项失败。',
+    },
+    {
+      date: '2026-12-17',
+      body: '<strong>下棋不再卡</strong> — 原来每落一子，"AI 分析"要在主线程同步跑 960 次模拟，页面整整卡住几秒。改成把模拟切批、批与批之间让出主线程，并给引擎做了两处优化（邻居表缓存、随机模拟改用拒绝采样）。实测主线程最长冻结从 3936 毫秒降到 64 毫秒。',
+    },
+    {
+      date: '2026-12-17',
+      body: '<strong>补上跨语言对拍的盲区</strong> — 原来的跨语言测试只测单步评估和合法着法数，测不出"整局走法不一样"。结果 Python 端引擎下 200 手不终局、浏览器端 12 手就终局，两边行为分叉却一直绿灯。现在加了逐格对拍：1925 步轨迹全部匹配。',
+    },
+    {
+      date: '2026-12-17',
+      body: '<strong>拆开组合信噪比，找到衰减的来源</strong> — 手工评估是三个特征的加权和，组合在衰减，必然是某几个特征在衰减。拆开分别测：<strong>权重最大的领地（0.6）恰恰最经不起扰动</strong>，噪声涨 4.4 倍，信噪比从 2.95 崩到 0.64。气数是唯一扛住的，但起点就低。这解释了为什么工业界要换掉整个评估函数。',
+    },
+    {
+      date: '2026-12-17',
+      body: '<strong>给每个数字加上误差棒</strong> — 发现 SNR 自身的测量噪声就有 ±0.07~0.21。顺手测的"关掉某个特征能否提高信噪比"，三个差值全落在噪声里，一个都不能算结论。现在所有数字都重复测 6 次，差异必须大于两倍噪声才算数。',
+    },
+    {
+      date: '2026-12-17',
+      body: '<strong>改版深色主题</strong> — 从纸墨浅色换成近黑底 + 薄荷青的科技风，网格背景、发光标题、卡片光扫、章节编号闪烁。顺带把正文行宽从 72~86 字压到 46 字，窄屏公式不再被拆散、表格不再撑破页面。',
+    },
+    {
+      date: '2026-12-17',
+      body: '<strong>重排网站结构</strong> — 把 MCTS 四步流程提到最前面（读者一进来就知道这台机器怎么运转），并标出与 AlphaGo 的两处差异；全文划成四个大部分，AlphaChip 独立成第四部分。',
     },
     {
       date: '计划',

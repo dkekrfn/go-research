@@ -1,5 +1,5 @@
 """
-pretrain.py —— 预训练能不能救回信号？
+pretrain.py —— 预训练能不能救回信号？（评估函数权重拟合的基础设施）
 
 这个文件回答一个从 AlphaChip 引出的具体问题。
 
@@ -29,20 +29,35 @@ AlphaChip 的做法（Nature 2021 / 2024）
 **只有权重来源不同**，所以对照实验能把"特征"和"权重怎么来的"彻底分开：
 
   手工权重   (0.6, 0.25, 0.15)      —— 基线
-  预训练权重 从大量随机对局局面拟合
+  预训练权重 从大量对局局面拟合
   预训练+微调 在预训练权重基础上，用"扰动过的局面"继续拟合
 
 标签从哪来
 ----------
-用**终局胜负**做标签：随机对局下到终局，谁分高谁赢。
-把每个中盘局面的胜负当作它的标签，这就是最朴素的"局面价值"。
+用**对局终局比分**做标签：双方用 MCTS 下到终局，谁分高谁赢。
 
 这是一个**弱标签**（很多局面其实胜负未定），但它有一个重要优点：
 **不依赖任何人工设计的评估函数**，避免了循环论证。
 
-微调阶段的数据是：把局面随机走若干步得到扰动局面，
-标签仍然是**原局面**的胜负 —— 这正是"扰动后还能不能还原原局面"
-这个问题的训练数据形式。
+⚠️ 弱标签的代价（v2 修的核心问题）
+------------------------------------
+v1 用"一局的终局比分"给中途快照当标签，相关性在样本量增加时乱跳：
+
+    6 局 ->  36 样本   territory=-0.360  liberty=-0.189  center=-0.151
+   12 局 ->  72 样本   territory=+0.076  liberty=+0.299  center=+0.038
+   24 局 -> 138 样本   territory=+0.023  liberty=-0.059  center=+0.088
+   40 局 -> 240 样本   territory=+0.240  liberty=+0.003  center=-0.072
+
+两个原因叠加：
+1. **样本不独立**：一局 6 个快照共用同一个终局比分，
+   真实独立观测数只有 40 个而不是 240 个。
+2. **单局比分噪声大**：实测同一局面重复续弈 6 次，
+   终局比分差标准差高达 0.55~0.69（归一化范围才 [-1,1]）。
+
+v2 的处理见 experiment_pretrain.py：
+- 局面从 MCTS 自我对局采（结构真实，好坏局面价值差异大）
+- 标签 = 从该局面出发**独立续弈 K 次取平均**
+- 每个局面只采一个快照，样本真正独立
 
 拟合方法
 --------
@@ -69,75 +84,6 @@ from mcts import extract_features, rollout_board
 # ============================================================================
 
 
-def collect_selfplay_positions(
-    n_games: int = 20,
-    size: int = 9,
-    seed: int = 4242,
-    komi: float = 7.5,
-    simulations: int = 40,
-    rollout: int = 15,
-) -> list[tuple[Board, float]]:
-    """
-    采集 (局面, 标签) 样本。标签 = **终局比分**（按局面行棋方的视角）。
-
-    ⚠️ 一个必须避开的坑：**不能用随机对局做标签。**
-    第一版就是这么写的，结果标签与各特征的相关性只有 -0.12 / +0.04 / -0.21
-    —— 几乎全是噪声。原因很直白：随机对局的终局比分**由随机分配决定**，
-    和中盘局面的优劣基本无关。用这种标签训练，学出来的权重是纯噪声
-    （实测中心权重跑到 -1.45）。
-
-    改成 MCTS vs MCTS 的对局后，相关性升到 +0.44 / +0.47 / +0.29，
-    权重才变得合理。**标签的质量决定了整个实验有没有意义。**
-
-    标签：从该局面行棋方视角的最终比分差，归一化到 [-1, 1]。
-    用比分而不是"谁赢"：比分的连续信息更多，
-    终盘大胜的局面和终盘险胜的局面理应有不同的标签强度。
-
-    采样策略：每局按手数均匀取若干个快照，
-    这样早期、中盘、后期的局面都有，覆盖的价值分布更宽。
-    """
-    from mcts import MCTSEngine
-
-    rng = random.Random(seed)
-    samples: list[tuple[Board, float]] = []
-
-    for g in range(n_games):
-        # 两个引擎用不同种子，避免完全对称的对局
-        # ⚠️ rollout 必须显式传：MCTSEngine 的默认值是 120 步，
-        #    不传的话每局要慢 20 倍以上（实测 4 秒 -> 99 秒）。
-        eng_a = MCTSEngine(
-            1.5, simulations, seed=seed + g * 7, max_rollout_moves=rollout
-        )
-        eng_b = MCTSEngine(
-            1.5, simulations, seed=seed + g * 7 + 500, max_rollout_moves=rollout
-        )
-
-        b = Board(size)
-        game: list[Board] = []
-        for _ in range(300):
-            if b.is_terminal():
-                break
-            engine = eng_a if b.to_play == BLACK else eng_b
-            move, _ = engine.search(b)
-            b = b.play(move)
-            game.append(b.copy())
-
-        if len(game) < 8:
-            continue
-
-        black_score, white_score = b.score(komi)
-        margin = black_score - white_score
-
-        # 均匀取样：一局取 6 个，覆盖不同阶段
-        step = max(1, len(game) // 6)
-        for snap in game[::step][:6]:
-            # 标签要按"该局面行棋方的视角"给
-            label = margin if snap.to_play == BLACK else -margin
-            samples.append((snap, max(-1.0, min(1.0, label / (size * size * 0.5)))))
-
-    return samples
-
-
 def collect_perturbed_positions(
     samples: list[tuple[Board, float]],
     n_rollouts: int = 3,
@@ -146,7 +92,7 @@ def collect_perturbed_positions(
 ) -> list[tuple[Board, float]]:
     """
     微调数据：把原局面**随机走若干步**得到扰动局面，
-    标签仍然是**原局面**的胜负。
+    标签仍然是**原局面**的价值。
 
     这是整个实验的关键一步。它在教评估函数一件事：
     "从这个被搅乱的局面上，你能不能还原出原来的优劣？"
@@ -224,6 +170,9 @@ def ridge_regression(
 
     alpha 不能为 0：特征之间可能相关（领地与中心度高度相关），
     没有正则项正规方程会奇异或数值不稳。
+
+    alpha 的作用在这个项目里特别重要：标签噪声大，
+    正则项相当于往 0 收缩，避免拟合出一组纯噪声权重。
     """
     n_samples = len(x)
     n_features = len(x[0])
@@ -263,6 +212,35 @@ def fit_weights(
 # ============================================================================
 
 
+def _snr_from_values(per_pos: list[dict]) -> dict:
+    """
+    从叶子值样本算 SNR。
+
+    SNR = σ_μ / σ_p
+      σ_μ：不同原局面之间，叶子值均值的标准差（信号 —— 能区分局面）
+      σ_p：同一局面内，不同随机轨迹叶子值的标准差（噪声 —— 被扰动多大）
+
+    拆成独立函数是为了让"重复测量 SNR"和"测一次 SNR"共用同一套公式，
+    避免两处实现走样导致数字对不上。
+    """
+    means = [sum(p["values"]) / len(p["values"]) for p in per_pos]
+    m = sum(means) / len(means)
+    sigma_mu = (sum((x - m) ** 2 for x in means) / len(means)) ** 0.5
+
+    within = []
+    for p in per_pos:
+        lst = p["values"]
+        mm = sum(lst) / len(lst)
+        within.append((sum((x - mm) ** 2 for x in lst) / len(lst)) ** 0.5)
+    sigma_p = sum(within) / len(within)
+
+    return {
+        "sigma_mu": round(sigma_mu, 4),
+        "sigma_within": round(sigma_p, 4),
+        "snr": round(sigma_mu / sigma_p, 4) if sigma_p > 0 else 0.0,
+    }
+
+
 def measure_snr(
     weights: tuple[float, ...],
     positions: list[Board],
@@ -272,10 +250,6 @@ def measure_snr(
 ) -> dict:
     """
     测量某个评估函数在给定 rollout 长度下的**叶子值信噪比**。
-
-    SNR = σ_μ / σ_p
-      σ_μ：不同原局面之间，叶子值均值的标准差（信号 —— 能区分局面）
-      σ_p：同一局面内，不同随机轨迹叶子值的标准差（噪声 —— 被扰动多大）
 
     与 experiments.py 的 leaf_info 实验**完全同一个定义**，
     这样两组数据可以直接对比。
@@ -293,19 +267,4 @@ def measure_snr(
             vals.append(evaluate_for(final_board, color_at_start, weights))
         per_pos.append({"values": vals})
 
-    means = [sum(p["values"]) / len(p["values"]) for p in per_pos]
-    m = sum(means) / len(means)
-    sigma_mu = (sum((x - m) ** 2 for x in means) / len(means)) ** 0.5
-
-    within = []
-    for p in per_pos:
-        lst = p["values"]
-        mm = sum(lst) / len(lst)
-        within.append((sum((x - mm) ** 2 for x in lst) / len(lst)) ** 0.5)
-    sigma_p = sum(within) / len(within)
-
-    return {
-        "sigma_mu": round(sigma_mu, 4),
-        "sigma_within": round(sigma_p, 4),
-        "snr": round(sigma_mu / sigma_p, 4) if sigma_p > 0 else 0.0,
-    }
+    return _snr_from_values(per_pos)

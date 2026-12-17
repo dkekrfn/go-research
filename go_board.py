@@ -424,6 +424,29 @@ class Board:
         """终局判定：双方连续各停一手。"""
         return self.consecutive_passes >= 2
 
+    def empty_count(self) -> int:
+        """棋盘上的空点数。"""
+        return sum(1 for c in self.cells if c == EMPTY)
+
+    def is_exhausted(self, threshold: int = 2) -> bool:
+        """
+        "无处可下"判定：空点降到 threshold 个以下。
+
+        为什么需要这个判定
+        ------------------
+        双方都不愿意停一手时，棋局会无限拖下去 —— 实测引擎对弈
+        200 手仍未终局，反复提子把子数压在 3 颗左右，
+        棋盘永远填不满，标签算不出来。
+
+        围棋的通行规则是"无处可下即终局"。这里用空点数作为代理：
+        空点 <= 2 时判定无处可下，双方各停一手结束。
+
+        ⚠️ 口径必须全局统一：experiments.py 的 play_game()、
+           pretrain.py 的续弈、JS 端 go.js 三处要用同一个阈值，
+           否则不同实验的终局盘面不可比。
+        """
+        return self.empty_count() <= threshold
+
     def score(self, komi: float = 7.5) -> tuple[float, float]:
         """
         区域法计分（不做死活判定）。
