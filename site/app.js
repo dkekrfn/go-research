@@ -1119,6 +1119,29 @@ function makeCharts(data) {
         `<p class="chart-foot">（${deep.config.n_positions} 个局面，` +
         `每个局面的标签由 ${deep.config.search_sims} 次模拟的深搜索给出；` +
         `交叉验证 ${deep.config.n_cv} 次随机对半抽样，测的是没参与拟合的那一半）</p>`;
+
+      // 出路 A：标签来源完全不同的第二条路径，作为独立佐证
+      const base = data.baseline_labels;
+      if (base && base.label_quality) {
+        const q = base.label_quality;
+        body.insertAdjacentHTML(
+          'beforeend',
+          `<p>还有一条<strong>标签来源完全不同</strong>的路径，结论一样：` +
+          `把"强基准引擎的胜负"直接当标签（出路 A：${base.config.n_positions} 个局面，` +
+          `每局局面方 ${base.config.side_sims} 次模拟对基准 ${base.config.base_sims} 次模拟，` +
+          `重复 ${base.config.k_repeat} 局），手工权重的交叉验证 R² = ` +
+          `<strong>${base.cv_r2_hand_mean.toFixed(2)}</strong>，` +
+          `拟合权重 ${base.cv_r2_fit_mean.toFixed(2)}，<strong>两个都是负的</strong>。` +
+          `三个特征与胜负的相关性也全是负的（领地 ${q.territory.r.toFixed(2)}、` +
+          `中心 ${q.center.r.toFixed(2)}，只有气数 ${q.liberty.r.toFixed(2)} 是正的），` +
+          `跟手工权重给的符号正好相反。</p>` +
+          `<p>两个实验，一个拿 MCTS 自己的搜索结果当标签，一个拿真实胜负当标签，` +
+          `<strong>都得出"这套手工权重在没见过的局面上不可用"</strong>——` +
+          `两个独立证据指向同一件事，比任何单个实验的结论都更值得信。</p>` +
+          `<p class="chart-foot">（出路 A 的局面方胜率 ${Math.round(base.side_win_rate * 100)}%，` +
+          `因为对手用的是更多模拟次数的基准引擎）</p>`,
+        );
+      }
     }
   }
 
