@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>围棋国手 · 从极小极大到 AlphaGo —— 博弈决策 AI 研究</title>
 <meta name="description" content="人工智能概论大作业：围棋国手主题。以可运行的 MCTS 引擎复现 AlphaGo 的搜索框架，量化算力与棋力的关系。">
+<!-- 内联 favicon：一颗黑白棋子，避免浏览器自动请求 /favicon.ico 产生 404 -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2314120f'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -124,7 +126,7 @@
         <div class="q-tag">Q6 · 计划中</div>
         <h3>结论在更大的棋盘上还成立吗？</h3>
         <p>棋盘从 9 路扩到 13 路，观察同样的算力预算下胜率如何变化。</p>
-        <p class="q-answer"><span class="q-label">计划</span>围棋的分支因子随棋盘尺寸指数增长。把棋盘放大一档，所需算力大约翻若干倍——这正是"算力换棋力"这条主线最直观的证据。</p>
+        <p class="q-answer"><span class="q-label">计划</span>围棋的分支因子随棋盘尺寸指数增长。把棋盘放大一档，所需算力大约翻若干倍——这是"算力换棋力"这条主线的直接检验。</p>
       </article>
     </div>
   </div>
@@ -260,7 +262,7 @@
           价值网络估计局面胜率（替代手工评估函数）。
           自我对弈持续产生新棋局与结果，持续训练模型。
         </p>
-        <p class="explain-key">本项目用均匀先验 + 手工评估替代这两者——这正是要量化的差距。</p>
+        <p class="explain-key">本项目用均匀先验 + 手工评估替代这两者，量化这两处替代各值多少棋力。</p>
       </div>
     </div>
   </div>
@@ -352,8 +354,8 @@
         搜索面对的就基本是<strong>噪声</strong>——再多算力也是在拟合噪声。
       </p>
       <p>
-        这正是 AlphaGo 的设计逻辑——<strong>深度学习不是为了替代搜索，
-        而是为了给搜索提供好的先验（策略网络）和好的评估（价值网络）</strong>。
+        AlphaGo 的设计逻辑与此一致：<strong>深度学习不替代搜索，
+        而是给搜索提供好的先验（策略网络）和好的评估（价值网络）</strong>。
         把这两者换成手工函数，MCTS 的骨架依然完整，但棋力立刻掉到业余水平。
       </p>
       <p class="takeaway-quote">
@@ -384,19 +386,9 @@
 
     <p class="section-lede">
       AlphaFold 是把 AlphaGo 的思路换到另一个领域；<strong>AlphaChip 是把同一套算法骨架
-      直接搬到了一条真实的工业产线上</strong>——它至今仍在给谷歌和联发科的芯片做布局，
-      而且用的是开源代码。这是围棋 AI 最成功的一次"出圈"。
+      直接搬进了一条真实的工业产线</strong>——它至今仍在给谷歌和联发科的芯片做布局，
+      而且用的是开源代码。
     </p>
-
-    <div class="case-note">
-      <p>
-        这一节为什么值得单独写？因为它<strong>正好回答了本项目第 04 节留下的问题</strong>。
-        我在那里实测出：手工评估函数的信噪比会随随机模拟长度衰减 5.2 倍，
-        <em>评估质量是棋力的天花板</em>。
-        AlphaChip 面对的是<strong>同一个瓶颈</strong>——它也必须有一个评估函数。
-        看它怎么破这个瓶颈，就能看清"研究"和"产业"的分界线在哪里。
-      </p>
-    </div>
 
     <!-- 一、形式化对照 -->
     <h3 class="case-h3">一、它到底是怎么把芯片布局变成"下棋"的</h3>
@@ -493,20 +485,18 @@
 
     <div class="case-note case-note--accent">
       <p>
-        <strong>这正是我用自己的实验量化的那句话。</strong>
-        我的信噪比实验说明：评估函数的信号会随随机模拟长度衰减 5.2 倍，
-        掉到 1 附近时搜索面对的基本是噪声。AlphaChip 的对策不是把 MCTS 改得更聪明，
-        而是<strong>直接把评估函数换成学习出来的价值网络</strong>——
-        同一个瓶颈，同一个破解方式：<em>用学习代替手工设计评估函数</em>。
+        手工评估函数撑不住时，AlphaChip 的对策不是把 MCTS 改得更聪明，
+        而是<strong>直接把评估函数换成学习出来的价值网络</strong>。
+        我这边实测的衰减曲线（信噪比随随机模拟长度掉 5.2 倍）
+        和它的动机是同一件事：叶子值一旦失真，加算力只是把噪声搜得更细。
       </p>
     </div>
 
     <p class="case-p">
-      还有一个更细的对应关系。AlphaChip 的"<strong>预训练</strong>"（先在 20 个 TPU 块上
-      练 48 小时，再针对新块微调）解决的是<strong>评估函数在陌生局面上退化</strong>的问题。
-      这和我实验里"rollout 越长、叶子值携带的原局面信息越少"指向的是同一个机制：
-      <em>评估函数必须在新局面上仍然给出有意义的值</em>。
-      预训练，本质上就是给评估函数"补上"它本来没有的泛化能力。
+      "预训练"（先在 20 个 TPU 块上练 48 小时，再针对新块微调）处理的是另一个问题：
+      <strong>评估函数在陌生局面上退化</strong>。
+      这和我实验里"rollout 越长、叶子值携带的原局面信息越少"指向同一件事——
+      评估函数必须在新局面上仍然给出有意义的值。预训练就是给评估函数补上泛化能力。
     </p>
 
     <!-- 三、落地战绩 -->
@@ -587,7 +577,7 @@
     </div>
 
     <!-- 五、回到自己的项目 -->
-    <h3 class="case-h3">五、这一节对本项目意味着什么</h3>
+    <h3 class="case-h3">五、能带回去的三点</h3>
 
     <div class="takeaway">
       <p class="takeaway-title">三条可迁移的结论</p>
@@ -595,21 +585,19 @@
         <li>
           <strong>评估函数是资产，MCTS 是骨架。</strong>
           产业界真正值钱的是那张 GNN 价值网络，不是搜索算法本身。
-          这和我实测的结论完全一致：手工评估函数撑不住时，
-          加算力只是把噪声搜得更细。
+          手工评估函数撑不住时，加算力只是把噪声搜得更细。
         </li>
         <li>
           <strong>泛化能力要靠预训练补。</strong>
           AlphaChip 先在 20 个 TPU 块上练 48 小时再微调，
           对应我的实验里"评估信号在陌生局面上衰减"。
           研究阶段没有标注数据，只能退而求其次用手工评估——
-          <strong>但至少要把它的极限量化出来</strong>，这正是本项目做的事。
+          但至少要把它的极限量化出来。
         </li>
         <li>
           <strong>算力门槛就是研究与产业的分界线。</strong>
           AlphaChip 微调要 8 × V100 + 576 线程；我的项目在笔记本上用纯 Python 跑 MCTS。
-          这不是"做得差"，而是阶段不同。
-          作业里能诚实地说清"我这套实现离工业可用还差什么"，比假装能落地更有说服力。
+          阶段不同，可用的手段自然不同。
         </li>
       </ol>
     </div>
@@ -840,6 +828,68 @@
         <p>随机模拟走多远，直接决定叶子值里还剩多少原局面的信息。<strong>脱离 rollout 谈"哪种叶子评估更好"没有意义</strong>。</p>
       </div>
     </div>
+
+    <!-- 工程教训 -->
+    <h3 class="case-h3">这一版修掉的两个 bug，和它们暴露的方法论问题</h3>
+
+    <p class="case-p">
+      第 2 周上线后收到反馈：<strong>对局无法开始</strong>。查下来是两个互相独立的 bug，
+      而它们的共同点比 bug 本身更值得记下来。
+    </p>
+
+    <div class="split-grid">
+      <div class="split-col split-col--keep">
+        <span class="split-badge">BUG 1</span>
+        <h4>遮罩层吃掉了所有点击</h4>
+        <p>
+          显示"对局结束"的遮罩层用了 <code>display: flex</code>，
+          而 HTML 里给它的初始状态是 <code>hidden</code> 属性。
+          浏览器默认样式表里的 <code>[hidden] { display: none }</code>
+          <strong>优先级低于作者样式</strong>，所以 <code>hidden</code> 直接失效，
+          遮罩层一直盖在棋盘上。
+        </p>
+        <p class="split-key">修复：显式补 <code>.overlay[hidden] { display: none; }</code></p>
+      </div>
+
+      <div class="split-col split-col--swap">
+        <span class="split-badge">BUG 2</span>
+        <h4>AI 从来不出手</h4>
+        <p>
+          浏览器端引擎的 <code>rollout()</code> 里写了 <code>const sim = board.copy()</code>，
+          紧接着在循环里 <code>sim = sim.play(...)</code>。
+          <code>const</code> 不允许重新赋值，于是每次搜索都抛
+          <code>Assignment to constant variable</code>。
+        </p>
+        <p class="split-key">修复：改成 <code>let</code></p>
+      </div>
+    </div>
+
+    <div class="case-note">
+      <p>
+        两个 bug 有一个共同点：<strong>页面完全正常，控制台也没有"页面坏了"</strong>。
+        BUG 1 让点击落到一层透明遮罩上，BUG 2 的异常发生在异步流程里、
+        被事件回调吞掉后表现为"AI 一直在思考"。两者都不会让页面报错，
+        只会让它<strong>不好用</strong>。
+      </p>
+      <p>
+        而当时的测试全是<strong>静态检查</strong>——标签配平、id 唯一性、JS 语法、DOM 桩。
+        这些能证明"代码写对了"，<strong>证明不了"按钮点得动"</strong>。
+      </p>
+    </div>
+
+    <p class="case-p">
+      补救办法是加一层<strong>真实浏览器端到端测试</strong>：用 Playwright 驱动 Edge 打开页面，
+      实际点一次棋盘、等 AI 应手、验证回合交回、悔棋与重开。
+      并且用<strong>把 bug 改回去、测试必须失败</strong>的方式验证测试本身有效——
+      回滚这两个修复后，端到端测试精确报出 7 项失败，症状与实际反馈完全一致。
+    </p>
+
+    <p class="case-p">
+      这条经验和前面的算法 bug 是同一个道理，只是发生在另一层：
+      <strong>能否发现缺陷，取决于你用什么方式去看</strong>。
+      规则内核靠行为性质单测抓出来，搜索逻辑靠统计量（深度、访问分布）抓出来，
+      前端交互只能靠真的点一下。
+    </p>
   </div>
 </section>
 
@@ -1037,7 +1087,7 @@
   <div class="footer-inner">
     <p>人工智能概论大作业 · 第三篇「人工智能应用」· 32 · 围棋国手</p>
     <p class="footer-sub">代码、单元测试与实验脚本全部公开 · 数据由本地实验产出 · 每周四迭代更新</p>
-    <p class="build-info" id="build-info">版本 v1.2 · 构建于 2026-12-17 09:24 · 提交 <a href="https://github.com/yourname/go-research/commit/f797b80">f797b80</a>（2026-12-17） · <a href="https://github.com/yourname/go-research/commits">更新日志</a></p>
+    <p class="build-info" id="build-info">版本 v1.2 · 构建于 2026-12-17 09:53 · 提交 <a href="https://github.com/yourname/go-research/commit/0c23eb2">0c23eb2</a>（2026-12-17） · <a href="https://github.com/yourname/go-research/commits">更新日志</a></p>
   </div>
 </footer>
 

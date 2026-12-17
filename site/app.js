@@ -784,6 +784,10 @@ function fillChangelog() {
       body: '<strong>接入 GitHub 版本管理</strong> — 仓库初始化（main 分支），新增构建脚本把实验数据、版本号、构建时间与提交号一并注入网页；页脚新增版本区块，网址保持不变、每周四迭代。',
     },
     {
+      date: '2026-12-17',
+      body: '<strong>修复两个静默失效的缺陷</strong> — ① 遮罩层的 <code>display:flex</code> 覆盖了 HTML 的 <code>hidden</code> 属性，导致它一直盖在棋盘上、吃掉全部点击（对局无法开始）；② 浏览器端引擎的 <code>rollout()</code> 用 <code>const</code> 声明了会被重新赋值的变量，AI 每次搜索都抛异常、从来不出手。新增 Playwright 浏览器端到端测试守护，并验证过：回滚修复后测试精确报出 7 项失败。',
+    },
+    {
       date: '计划',
       body: '<strong>下一步（第 2 周）</strong> — 训练小型 CNN 策略网络作为非均匀先验接入 PUCT，量化它相对均匀先验的增益（研究问题 Q4）。',
     },

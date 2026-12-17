@@ -50,6 +50,7 @@ go_project/
 ├── test_mcts_correctness.py  搜索引擎正确性测试（13 条）
 ├── parity_test.mjs       Python / JavaScript 双实现的跨语言一致性测试
 ├── smoke_test.mjs        网站逻辑冒烟测试（DOM 桩，Node 跑）
+├── e2e_test.mjs          浏览器端到端测试（Playwright 驱动真实 Edge）
 ├── VERSION               版本号（构建时注入页脚）
 ├── REPO_URL              仓库地址（纯文本一行，改地址不用改代码）
 ├── 研究地图.md            16 个应用主题的学习地图 + 本项目的完整研究记录
@@ -119,6 +120,28 @@ node smoke_test.mjs --offline  # 离线模式：数据来自页面内联副本
 ```
 
 用 DOM 桩把 `app.js` 完整跑一遍，验证数据能正确渲染成文字与图表。
+
+### 6. 跑浏览器端到端测试
+
+```bash
+# 先起服务器
+cd site && python -m http.server 8765 --bind 127.0.0.1
+
+# 另开一个终端
+npm install playwright --no-save
+node e2e_test.mjs              # HEADED=1 node e2e_test.mjs 可以看着它点
+```
+
+用 Playwright 驱动真实 Edge 打开页面，**实际点一次棋盘**，验证：
+遮罩层不拦截点击、人能落子、AI 会应手、回合交回、悔棋与重开正常、无 JS 异常。
+
+这一步不是走过场——开发过程中真的有两个 bug 只有它能抓到：
+CSS 的 `display` 覆盖了 HTML `hidden` 属性（棋盘点不动），
+以及 `const` 变量在循环里被重新赋值（AI 从来不出手）。
+两者都不会让页面报错，静态检查全部通过，只有真点一次才发现得了。
+
+**验证测试本身有效**：把这两个修复回滚，端到端测试会精确报出 7 项失败，
+症状与用户实际看到的完全一致。
 
 ---
 

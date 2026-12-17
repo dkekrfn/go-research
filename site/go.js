@@ -278,7 +278,10 @@ function evaluateFor(board, color) {
 
 /** 随机模拟到终局，返回该局面行棋方视角的价值 [-1,1] */
 function rollout(board, rng, maxMoves = 120) {
-  const sim = board.copy();
+  // 注意：必须是 let —— 循环里要用 sim = sim.play(...) 推进棋局。
+  // 用 const 会在第一次迭代就抛 "Assignment to constant variable"，
+  // 导致整个 AI 回合静默失败（表现为 AI 一直不出手、不显示耗时）。
+  let sim = board.copy();
   const startColor = sim.toPlay;
 
   for (let step = 0; step < maxMoves; step++) {

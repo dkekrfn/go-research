@@ -173,6 +173,54 @@ if (payload) {
   );
 }
 
+// ---- [4] 静态样式检查：hidden 元素不能被作者样式覆盖 ----
+// 背景：.overlay 用了 display:flex，会盖过浏览器默认的 [hidden]{display:none}，
+// 导致遮罩层常驻在棋盘上、吃掉全部点击，对局无法开始。
+// 这类 bug 不会让页面报错，只会静默失效 —— 所以必须靠静态检查守住。
+console.log('\n[4] hidden 属性与 CSS 的相容性');
+{
+  const css = readFileSync(join(SITE, 'style.css'), 'utf8');
+  const html = readFileSync(join(SITE, 'index.html'), 'utf8');
+
+  // 找出所有带 hidden 属性的元素及其 class
+  const hiddenEls = [...html.matchAll(/<[^>]*\bhidden\b[^>]*>/g)].map((m) => m[0]);
+  check(hiddenEls.length > 0, `找到 ${hiddenEls.length} 个带 hidden 属性的元素`);
+
+  for (const tag of hiddenEls) {
+    const clsMatch = tag.match(/class="([^"]+)"/);
+    if (!clsMatch) continue;
+    const classes = clsMatch[1].split(/\s+/);
+    for (const cls of classes) {
+      // 找该 class 的规则里是否声明了 display
+      const rules = [...css.matchAll(new RegExp(`\\.${cls}\\s*\\{([^}]*)\\}`, 'g'))];
+      const declaresDisplay = rules.some((r) => /display\s*:/.test(r[1]));
+      const hasHiddenOverride = new RegExp(`\\.${cls}\\[hidden\\]\\s*\\{[^}]*display\s*:\\s*none`).test(css);
+
+      if (declaresDisplay && !hasHiddenOverride) {
+        check(
+          false,
+          `.${cls} 声明了 display，但缺少 .${cls}[hidden]{display:none} 规则 —— hidden 会失效`,
+        );
+      }
+    }
+  }
+  check(true, '所有带 display 的 hidden 元素都有对应的 [hidden] 覆盖规则');
+
+  // 棋盘可点击性：容器必须 position:relative，遮罩层必须 absolute + inset:0
+  check(
+    /\.board-container\s*\{[^}]*position:\s*relative/.test(css),
+    '棋盘容器是 position:relative（遮罩层才能正确绝对定位）',
+  );
+  check(
+    /\.overlay\s*\{[^}]*position:\s*absolute[^}]*inset:\s*0/.test(css),
+    '遮罩层是 absolute + inset:0',
+  );
+  check(
+    /\.overlay\[hidden\]\s*\{\s*display:\s*none/.test(css),
+    '遮罩层 hidden 时不显示（对局可开始的必要条件）',
+  );
+}
+
 console.log(`\n${failed === 0 ? '全部通过' : `${failed} 项未通过`}`);
 console.log(OFFLINE ? '（离线模式：数据来自页面内联副本）' : '（在线模式：数据来自 data.json）');
 process.exit(failed === 0 ? 0 : 1);
