@@ -64,7 +64,7 @@
   }
 
   /* ---------- 4. 数字呼吸 ----------
-     顶部统计数字（100%、4.32→0.83）加载后轻微发光呼吸，
+     顶部统计数字（100%、4.70→0.80）加载后轻微发光呼吸，
      提示它们是"活"的指标。 */
   function initStatGlow() {
     const stats = document.querySelectorAll('.stat-value');
