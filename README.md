@@ -1,0 +1,154 @@
+# 围棋国手 —— 人工智能概论大作业
+
+> 课程：人工智能概论（苏州大学）· 大作业
+> 教材对应：第三篇「人工智能应用」第 **32** 节 · 围棋国手（博弈决策）
+> 主题：**从极小极大到 AlphaGo —— 亲手实现 MCTS 的搜索骨架，并用自己的数据回答「去掉深度学习之后还剩下什么」**
+
+---
+
+## 这个项目在做什么
+
+不是复述 AlphaGo 有多强，而是**自己实现它的搜索骨架**，然后用自己跑出来的数据回答：
+
+> 在 AlphaGo 那套「搜索 + 学习」的框架里，到底哪一部分决定了棋力？
+
+结论（详见 `研究地图.md` 第 4 节与网站「核心实验」板块）：
+
+**决定棋力的是评估质量，不是搜索深度。**
+
+去掉神经网络后，MCTS 的骨架依然完整——但它优化的是一个手工评估函数给出的近似值。
+关键在于**这个近似值还携带多少原局面的信息**。本项目用一个不需要外部真值的指标
+把它量化了：
+
+> **叶子值信噪比 SNR = σ_μ / σ_p**
+> σ_μ = 不同原局面之间叶子值均值的标准差（信号）
+> σ_p = 同一局面内不同随机轨迹叶子值的标准差（噪声）
+
+实测：随机模拟长度从 10 步加到 120 步，信噪比从 **4.32 掉到 0.83**（衰减 5.2 倍）。
+信噪比落到 1 附近时，搜索面对的基本是噪声——这就是「随机化走得越远，棋力反而越差」的机制。
+
+### 三组主要数据
+
+| 实验 | 结果 | 说明 |
+|---|---|---|
+| MCTS vs 纯随机 | **4/4 = 100%** | 搜索框架本身有效 |
+| MCTS vs 单步贪心（同评估函数） | 4/8 = 50% | 搜索深度换不来优势——信号被噪声吃掉 |
+| 算力阶梯 MCTS(200) vs MCTS(40) | 3/4 = 75% | 同引擎同评估，只变模拟次数，算力确实有用 |
+| 叶子值信噪比（rollout 10 → 120） | **4.32 → 0.83** | 核心结论：评估信号随随机化迅速衰减 |
+
+---
+
+## 目录结构
+
+```
+go_project/
+├── go_board.py           围棋规则内核（提子 / 禁自杀 / 简单劫 / 终局判定 / 区域法计分）
+├── mcts.py               MCTS 搜索引擎（PUCT 选择、随机模拟、价值回传、启发式评估）
+├── experiments.py        实验脚本，产出网站数据
+├── merge_data.py         把分段跑出的实验结果合并成 site/data.json
+├── test_go_board.py      规则内核单元测试（20 条）
+├── test_mcts_correctness.py  搜索引擎正确性测试（13 条）
+├── parity_test.mjs       Python / JavaScript 双实现的跨语言一致性测试
+├── 研究地图.md            16 个应用主题的学习地图 + 本项目的完整研究记录
+└── site/                 个人网站
+    ├── index.html
+    ├── style.css
+    ├── app.js
+    ├── go.js             浏览器内的 9 路围棋引擎（可与人对弈）
+    ├── chart.umd.js      Chart.js（本地引入，离线可用）
+    └── data.json         全部实验数据（由 experiments.py 生成）
+```
+
+---
+
+## 怎么跑
+
+### 1. 跑测试
+
+```bash
+python -m unittest test_go_board test_mcts_correctness -v
+```
+
+33 条测试，覆盖提子、自杀、劫、终局、黑白对称性、搜索深度增长、价值符号一致性。
+
+### 2. 跑实验
+
+```bash
+python experiments.py                    # 全部实验（较慢，约 25 分钟）
+python experiments.py --only ladder      # 只跑算力阶梯
+python experiments.py --only rollout     # 只跑 rollout 长度扫描
+python merge_data.py                     # 把分片结果合并成 site/data.json
+```
+
+### 3. 看网站
+
+直接用浏览器**双击打开 `site/index.html`** 即可——Chart.js 已本地引入，
+实验数据也以一份内联副本嵌在页面里（`file://` 下 fetch 会被跨域策略拦掉，
+所以做了兜底）。部署到服务器时则优先读 `site/data.json`。
+
+### 4. 跑网站冒烟测试
+
+```bash
+node smoke_test.mjs            # 在线模式：数据来自 data.json
+node smoke_test.mjs --offline  # 离线模式：数据来自页面内联副本
+```
+
+用 DOM 桩把 `app.js` 完整跑一遍，验证数据能正确渲染成文字与图表。
+
+---
+
+## 目录补充
+
+```
+├── data_parts/     分段实验的原始输出（合并进 site/data.json 的来源）
+├── logs/           每次实验的运行日志
+└── smoke_test.mjs  网站逻辑冒烟测试
+```
+
+---
+
+## 实验口径（任何数字脱离口径就没有意义）
+
+| 项目 | 取值 |
+|---|---|
+| 棋盘 | 9×9（非标准 19 路） |
+| 贴目 | komi = 7.5，白方 |
+| 终局 | 剩余空点 ≤ 2 时双方各停一手 |
+| 计分 | 区域法：棋子数 + 被完全围住的空点；不做死活判定 |
+| 基线 | 贪心引擎（单步评估、无搜索）与纯随机引擎 |
+| 算力 | 每次决策的 MCTS 模拟次数 |
+| 先后手 | 黑白各半，消除贴目带来的系统偏差 |
+| rollout | 主实验 30 步；叶子评估对照实验 120 步（原因见下） |
+
+### 为什么叶子评估对照实验要用 rollout=120
+
+当 rollout 很短（30 步）时，随机走子几乎不可能走到双方连续停手的终局，
+于是「终局计分」会退化成启发式评估——**两种策略变成同一件事，测不出任何差异**。
+只有 rollout 足够长时，这个对照才成立。
+
+---
+
+## 开发中踩过的坑
+
+三个真实的 bug，都是「不崩溃、只是静默变弱」类型（详见 `研究地图.md` 4.1 节）：
+
+1. **局面分析缓存未失效** → 落子后仍用旧棋盘信息做合法性判断，引擎偶尔输出非法着法
+2. **评估函数把黑白写死** → 黑方视角整体反转，表现为「MCTS 执黑必败、执白必胜」
+3. **搜索在浅层横向扩散** → PUCT 探索项在未访问子节点上偏大，搜索深度恒为 8 层不随算力增长
+
+结论：AI 系统的 bug 往往表现为「能跑，但很笨」。所以单元测试必须验证**行为性质**
+（对称性、深度增长、算力集中度），而不只是「没抛异常」。
+
+---
+
+## 参考资料
+
+- Silver et al. (2016) *Mastering the game of Go with deep neural networks and tree search.* Nature.
+- Silver et al. (2017) *Mastering the game of Go without human knowledge.* Nature.
+- Silver et al. (2017) *Mastering chess and shogi by self-play...* arXiv:1712.01815.
+- Schrittwieser et al. (2020) *Mastering Atari, Chess, Shogi and Go with a general RL algorithm.* Nature.
+- Kocsis & Szepesvári (2006) *Bandit based Monte-Carlo Planning.* ECML.
+- Sutton & Barto (2018) *Reinforcement Learning: An Introduction.* 2nd ed.
+- Wu, D. J. *KataGo* — 开源围棋引擎
+
+完整列表见网站「参考资料」板块。

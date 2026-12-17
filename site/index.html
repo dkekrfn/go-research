@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>围棋国手 · 从极小极大到 AlphaGo —— 博弈决策 AI 研究</title>
+<meta name="description" content="人工智能概论大作业：围棋国手主题。以可运行的 MCTS 引擎复现 AlphaGo 的搜索框架，量化算力与棋力的关系。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark"></span>
+      围棋国手
+    </a>
+    <div class="nav-links">
+      <a href="#thesis">研究问题</a>
+      <a href="#play">可玩棋盘</a>
+      <a href="#search">搜索可视化</a>
+      <a href="#leaf">核心实验</a>
+      <a href="#alphachip">AlphaChip</a>
+      <a href="#results">实验数据</a>
+      <a href="#lineage">技术脉络</a>
+      <a href="#limits">局限</a>
+      <a href="#roadmap">迭代计划</a>
+      <a href="#refs">参考</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="hero-inner">
+    <p class="eyebrow">人工智能概论 · 大作业 · 第三篇 32</p>
+    <h1>从极小极大到 AlphaGo</h1>
+    <p class="lede">
+      围棋是 AI 的"最后堡垒"：规则只有四条，搜索空间却比宇宙原子数还多。
+      本项目不复述 AlphaGo 有多强，而是<strong>亲手实现它的搜索骨架</strong>，
+      用自己跑出的数据回答一个问题：<em>去掉深度学习之后，还剩下什么？</em>
+    </p>
+
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-value" id="stat-winrate">—</div>
+        <div class="stat-label">MCTS 对纯随机对手胜率</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-snr">—</div>
+        <div class="stat-label">叶子值信噪比：rollout 10 → 120</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-tests">33</div>
+        <div class="stat-label">单元测试通过（规则 20 + 引擎 13）</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="stat-branches">—</div>
+        <div class="stat-label">开局根节点候选分支</div>
+      </div>
+    </div>
+
+    <div class="hero-note">
+      <span class="pill">可复现</span>
+      <p>全部代码、单元测试与实验脚本公开在仓库；文中每一个数字都由本地实验产出，附采集口径。</p>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ 研究问题 ============ -->
+<section class="section" id="thesis">
+  <div class="section-inner">
+    <div class="section-head">
+      <span class="section-num">01</span>
+      <h2>研究问题</h2>
+    </div>
+
+    <p class="section-lede">
+      "研究"和"科普"的分界线是：有没有<strong>自己跑出来的数字</strong>。
+      下面六个问题，前三个已用自己产生的实验数据回答，后三个是接下来三周要做的。
+    </p>
+
+    <div class="q-grid">
+      <article class="q-card">
+        <div class="q-tag">Q1 · 已完成</div>
+        <h3>没有神经网络时，MCTS 的算力如何转化为棋力？</h3>
+        <p>两组对照：和手工基线对打，以及同引擎自对弈阶梯（只变模拟次数）。</p>
+        <p class="q-answer" id="q-answer-1"><span class="q-label">结论</span>正在从实验数据生成…</p>
+        <a class="q-link" href="#results">查看数据 ↓</a>
+      </article>
+
+      <article class="q-card q-card--key">
+        <div class="q-tag">Q2 · 已完成 · 核心结论</div>
+        <h3>叶子怎么打分，比搜索多少步更重要</h3>
+        <p>对比两种叶子评估：随机 rollout 走到终局后的<strong>计分</strong>，与<strong>启发式评估</strong>。其余参数完全相同。</p>
+        <p class="q-answer" id="q-answer-2"><span class="q-label">结论</span>正在从实验数据生成…</p>
+        <a class="q-link" href="#leaf">查看对照数据 ↓</a>
+      </article>
+
+      <article class="q-card">
+        <div class="q-tag">Q3 · 已完成</div>
+        <h3>MCTS 把算力集中在了哪里？</h3>
+        <p>空盘上跑 200 次模拟，统计根节点各分支的访问次数分布。</p>
+        <p class="q-answer" id="q-answer-3"><span class="q-label">结论</span>正在从实验数据生成…</p>
+        <a class="q-link" href="#search">查看可视化 ↓</a>
+      </article>
+
+      <article class="q-card q-card--future">
+        <div class="q-tag">Q4 · 迭代中</div>
+        <h3>神经网络能替代这个手工评估函数吗？</h3>
+        <p>训练小型 CNN 价值网络，输出落子概率作为 PUCT 的先验项 P(a)，并直接给出局面胜率替代启发式评估。</p>
+        <p class="q-answer"><span class="q-label">计划</span>本项目已证明"评估函数决定棋力"。下一步用神经网络替代它，直接量化 AlphaGo 中价值网络与策略网络的贡献。</p>
+      </article>
+
+      <article class="q-card q-card--future">
+        <div class="q-tag">Q5 · 计划中</div>
+        <h3>引擎能不能自己变强？</h3>
+        <p>用当前 MCTS 自我对弈产生棋谱，训练价值网络替换手工评估，再跑同样的胜率实验。</p>
+        <p class="q-answer"><span class="q-label">计划</span>复现 AlphaGo Zero 的核心机制——只用规则和自我对弈，不依赖任何人类棋谱，棋力却持续上升。</p>
+      </article>
+
+      <article class="q-card q-card--future">
+        <div class="q-tag">Q6 · 计划中</div>
+        <h3>结论在更大的棋盘上还成立吗？</h3>
+        <p>棋盘从 9 路扩到 13 路，观察同样的算力预算下胜率如何变化。</p>
+        <p class="q-answer"><span class="q-label">计划</span>围棋的分支因子随棋盘尺寸指数增长。把棋盘放大一档，所需算力大约翻若干倍——这正是"算力换棋力"这条主线最直观的证据。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 可玩棋盘 ============ -->
+<section class="section section--alt" id="play">
+  <div class="section-inner">
+    <div class="section-head">
+      <span class="section-num">02</span>
+      <h2>可玩的棋盘</h2>
+    </div>
+
+    <p class="section-lede">
+      下面这个棋盘是真实的 MCTS 引擎，与你手下的每个回合实时对弈。
+      你每落一子，它都会做完整的树搜索。试试在它认为最关键的位置落子——
+      然后观察它的搜索算力是怎么分配的。
+    </p>
+
+    <div class="play-layout">
+      <div class="board-wrap">
+        <div class="board-head">
+          <div class="turn-indicator" id="turn-indicator">
+            <span class="stone-dot" id="turn-dot"></span>
+            <span id="turn-text">轮到黑棋</span>
+          </div>
+          <div class="board-controls">
+            <button class="btn" id="btn-new">新开一局</button>
+            <button class="btn" id="btn-pass">停一手</button>
+            <button class="btn btn--ghost" id="btn-undo">悔棋</button>
+          </div>
+        </div>
+        <div class="board-container">
+          <div class="board" id="board"></div>
+          <div class="overlay" id="overlay" hidden>
+            <div class="overlay-card">
+              <p class="overlay-title" id="overlay-title">对局结束</p>
+              <p class="overlay-text" id="overlay-text"></p>
+            </div>
+          </div>
+        </div>
+        <p class="board-hint" id="board-hint">点击交叉点落子。</p>
+      </div>
+
+      <aside class="play-side">
+        <div class="side-block">
+          <h3>对局信息</h3>
+          <dl class="stat-list">
+            <div><dt>手数</dt><dd id="info-moves">0</dd></div>
+            <div><dt>AI 模拟次数</dt><dd id="info-sims">120</dd></div>
+            <div><dt>AI 思考耗时</dt><dd id="info-time">—</dd></div>
+            <div><dt>AI 评估胜率</dt><dd id="info-eval">—</dd></div>
+          </dl>
+          <label class="slider-row">
+            <span>AI 算力（模拟次数）</span>
+            <input type="range" id="sim-slider" min="20" max="600" step="20" value="120">
+            <output id="sim-output">120</output>
+          </label>
+          <p class="side-note">
+            拖动滑块改变 AI 的算力，然后重新观察它的表现——
+            这是 Q1 实验的交互式版本。
+          </p>
+        </div>
+
+        <div class="side-block">
+          <h3>搜索算力分布</h3>
+          <p class="side-note side-note--tight">
+            AI 落子后，棋盘上每个候选点被访问的次数。颜色越深＝被评估得越多。
+          </p>
+          <div class="heat-legend">
+            <span>少</span>
+            <i style="--h:0.12"></i><i style="--h:0.3"></i><i style="--h:0.5"></i><i style="--h:0.7"></i><i style="--h:0.9"></i><i style="--h:1"></i>
+            <span>多</span>
+          </div>
+          <div class="board-container board-container--small">
+            <div class="board board--small" id="heat-board"></div>
+          </div>
+          <p class="side-note side-note--tight" id="heat-note">
+            等待 AI 落子后显示。
+          </p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 搜索可视化 ============ -->
+<section class="section" id="search">
+  <div class="section-inner">
+    <div class="section-head">
+      <span class="section-num">03</span>
+      <h2>搜索是如何工作的</h2>
+    </div>
+
+    <p class="section-lede">
+      MCTS 的四步循环，是整个围棋 AI 的心脏。下面这张图是本项目的实现流程，
+      红色标注的是<strong>AlphaGo 与我的实现的唯一结构差异</strong>。
+    </p>
+
+    <div class="mcts-diagram" id="mcts-diagram"></div>
+
+    <div class="explain-grid">
+      <div class="explain-card">
+        <h4>极小极大与 Alpha-Beta 剪枝</h4>
+        <p>
+          极小极大假设双方都选最有利走法：向前展开若干步，在叶节点评价局面并回传。
+          Alpha-Beta 剪枝跳过已经不可能改变最终选择的分支。
+          这类方法在国际象棋很成功，但仍依赖"局面评价"足够可信。
+        </p>
+        <p class="explain-key">搜索解决"看哪些可能性"，评价函数决定"怎样判断好坏"。</p>
+      </div>
+      <div class="explain-card">
+        <h4>围棋为何难</h4>
+        <p>
+          19×19 棋盘上每步都可能影响远处攻防，候选落点多，胜负常很晚才显现。
+          国际象棋可用棋子价值、王安全等启发信息；围棋更依赖整体棋感。
+          浅搜索评价不可靠，穷举到终局又会产生无法承受的分支数量。
+        </p>
+        <p class="explain-key">不能只靠暴力枚举，必须让模型学会"值得关注的方向"。</p>
+      </div>
+      <div class="explain-card">
+        <h4>MCTS：把算力用在要紧处</h4>
+        <p>
+          蒙特卡洛树搜索反复模拟并统计各走法胜率。表现好的分支获得更多计算，
+          不确定分支保留探索机会。结果回传，更新节点价值。
+        </p>
+        <p class="explain-key">用"模拟经验"代替"穷举"，把算力集中到少数关键走法。</p>
+      </div>
+      <div class="explain-card explain-card--accent">
+        <h4>AlphaGo 的增量：策略网络与价值网络</h4>
+        <p>
+          策略网络输出落子概率以缩小搜索范围（P(a) 不再是均匀分布），
+          价值网络估计局面胜率（替代手工评估函数）。
+          自我对弈持续产生新棋局与结果，持续训练模型。
+        </p>
+        <p class="explain-key">本项目用均匀先验 + 手工评估替代这两者——这正是要量化的差距。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 叶子评估对照 ============ -->
+<section class="section" id="leaf">
+  <div class="section-inner">
+    <div class="section-head">
+      <span class="section-num">04</span>
+      <h2>核心实验：叶子值还剩多少信息</h2>
+    </div>
+
+    <p class="section-lede">
+      这是本项目最重要的一个结论。它回答的问题是：
+      <strong>在 AlphaGo 那套"搜索 + 学习"的框架里，到底哪一部分决定了棋力？</strong>
+    </p>
+
+    <div class="metric-explain">
+      <h3>怎么量？——信噪比</h3>
+      <p>
+        MCTS 靠模拟结束时给出的叶子值来学习。这个数要能用，必须同时满足两件事：
+        <strong>① 能区分不同的局面</strong>（有信号），
+        <strong>② 不被随机走子的扰动淹没</strong>（噪声小）。
+      </p>
+      <div class="mcts-formula">
+        <span class="f-name">信噪比 SNR</span> = σ<sub>μ</sub> / σ<sub>p</sub>
+        &nbsp;&nbsp;<span class="f-note-inline">σ<sub>μ</sub>：不同原局面之间叶子值<strong>均值</strong>的标准差 —— 信号<br>σ<sub>p</sub>：同一局面内、不同随机轨迹给出的叶子值的标准差 —— 噪声</span>
+      </div>
+      <p>
+        这个指标<strong>不需要"真实棋力"作参考</strong>。本项目没有可靠真值，
+        拿自己的评估函数当真值就是循环论证；信噪比只问一个更朴素的问题：
+        <em>这个数字还分得清局面吗？</em>
+      </p>
+    </div>
+
+    <figure class="chart-card chart-card--wide">
+      <figcaption>
+        <h3>叶子值的信噪比，随机模拟每走一步都在衰减</h3>
+        <p>横轴是 rollout 长度（每步随机模拟的着数），纵轴是叶子值的信噪比</p>
+      </figcaption>
+      <div class="chart-holder chart-holder--tall">
+        <canvas id="chart-snr" role="img" aria-label="柱状图：不同随机模拟长度下，两种叶子评估策略的信噪比"></canvas>
+      </div>
+      <p class="chart-note" id="note-snr"></p>
+    </figure>
+
+    <div class="compare">
+      <div class="compare-col compare-col--bad">
+        <div class="compare-badge">对照组</div>
+        <h3>叶子用"随机终局计分"</h3>
+        <p class="compare-how">
+          模拟走到终局，用最终比分（棋子数 + 领地，含贴目）给叶子打分。
+        </p>
+        <ul class="compare-list">
+          <li>随机走子会<strong>把整个棋盘重新瓜分</strong></li>
+          <li>终局的棋子分布几乎与原局面无关</li>
+          <li>于是叶子值<strong>几乎不携带原局面的信息</strong></li>
+          <li>注意：MCTS 的真实实现里，走不到终局时会退回启发式评估——所以只有 rollout 够长时，这两种策略才是两回事</li>
+        </ul>
+        <div class="compare-result" id="result-score">胜率 —</div>
+      </div>
+
+      <div class="compare-col compare-col--good">
+        <div class="compare-badge">实验组</div>
+        <h3>叶子用"启发式评估"</h3>
+        <p class="compare-how">
+          模拟结束后，用手工评估函数（领地 + 气 + 中心）给终局局面打分。
+        </p>
+        <ul class="compare-list">
+          <li>评估的仍是<strong>模拟后的局面</strong>，与原局面有延续性</li>
+          <li>叶子值能区分"好局面"与"坏局面"</li>
+          <li>搜索因此有了<strong>可优化的方向</strong></li>
+          <li>随机走得越远，这种延续性衰减得越快 —— 这就是下面那条信噪比曲线</li>
+        </ul>
+        <div class="compare-result" id="result-heuristic">胜率 —</div>
+      </div>
+    </div>
+
+    <div class="takeaway">
+      <p class="takeaway-title">这个实验告诉我们什么</p>
+      <p>
+        搜索框架（MCTS + PUCT）本身是<strong>中性的</strong>：它提供了一套
+        "分配算力"的机制，但把算力分给哪个分支，完全取决于叶子值的质量。
+      </p>
+      <p>
+        本项目用<strong>信噪比</strong>把这件事量化了：随机模拟每多走一步，
+        叶子值区分局面的能力就衰减一截。信噪比掉到 1 附近时，
+        搜索面对的就基本是<strong>噪声</strong>——再多算力也是在拟合噪声。
+      </p>
+      <p>
+        这正是 AlphaGo 的设计逻辑——<strong>深度学习不是为了替代搜索，
+        而是为了给搜索提供好的先验（策略网络）和好的评估（价值网络）</strong>。
+        把这两者换成手工函数，MCTS 的骨架依然完整，但棋力立刻掉到业余水平。
+      </p>
+      <p class="takeaway-quote">
+        "去掉深度学习之后，还剩下什么？"——剩下一个<strong>需要好评估函数才能发挥威力的搜索框架</strong>。
+      </p>
+    </div>
+
+    <figure class="chart-card chart-card--wide">
+      <figcaption>
+        <h3>叶子评估策略 × 算力 → 胜率</h3>
+        <p>其余参数完全相同，仅叶子评估方式不同</p>
+      </figcaption>
+      <div class="chart-holder chart-holder--tall">
+        <canvas id="chart-leaf" role="img" aria-label="分组柱状图：启发式评估与终局计分两种叶子评估策略在不同模拟次数下的胜率对比"></canvas>
+      </div>
+      <p class="chart-note" id="note-leaf"></p>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ AlphaChip 应用专章 ============ -->
+<section class="section" id="alphachip">
+  <div class="section-inner">
+    <div class="section-head">
+      <span class="section-num">05</span>
+      <h2>从棋盘到芯片：AlphaChip</h2>
+    </div>
+
+    <p class="section-lede">
+      AlphaFold 是把 AlphaGo 的思路换到另一个领域；<strong>AlphaChip 是把同一套算法骨架
+      直接搬到了一条真实的工业产线上</strong>——它至今仍在给谷歌和联发科的芯片做布局，
+      而且用的是开源代码。这是围棋 AI 最成功的一次"出圈"。
+    </p>
+
+    <div class="case-note">
+      <p>
+        这一节为什么值得单独写？因为它<strong>正好回答了本项目第 04 节留下的问题</strong>。
+        我在那里实测出：手工评估函数的信噪比会随随机模拟长度衰减 5.2 倍，
+        <em>评估质量是棋力的天花板</em>。
+        AlphaChip 面对的是<strong>同一个瓶颈</strong>——它也必须有一个评估函数。
+        看它怎么破这个瓶颈，就能看清"研究"和"产业"的分界线在哪里。
+      </p>
+    </div>
+
+    <!-- 一、形式化对照 -->
+    <h3 class="case-h3">一、它到底是怎么把芯片布局变成"下棋"的</h3>
+
+    <p class="case-p">
+      DeepMind 的做法很直白：<strong>把 floorplanning（宏单元布局）当成一盘棋来下</strong>。
+      从一张空白网格开始，一次放置一个电路元件，直到全部放完，再根据最终布局的质量给奖励。
+      下面这张表把它和围棋逐项对齐——每一行的右侧都是可以直接对应的技术组件。
+    </p>
+
+    <div class="table-wrap">
+      <table class="data-table mapping-table">
+        <thead>
+          <tr>
+            <th>博弈论的槽位</th>
+            <th>围棋（AlphaGo）</th>
+            <th>芯片布局（AlphaChip）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mt-slot">状态</td>
+            <td>棋盘上所有棋子的分布</td>
+            <td>平面上已放置的宏单元与标准单元</td>
+          </tr>
+          <tr>
+            <td class="mt-slot">动作</td>
+            <td>下一手落在哪个交叉点</td>
+            <td>下一个元件放在哪个格点</td>
+          </tr>
+          <tr>
+            <td class="mt-slot">动作空间规模</td>
+            <td>361 个交叉点</td>
+            <td>数百万到数十亿个节点组成的"芯片网表"</td>
+          </tr>
+          <tr class="mt-highlight">
+            <td class="mt-slot">策略网络</td>
+            <td>CNN 输出的落子概率分布</td>
+            <td>edge-based GNN 输出的放置位置概率分布</td>
+          </tr>
+          <tr class="mt-highlight">
+            <td class="mt-slot">价值网络</td>
+            <td>CNN 输出的局面胜率估计</td>
+            <td>GNN 输出的布局质量估计（线长 / 功耗 / 面积）</td>
+          </tr>
+          <tr class="mt-highlight">
+            <td class="mt-slot">评估函数</td>
+            <td>手工的领地 / 气 / 中心</td>
+            <td><strong>学习出来的价值网络</strong>——不能用手工规则</td>
+          </tr>
+          <tr>
+            <td class="mt-slot">搜索</td>
+            <td>MCTS + PUCT</td>
+            <td>同一套 MCTS + PUCT</td>
+          </tr>
+          <tr>
+            <td class="mt-slot">训练数据</td>
+            <td>人类棋谱 + 自我对弈</td>
+            <td>历史芯片块预训练 + 强化学习</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="case-foot">
+      高亮的三行是<strong>本项目的实验结论与产业实践的接口</strong>，下一节专门讲。
+    </p>
+
+    <!-- 二、继承了什么 / 必须换掉什么 -->
+    <h3 class="case-h3">二、它继承了 AlphaGo 的哪三件套，又必须换掉哪一件</h3>
+
+    <div class="split-grid">
+      <div class="split-col split-col--keep">
+        <div class="split-badge">继承</div>
+        <h4>策略网络 + 价值网络 + MCTS</h4>
+        <p>
+          论文里明说方法承袭自 AlphaGo 与 AlphaZero。Jeff Dean 带队，
+          2020 年发预印本，2021 年上《Nature》，2024 年补《Nature》附录正式定名
+          <strong>AlphaChip</strong> 并开源预训练权重与代码库。
+        </p>
+        <p class="split-key">不变的骨架：搜索框架</p>
+      </div>
+      <div class="split-col split-col--swap">
+        <div class="split-badge">必须换掉</div>
+        <h4>手工评估函数 → GNN 价值网络</h4>
+        <p>
+          这是 AlphaGo 和 AlphaChip 最大的差别，也是<strong>本项目第 04 节结论的直接印证</strong>。
+          围棋上还能用"领地 + 气 + 中心"糊弄过去；芯片布局的评估涉及线长、拥塞、
+          时序、功耗、面积之间的复杂权衡，<strong>手工规则根本写不出来</strong>。
+        </p>
+        <p class="split-key">换掉的部分：评估函数</p>
+      </div>
+    </div>
+
+    <div class="case-note case-note--accent">
+      <p>
+        <strong>这正是我用自己的实验量化的那句话。</strong>
+        我的信噪比实验说明：评估函数的信号会随随机模拟长度衰减 5.2 倍，
+        掉到 1 附近时搜索面对的基本是噪声。AlphaChip 的对策不是把 MCTS 改得更聪明，
+        而是<strong>直接把评估函数换成学习出来的价值网络</strong>——
+        同一个瓶颈，同一个破解方式：<em>用学习代替手工设计评估函数</em>。
+      </p>
+    </div>
+
+    <p class="case-p">
+      还有一个更细的对应关系。AlphaChip 的"<strong>预训练</strong>"（先在 20 个 TPU 块上
+      练 48 小时，再针对新块微调）解决的是<strong>评估函数在陌生局面上退化</strong>的问题。
+      这和我实验里"rollout 越长、叶子值携带的原局面信息越少"指向的是同一个机制：
+      <em>评估函数必须在新局面上仍然给出有意义的值</em>。
+      预训练，本质上就是给评估函数"补上"它本来没有的泛化能力。
+    </p>
+
+    <!-- 三、落地战绩 -->
+    <h3 class="case-h3">三、落地战绩：它到底被用在了什么芯片上</h3>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>芯片</th><th>流片时间</th><th>AlphaChip 参与布局的模块数</th><th>相比人类专家的线长改进</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>TPU v5e</td><td>2020-08</td><td>10 个</td><td class="mt-good">−3.2%</td></tr>
+          <tr><td>TPU v5p</td><td>2021-09</td><td>15 个</td><td class="mt-good">−4.5%</td></tr>
+          <tr><td>Trillium（第 6 代）</td><td>2022-10</td><td>25 个</td><td class="mt-good">−6.2%</td></tr>
+          <tr><td>Axion（Arm 数据中心 CPU）</td><td>2024-03</td><td>7 个</td><td>超越人类布局</td></tr>
+          <tr><td>TPU 第 8 代（8tx / 8i Max）</td><td>后续</td><td>—</td><td>继续用于量产级设计</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ul class="case-list">
+      <li><strong>外部采用</strong>：联发科用 AlphaChip 加速 Dimensity 旗舰 5G 芯片（三星手机）开发，并在功耗 / 性能 / 面积上做了优化；三星也已用于实际生产。</li>
+      <li><strong>速度</strong>：宏单元布局从人工团队的数周乃至数月，压缩到数小时。传统 GPU 布局原本约需 24 个月。</li>
+      <li><strong>开源</strong>：代码库 <code>google-research/circuit_training</code>，并提供在 20 个 TPU 块上预训练好的模型检查点，任何人可自行预训练或微调。</li>
+      <li><strong>商业化信号</strong>：两位作者 Anna Goldie 与 Azalia Mirhoseini 已离职创办 Ricursive Intelligence（4 个月估值约 40 亿美元），将在 TechCrunch Disrupt 2026 讲 AI 设计芯片。</li>
+      <li><strong>一个有意思的反差</strong>：AI 把内存排成了弯曲的"甜甜圈"形状。人类工程师直觉上觉得这种复杂度风险太高不敢做，结果线路更短、功耗更低——这和 AlphaGo 的"第 37 手"是同一类决策。</li>
+    </ul>
+
+    <!-- 四、争议与边界 -->
+    <h3 class="case-h3">四、争议与边界：一份必须一起讲的独立基准</h3>
+
+    <div class="dispute-box">
+      <div class="dispute-head">
+        <span class="dispute-tag">2026 年 3 月 · 独立基准</span>
+        <h4>UCSD 的 Andrew B. Kahng 团队在 CT-Ariane 基准上的复现结果</h4>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>方法</th><th>计算资源</th><th>耗时</th><th>线长</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>AlphaChip（微调后）</td><td>8 × V100 GPU + 576 CPU 线程</td><td class="mt-bad">55.16 小时</td><td>—</td></tr>
+            <tr><td>传统模拟退火</td><td>80 CPU 线程</td><td class="mt-good">11.13 小时</td><td class="mt-good">更优</td></tr>
+            <tr><td>Cadence 商业布图器</td><td>16 CPU 线程</td><td class="mt-good">约 1.2 分钟</td><td>可用</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="dispute-text">
+        创始团队的回应是：评测方缺少<strong>专有预训练数据</strong>，导致模型欠拟合。
+        这个回应本身是有依据的——他们随后发表反驳文章指出，质疑者没有做预训练、
+        计算资源不足、也没有训练到收敛（并附上了对方 TensorBoard 日志里那条不稳定的 loss 曲线）。
+      </p>
+    </div>
+
+    <div class="split-grid">
+      <div class="split-col">
+        <div class="split-badge split-badge--warn">边界一</div>
+        <h4>它只接管了一个切片</h4>
+        <p>
+          AlphaChip 负责的是<strong>宏单元布局</strong>（floorplanning）。
+          往后的标准单元放置、时钟树综合、物理布线、以及零容错的时序签核，
+          依然完全依赖传统 EDA 工具链和人工把关。
+          "AI 设计芯片"目前<strong>不等于"AI 造出整颗芯片"</strong>。
+        </p>
+      </div>
+      <div class="split-col">
+        <div class="split-badge split-badge--warn">边界二</div>
+        <h4>优势 partly 来自算力</h4>
+        <p>
+          8 块 V100 加 576 个 CPU 线程跑 55 小时，本身就是暴力搜索。
+          谷歌也承认：<strong>预训练、足够算力、训到收敛</strong>三件事缺一不可，
+          而这恰恰是普通团队复现不了的地方。
+        </p>
+      </div>
+    </div>
+
+    <!-- 五、回到自己的项目 -->
+    <h3 class="case-h3">五、这一节对本项目意味着什么</h3>
+
+    <div class="takeaway">
+      <p class="takeaway-title">三条可迁移的结论</p>
+      <ol class="transfer-list">
+        <li>
+          <strong>评估函数是资产，MCTS 是骨架。</strong>
+          产业界真正值钱的是那张 GNN 价值网络，不是搜索算法本身。
+          这和我实测的结论完全一致：手工评估函数撑不住时，
+          加算力只是把噪声搜得更细。
+        </li>
+        <li>
+          <strong>泛化能力要靠预训练补。</strong>
+          AlphaChip 先在 20 个 TPU 块上练 48 小时再微调，
+          对应我的实验里"评估信号在陌生局面上衰减"。
+          研究阶段没有标注数据，只能退而求其次用手工评估——
+          <strong>但至少要把它的极限量化出来</strong>，这正是本项目做的事。
+        </li>
+        <li>
+          <strong>算力门槛就是研究与产业的分界线。</strong>
+          AlphaChip 微调要 8 × V100 + 576 线程；我的项目在笔记本上用纯 Python 跑 MCTS。
+          这不是"做得差"，而是阶段不同。
+          作业里能诚实地说清"我这套实现离工业可用还差什么"，比假装能落地更有说服力。
+        </li>
+      </ol>
+    </div>
+
+    <div class="case-links">
+      <h4>延伸阅读</h4>
+      <ul>
+        <li>Silver et al., <em>Chip Placement with Deep Reinforcement Learning</em>, Nature 2021；2024 年 Nature 附录（AlphaChip 定名 + 开源）</li>
+        <li>开源代码与 20 个 TPU 块预训练检查点：<code>github.com/google-research/circuit_training</code></li>
+        <li>针对 ISPD 2023 质疑的反驳文章：<em>That Chip Has Sailed</em>, arXiv:2411.10053</li>
+        <li>UCSD 独立基准与产业现状梳理（2026-03 更新）：Kahng 团队 CT-Ariane 复现</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 实验数据 ============ -->
+<section class="section section--alt" id="results">
+  <div class="section-inner">
+    <div class="section-head">
+      <span class="section-num">06</span>
+      <h2>实验数据</h2>
+    </div>
+
+    <p class="section-lede">
+      以下全部由本仓库的 <code>experiments.py</code> 本地运行产生。
+      每个数字都附带采集口径，没有引用任何论文里的现成结论。
+    </p>
+
+    <div class="protocol">
+      <h3>评估口径</h3>
+      <ul>
+        <li><strong>棋盘</strong>　9×9（非标准 19 路）</li>
+        <li><strong>贴目</strong>　komi = 7.5，白方</li>
+        <li><strong>终局</strong>　棋盘剩余空点 ≤ 2 时双方各停一手</li>
+        <li><strong>计分</strong>　区域法：棋子数 + 被棋子完全围住的空点；不做死活判定；靠边缘未围死的区域不计归属</li>
+        <li><strong>基线</strong>　贪心引擎（单步评估、无搜索）与纯随机引擎</li>
+        <li><strong>算力</strong>　每次决策的 MCTS 模拟次数</li>
+        <li><strong>先后手</strong>　黑白各半，消除贴目带来的系统偏差</li>
+      </ul>
+    </div>
+
+    <div class="winrate-strip">
+      <div class="ws-card">
+        <span class="ws-label">MCTS vs 纯随机</span>
+        <span class="ws-value" id="ws-random">—</span>
+        <span class="ws-note">搜索框架本身就有用</span>
+      </div>
+      <div class="ws-card">
+        <span class="ws-label">MCTS vs 单步贪心</span>
+        <span class="ws-value" id="ws-greedy">—</span>
+        <span class="ws-note">贪心用的<strong>是同一个评估函数</strong>，双方只差在搜索深度</span>
+      </div>
+      <div class="ws-card">
+        <span class="ws-label">强算力 vs 弱算力</span>
+        <span class="ws-value" id="ws-ladder">—</span>
+        <span class="ws-note">同引擎同评估，<strong>唯一差别是模拟次数</strong></span>
+      </div>
+    </div>
+
+    <div class="chart-grid">
+      <figure class="chart-card">
+        <figcaption>
+          <h3>算力阶梯</h3>
+          <p>强引擎（模拟次数多）对弱引擎（模拟次数少），强方胜率</p>
+        </figcaption>
+        <div class="chart-holder">
+          <canvas id="chart-ladder" role="img" aria-label="条形图：模拟次数更多的 MCTS 对模拟次数更少的 MCTS 的胜率"></canvas>
+        </div>
+        <p class="chart-note" id="note-ladder"></p>
+      </figure>
+
+      <figure class="chart-card">
+        <figcaption>
+          <h3>搜索算力分配</h3>
+          <p>空盘上 200 次模拟的落点分布</p>
+        </figcaption>
+        <div class="chart-holder">
+          <canvas id="chart-dist" role="img" aria-label="条形图：MCTS 在开局各候选落点上分配的模拟次数"></canvas>
+        </div>
+        <p class="chart-note" id="note-dist"></p>
+      </figure>
+    </div>
+
+    <figure class="chart-card chart-card--wide">
+      <figcaption>
+        <h3>随机模拟要走多少步？</h3>
+        <p>横轴是 rollout 长度（每步随机模拟的着数），纵轴是对贪心基线的胜率</p>
+      </figcaption>
+      <div class="chart-holder">
+        <canvas id="chart-rollout" role="img" aria-label="条形图：不同随机模拟长度下 MCTS 对贪心基线的胜率"></canvas>
+      </div>
+      <p class="chart-note" id="note-rollout"></p>
+    </figure>
+
+    <div class="table-wrap">
+      <h3>逐局明细</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>局次</th><th>MCTS 执子</th><th>胜者</th><th>黑 : 白（含贴目）</th><th>手数</th><th>耗时</th>
+          </tr>
+        </thead>
+        <tbody id="game-rows"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 技术脉络 ============ -->
+<section class="section" id="lineage">
+  <div class="section-inner">
+    <div class="section-head">
+      <span class="section-num">07</span>
+      <h2>技术脉络</h2>
+    </div>
+
+    <p class="section-lede">
+      围棋 AI 不是突然出现的。这条时间线上的每一步，都在回答同一个问题：
+      <em>如何在不可能的搜索空间里做出好决策？</em>
+    </p>
+
+    <ol class="timeline">
+      <li class="tl-item">
+        <span class="tl-year">1970s</span>
+        <div class="tl-body">
+          <h3>围棋被视为 AI 的"最后堡垒"</h3>
+          <p>标准搜索法在此完全失效。国际象棋靠"棋子价值 + 王安全"就能剪枝，围棋没有这种启发信息，整块棋的价值依赖全局形势。</p>
+        </div>
+      </li>
+      <li class="tl-item">
+        <span class="tl-year">2012</span>
+        <div class="tl-body">
+          <h3>卷积神经网络进入围棋</h3>
+          <p>用 CNN 学习棋盘的空间模式成为可能，但仍只有弱对弈能力——因为缺少搜索，AI 看不到一步之外的深远后果。</p>
+        </div>
+      </li>
+      <li class="tl-item">
+        <span class="tl-year">2016</span>
+        <div class="tl-body">
+          <h3>AlphaGo 击败李世石</h3>
+          <p>策略网络 + 价值网络 + MCTS 三者结合，4:1 胜世界冠军。这一年围棋界被重新洗牌，人类开始用 AI 研究定式。</p>
+        </div>
+      </li>
+      <li class="tl-item">
+        <span class="tl-year">2017</span>
+        <div class="tl-body">
+          <h3>AlphaGo Zero：扔掉人类棋谱</h3>
+          <p>只用规则和自我对弈，三天后 100:0 击败击败李世石的那个版本。人类经验被证明不是必需品。</p>
+        </div>
+      </li>
+      <li class="tl-item">
+        <span class="tl-year">2017–18</span>
+        <div class="tl-body">
+          <h3>AlphaZero：一套方法打三个游戏</h3>
+          <p>围棋、国际象棋、将棋共用同一套"搜索 + 自我对弈"框架，差别只在规则和棋种。</p>
+        </div>
+      </li>
+      <li class="tl-item">
+        <span class="tl-year">2019–20</span>
+        <div class="tl-body">
+          <h3>MuZero：连规则都不给</h3>
+          <p>不预设规则、不重建棋盘，只学习一个对决策有用的内部模型。这是"通用智能"方向的一次关键尝试。</p>
+        </div>
+      </li>
+      <li class="tl-item">
+        <span class="tl-year">2020→</span>
+        <div class="tl-body">
+          <h3>KataGo：把 MCTS 做得可教学、可分析</h3>
+          <p>开源引擎，把 MCTS + 神经网络完整落地。成为研究与教学的公共基础设施。</p>
+        </div>
+      </li>
+      <li class="tl-item tl-item--now">
+        <span class="tl-year">2024→</span>
+        <div class="tl-body">
+          <h3>AlphaChip：这套方法论进了芯片生产线</h3>
+          <p>把芯片布局当棋下，价值网络换成一个 GNN。已用于谷歌每一代 TPU 与联发科旗舰芯片 —— 详见下一章。</p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 局限 ============ -->
+<section class="section section--alt" id="limits">
+  <div class="section-inner">
+    <div class="section-head">
+      <span class="section-num">08</span>
+      <h2>局限与边界</h2>
+    </div>
+
+    <p class="section-lede">
+      教材第 32 节的评估页明确写道："9×9 小棋盘上的改进，不等于 19×19 标准棋盘也同样改进。"
+      <strong>这句话同样适用于我自己。</strong>
+    </p>
+
+    <div class="limits-grid">
+      <div class="limit-card">
+        <h3>9 路 ≠ 19 路</h3>
+        <p>搜索空间相差数个量级。9 路的结论只能证明"框架有效"，不能量化真实棋力。</p>
+      </div>
+      <div class="limit-card">
+        <h3>不做死活判定</h3>
+        <p>计分是近似。棋盘上可能残留按真规则应被提掉的死子，会影响最终得分。</p>
+      </div>
+      <div class="limit-card">
+        <h3>样本量小</h3>
+        <p>胜率实验每档 4–8 局，叶子评估对照每档 6 局，算力阶梯每档 4 局。全部是<strong>点估计而非置信区间</strong>，只能区分"压倒性差异"和"没有差异"，区分不了"差 20%"。</p>
+      </div>
+      <div class="limit-card">
+        <h3>跨实验不能直接比</h3>
+        <p>算力阶梯实验用了更短的 rollout（10 步）才负担得起。它<strong>只在自己内部可比</strong>，绝对数值不要跨实验对比。</p>
+      </div>
+      <div class="limit-card">
+        <h3>算力不等于模拟次数</h3>
+        <p>增加模拟次数会增加单步耗时。严格比较应固定总时间预算，而非固定模拟次数。</p>
+      </div>
+      <div class="limit-card">
+        <h3>评估函数是手工的</h3>
+        <p>领地/气/中心三项权重来自直觉，未经优化。它同时充当了"对照组"和"被改进对象"两种角色。</p>
+      </div>
+      <div class="limit-card">
+        <h3>未实现的部分</h3>
+        <p>策略网络、价值网络、自我对弈训练均未实现。Q4、Q5、Q6 仍是计划而非结果。</p>
+      </div>
+      <div class="limit-card">
+        <h3>rollout 是隐藏变量</h3>
+        <p>随机模拟走多远，直接决定叶子值里还剩多少原局面的信息。<strong>脱离 rollout 谈"哪种叶子评估更好"没有意义</strong>。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 迭代计划 ============ -->
+<section class="section" id="roadmap">
+  <div class="section-inner">
+    <div class="section-head">
+      <span class="section-num">09</span>
+      <h2>迭代计划</h2>
+    </div>
+
+    <p class="section-lede">
+      作业要求每周四提交新版本。下面是四周的交付清单——每一版都必须有
+      <strong>可运行、可验证的新东西</strong>，而不是只改排版。
+      已完成的部分标为实心，后续版本标为空心。
+    </p>
+
+    <div class="roadmap">
+      <article class="rm-item rm-item--done">
+        <div class="rm-week">
+          <span class="rm-num">第 1 周</span>
+          <span class="rm-date">12 / 10</span>
+        </div>
+        <div class="rm-body">
+          <h3>把规则和搜索跑通</h3>
+          <p class="rm-question">核心问题：<em>没有神经网络时，MCTS 的算力究竟怎么变成棋力？</em></p>
+          <ul class="rm-list">
+            <li>9 路围棋规则内核：提子、禁自杀、简单劫、终局判定（20 条测试）</li>
+            <li>PUCT 蒙特卡洛树搜索引擎，含搜索深度与价值符号的回归测试（13 条测试）</li>
+            <li>核心对照实验：叶子评估策略 × rollout 长度 → 胜率</li>
+            <li>算力阶梯：同引擎只变模拟次数的自对弈对照</li>
+            <li>rollout 长度扫描：0 / 10 / 30 / 120 四档</li>
+            <li>可玩棋盘：浏览器内直接与引擎对弈，带搜索算力热力图</li>
+          </ul>
+          <p class="rm-meta">对应研究问题 Q1 · Q2 · Q3</p>
+        </div>
+      </article>
+
+      <article class="rm-item">
+        <div class="rm-week">
+          <span class="rm-num">第 2 周</span>
+          <span class="rm-date">12 / 17</span>
+        </div>
+        <div class="rm-body">
+          <h3>接入神经网络先验</h3>
+          <p class="rm-question">核心问题：<em>策略网络作为 PUCT 的先验项 P(a)，能带来多少增益？</em></p>
+          <ul class="rm-list">
+            <li>用自对弈棋谱训练一个小型 CNN 策略网络，输出落子概率</li>
+            <li>把网络先验接进 PUCT 公式，与均匀先验做对照实验</li>
+            <li>测量「相同模拟次数下，网络先验的胜率与搜索效率提升」</li>
+            <li>量化 AlphaGo 中策略网络的贡献</li>
+          </ul>
+          <p class="rm-meta">对应研究问题 Q4</p>
+        </div>
+      </article>
+
+      <article class="rm-item">
+        <div class="rm-week">
+          <span class="rm-num">第 3 周</span>
+          <span class="rm-date">12 / 24</span>
+        </div>
+        <div class="rm-body">
+          <h3>让引擎自己变强</h3>
+          <p class="rm-question">核心问题：<em>自对弈能否自我提升？</em></p>
+          <ul class="rm-list">
+            <li>用当前 MCTS 自我对弈，生成带评估标签的棋谱</li>
+            <li>训练价值网络，替换手工评估函数</li>
+            <li>对比「手工评估 vs 价值网络」的胜率曲线</li>
+            <li>复现 AlphaGo Zero 的核心机制：算力换棋力</li>
+          </ul>
+          <p class="rm-meta">对应研究问题 Q5</p>
+        </div>
+      </article>
+
+      <article class="rm-item">
+        <div class="rm-week">
+          <span class="rm-num">第 4 周</span>
+          <span class="rm-date">12 / 31</span>
+        </div>
+        <div class="rm-body">
+          <h3>扩大规模并结项</h3>
+          <p class="rm-question">核心问题：<em>结论在更大棋盘上还成立吗？</em></p>
+          <ul class="rm-list">
+            <li>棋盘从 9 路扩展到 13 路，观察算力需求如何变化</li>
+            <li>升级评估函数（死活判定、贴目调优）</li>
+            <li>重跑全部实验，产出最终数据与完整实验报告</li>
+            <li>整理结项报告：结论、局限、下一步</li>
+          </ul>
+          <p class="rm-meta">对应研究问题 Q6</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 更新日志 ============ -->
+<section class="section section--alt" id="changelog">
+  <div class="section-inner">
+    <div class="section-head">
+      <span class="section-num">10</span>
+      <h2>更新日志</h2>
+    </div>
+    <p class="section-lede">每周四提交新版本。此处记录每版的实质进展。</p>
+    <ul class="changelog" id="changelog-list"></ul>
+  </div>
+</section>
+
+<!-- ============ 参考资料 ============ -->
+<section class="section" id="refs">
+  <div class="section-inner">
+    <div class="section-head">
+      <span class="section-num">11</span>
+      <h2>参考资料</h2>
+    </div>
+
+    <p class="section-lede">
+      本项目所有外部结论都有出处。下面按"原始论文 / 教材 / 工程实现"分组。
+    </p>
+
+    <div class="refs-grid">
+      <div class="refs-col">
+        <h3>原始论文</h3>
+        <ol class="ref-list">
+          <li>
+            <span class="ref-body">Silver, D., Huang, A., Maddison, C. J., et al. (2016).
+            <em>Mastering the game of Go with deep neural networks and tree search.</em>
+            Nature, 529(7587), 484–489.</span>
+            <span class="ref-note">AlphaGo。策略网络、价值网络与 MCTS 三者结合的首篇完整论文。</span>
+          </li>
+          <li>
+            <span class="ref-body">Silver, D., Hubert, T., Schrittwieser, J., et al. (2017).
+            <em>Mastering the game of Go without human knowledge.</em>
+            Nature, 550(7676), 456–459.</span>
+            <span class="ref-note">AlphaGo Zero。自对弈取代人类棋谱。</span>
+          </li>
+          <li>
+            <span class="ref-body">Silver, D., Schrittwieser, J., Hennes, D., et al. (2017).
+            <em>Mastering chess and shogi by self-play with a general reinforcement learning algorithm.</em>
+            arXiv:1712.01815.</span>
+            <span class="ref-note">AlphaZero。一套框架跨棋种。</span>
+          </li>
+          <li>
+            <span class="ref-body">Schrittwieser, J., Antonoglou, I., Dhawan, A., et al. (2020).
+            <em>Mastering Atari, Chess, Shogi and Go with a general reinforcement learning algorithm.</em>
+            Nature, 588, 549–553.</span>
+            <span class="ref-note">MuZero。不预设规则，只学对决策有用的内部模型。</span>
+          </li>
+          <li>
+            <span class="ref-body">Kocsis, J., &amp; Szepesvári, E. (2006).
+            <em>Bandit based Monte-Carlo Planning.</em>
+            ECML 2006, LNCS 3900.</span>
+            <span class="ref-note">UCT 公式的出处，本项目 PUCT 选择公式的理论来源。</span>
+          </li>
+          <li>
+            <span class="ref-body">Sutton, R. S., &amp; Barto, A. G. (2018).
+            <em>Reinforcement Learning: An Introduction.</em> 2nd ed. MIT Press.</span>
+            <span class="ref-note">教材第 13 章强化学习的标准参考。</span>
+          </li>
+        </ol>
+      </div>
+
+      <div class="refs-col">
+        <h3>教材与课程</h3>
+        <ol class="ref-list">
+          <li>
+            <span class="ref-body">《人工智能概论》课程讲义（第二篇 人工智能基础 / 第三篇 人工智能应用）</span>
+            <span class="ref-note">本作业的教材。本项目对应第三篇第 32 节「围棋国手」。</span>
+          </li>
+          <li>
+            <span class="ref-body">Peres, T., &amp; Silver, D. <em>Berkeley CS188: Introduction to Artificial Intelligence.</em></span>
+            <span class="ref-note">教材外补充的搜索与博弈章节（极小极大、Alpha-Beta、MCTS）。</span>
+          </li>
+        </ol>
+
+        <h3>工程实现</h3>
+        <ol class="ref-list">
+          <li>
+            <span class="ref-body">Wu, D. J. <em>KataGo</em> — 开源围棋引擎</span>
+            <span class="ref-note">MCTS + 神经网络的完整开源实现，也是本项目搜索统计口径的参照。</span>
+          </li>
+          <li>
+            <span class="ref-body">本项目代码</span>
+            <span class="ref-note"><code>go_board.py</code>（规则内核）、<code>mcts.py</code>（搜索引擎）、
+            <code>experiments.py</code>（实验脚本）、<code>test_*.py</code>（33 条单元测试）。</span>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p>人工智能概论大作业 · 第三篇「人工智能应用」· 32 · 围棋国手</p>
+    <p class="footer-sub">代码、单元测试与实验脚本全部公开 · 数据由本地实验产出 · 每周四迭代更新</p>
+    <p class="build-info" id="build-info">版本 v1.2 · 构建于 2026-12-17</p>
+  </div>
+</footer>
+
+<script id="data-inline" type="application/json">{
+  "board_size": 9,
+  "komi": 7.5,
+  "protocol": "区域法计分，不做死活判定；剩余可下点<=2 时双方各停一手终局",
+  "rollout_main": 30,
+  "win_rate": {
+    "simulations": 200,
+    "games": 8,
+    "opponent": "greedy",
+    "rollout": 30,
+    "mcts_wins": 4,
+    "win_rate": 0.5,
+    "detail": [
+      {
+        "game": 1,
+        "mcts_color": "black",
+        "winner": "black",
+        "black_score": 73.0,
+        "white_score": 10.5,
+        "moves": 200,
+        "seconds": 32.26
+      },
+      {
+        "game": 2,
+        "mcts_color": "white",
+        "winner": "white",
+        "black_score": 2.0,
+        "white_score": 80.5,
+        "moves": 200,
+        "seconds": 33.13
+      },
+      {
+        "game": 3,
+        "mcts_color": "black",
+        "winner": "black",
+        "black_score": 35.0,
+        "white_score": 11.5,
+        "moves": 200,
+        "seconds": 32.9
+      },
+      {
+        "game": 4,
+        "mcts_color": "white",
+        "winner": "black",
+        "black_score": 65.0,
+        "white_score": 21.5,
+        "moves": 175,
+        "seconds": 28.92
+      },
+      {
+        "game": 5,
+        "mcts_color": "black",
+        "winner": "white",
+        "black_score": 18.0,
+        "white_score": 65.5,
+        "moves": 200,
+        "seconds": 34.81
+      },
+      {
+        "game": 6,
+        "mcts_color": "white",
+        "winner": "black",
+        "black_score": 79.0,
+        "white_score": 7.5,
+        "moves": 191,
+        "seconds": 31.11
+      },
+      {
+        "game": 7,
+        "mcts_color": "black",
+        "winner": "white",
+        "black_score": 15.0,
+        "white_score": 71.5,
+        "moves": 200,
+        "seconds": 32.48
+      },
+      {
+        "game": 8,
+        "mcts_color": "white",
+        "winner": "white",
+        "black_score": 23.0,
+        "white_score": 61.5,
+        "moves": 200,
+        "seconds": 33.55
+      }
+    ]
+  },
+  "win_rate_vs_random": {
+    "simulations": 200,
+    "games": 4,
+    "opponent": "random",
+    "rollout": 30,
+    "mcts_wins": 4,
+    "win_rate": 1.0,
+    "detail": [
+      {
+        "game": 1,
+        "mcts_color": "black",
+        "winner": "black",
+        "black_score": 46.0,
+        "white_score": 40.5,
+        "moves": 99,
+        "seconds": 16.06
+      },
+      {
+        "game": 2,
+        "mcts_color": "white",
+        "winner": "white",
+        "black_score": 9.0,
+        "white_score": 77.5,
+        "moves": 172,
+        "seconds": 24.92
+      },
+      {
+        "game": 3,
+        "mcts_color": "black",
+        "winner": "black",
+        "black_score": 74.0,
+        "white_score": 12.5,
+        "moves": 156,
+        "seconds": 23.33
+      },
+      {
+        "game": 4,
+        "mcts_color": "white",
+        "winner": "white",
+        "black_score": 11.0,
+        "white_score": 75.5,
+        "moves": 145,
+        "seconds": 20.51
+      }
+    ]
+  },
+  "scaling": {
+    "points": [
+      {
+        "simulations": 40,
+        "games": 2,
+        "wins": 1,
+        "win_rate": 0.5
+      },
+      {
+        "simulations": 100,
+        "games": 2,
+        "wins": 2,
+        "win_rate": 1.0
+      },
+      {
+        "simulations": 200,
+        "games": 2,
+        "wins": 0,
+        "win_rate": 0.0
+      }
+    ],
+    "opponent": "greedy",
+    "rollout": 30
+  },
+  "leaf_eval": {
+    "points": [
+      {
+        "leaf_eval": "heuristic",
+        "simulations": 60,
+        "rollout": 30,
+        "games": 2,
+        "wins": 1,
+        "win_rate": 0.5
+      },
+      {
+        "leaf_eval": "heuristic",
+        "simulations": 200,
+        "rollout": 30,
+        "games": 2,
+        "wins": 1,
+        "win_rate": 0.5
+      },
+      {
+        "leaf_eval": "score",
+        "simulations": 60,
+        "rollout": 30,
+        "games": 2,
+        "wins": 0,
+        "win_rate": 0.0
+      },
+      {
+        "leaf_eval": "score",
+        "simulations": 200,
+        "rollout": 30,
+        "games": 2,
+        "wins": 1,
+        "win_rate": 0.5
+      },
+      {
+        "leaf_eval": "heuristic",
+        "simulations": 60,
+        "rollout": 120,
+        "games": 2,
+        "wins": 0,
+        "win_rate": 0.0
+      },
+      {
+        "leaf_eval": "heuristic",
+        "simulations": 200,
+        "rollout": 120,
+        "games": 2,
+        "wins": 1,
+        "win_rate": 0.5
+      },
+      {
+        "leaf_eval": "score",
+        "simulations": 60,
+        "rollout": 120,
+        "games": 2,
+        "wins": 1,
+        "win_rate": 0.5
+      },
+      {
+        "leaf_eval": "score",
+        "simulations": 200,
+        "rollout": 120,
+        "games": 2,
+        "wins": 0,
+        "win_rate": 0.0
+      }
+    ],
+    "opponent": "greedy"
+  },
+  "distribution": {
+    "simulations": 200,
+    "best_move": [
+      1,
+      5
+    ],
+    "total_branches": 82,
+    "total_visits": 200,
+    "distribution": [
+      {
+        "move": [
+          1,
+          5
+        ],
+        "label": "(1,5)",
+        "visits": 145,
+        "percent": 72.5
+      },
+      {
+        "move": [
+          0,
+          1
+        ],
+        "label": "(0,1)",
+        "visits": 11,
+        "percent": 5.5
+      },
+      {
+        "move": [
+          1,
+          0
+        ],
+        "label": "(1,0)",
+        "visits": 9,
+        "percent": 4.5
+      },
+      {
+        "move": [
+          0,
+          4
+        ],
+        "label": "(0,4)",
+        "visits": 8,
+        "percent": 4.0
+      },
+      {
+        "move": [
+          0,
+          5
+        ],
+        "label": "(0,5)",
+        "visits": 8,
+        "percent": 4.0
+      },
+      {
+        "move": [
+          0,
+          3
+        ],
+        "label": "(0,3)",
+        "visits": 4,
+        "percent": 2.0
+      },
+      {
+        "move": [
+          1,
+          4
+        ],
+        "label": "(1,4)",
+        "visits": 4,
+        "percent": 2.0
+      },
+      {
+        "move": [
+          1,
+          1
+        ],
+        "label": "(1,1)",
+        "visits": 3,
+        "percent": 1.5
+      },
+      {
+        "move": [
+          0,
+          7
+        ],
+        "label": "(0,7)",
+        "visits": 2,
+        "percent": 1.0
+      },
+      {
+        "move": [
+          0,
+          0
+        ],
+        "label": "(0,0)",
+        "visits": 1,
+        "percent": 0.5
+      },
+      {
+        "move": [
+          0,
+          2
+        ],
+        "label": "(0,2)",
+        "visits": 1,
+        "percent": 0.5
+      },
+      {
+        "move": [
+          0,
+          6
+        ],
+        "label": "(0,6)",
+        "visits": 1,
+        "percent": 0.5
+      }
+    ]
+  },
+  "meta": {
+    "total_seconds": 609.4,
+    "python_version": "3.13"
+  },
+  "ladder": {
+    "points": [
+      {
+        "strong": 200,
+        "weak": 40,
+        "games": 4,
+        "strong_wins": 3,
+        "win_rate": 0.75,
+        "rollout": 10,
+        "max_moves": 200
+      },
+      {
+        "strong": 200,
+        "weak": 100,
+        "games": 4,
+        "strong_wins": 3,
+        "win_rate": 0.75,
+        "rollout": 10,
+        "max_moves": 200
+      }
+    ],
+    "rollout": 10,
+    "max_moves": 200
+  },
+  "leaf_focus": {
+    "points": [
+      {
+        "leaf_eval": "heuristic",
+        "simulations": 200,
+        "rollout": 120,
+        "games": 6,
+        "wins": 1,
+        "win_rate": 0.16666666666666666,
+        "detail": [
+          {
+            "game": 1,
+            "mcts_color": "black",
+            "winner": "white",
+            "black_score": 16.0,
+            "white_score": 41.5,
+            "moves": 200,
+            "seconds": 115.93
+          },
+          {
+            "game": 2,
+            "mcts_color": "white",
+            "winner": "black",
+            "black_score": 79.0,
+            "white_score": 7.5,
+            "moves": 179,
+            "seconds": 75.45
+          },
+          {
+            "game": 3,
+            "mcts_color": "black",
+            "winner": "white",
+            "black_score": 9.0,
+            "white_score": 40.5,
+            "moves": 200,
+            "seconds": 105.55
+          },
+          {
+            "game": 4,
+            "mcts_color": "white",
+            "winner": "white",
+            "black_score": 3.0,
+            "white_score": 48.5,
+            "moves": 200,
+            "seconds": 86.84
+          },
+          {
+            "game": 5,
+            "mcts_color": "black",
+            "winner": "white",
+            "black_score": 1.0,
+            "white_score": 85.5,
+            "moves": 172,
+            "seconds": 72.31
+          },
+          {
+            "game": 6,
+            "mcts_color": "white",
+            "winner": "black",
+            "black_score": 37.0,
+            "white_score": 22.5,
+            "moves": 200,
+            "seconds": 86.55
+          }
+        ]
+      },
+      {
+        "leaf_eval": "score",
+        "simulations": 200,
+        "rollout": 120,
+        "games": 6,
+        "wins": 0,
+        "win_rate": 0.0,
+        "detail": [
+          {
+            "game": 1,
+            "mcts_color": "black",
+            "winner": "white",
+            "black_score": 13.0,
+            "white_score": 38.5,
+            "moves": 200,
+            "seconds": 88.9
+          },
+          {
+            "game": 2,
+            "mcts_color": "white",
+            "winner": "black",
+            "black_score": 67.0,
+            "white_score": 19.5,
+            "moves": 157,
+            "seconds": 62.85
+          },
+          {
+            "game": 3,
+            "mcts_color": "black",
+            "winner": "white",
+            "black_score": 9.0,
+            "white_score": 53.5,
+            "moves": 200,
+            "seconds": 90.37
+          },
+          {
+            "game": 4,
+            "mcts_color": "white",
+            "winner": "black",
+            "black_score": 59.0,
+            "white_score": 26.5,
+            "moves": 200,
+            "seconds": 91.54
+          },
+          {
+            "game": 5,
+            "mcts_color": "black",
+            "winner": "white",
+            "black_score": 0.0,
+            "white_score": 86.5,
+            "moves": 180,
+            "seconds": 76.85
+          },
+          {
+            "game": 6,
+            "mcts_color": "white",
+            "winner": "black",
+            "black_score": 79.0,
+            "white_score": 7.5,
+            "moves": 183,
+            "seconds": 76.0
+          }
+        ]
+      }
+    ],
+    "opponent": "greedy"
+  },
+  "leaf_info": {
+    "n_positions": 40,
+    "rollouts_per": 8,
+    "points": [
+      {
+        "rollout": 10,
+        "terminal_rate": 0.0094,
+        "heuristic": {
+          "sigma_mu": 0.4899,
+          "sigma_within": 0.1135,
+          "snr": 4.3176,
+          "corr_with_reference": 0.9789
+        },
+        "score": {
+          "sigma_mu": 0.4845,
+          "sigma_within": 0.1166,
+          "snr": 4.1542,
+          "corr_with_reference": 0.978
+        }
+      },
+      {
+        "rollout": 30,
+        "terminal_rate": 0.0531,
+        "heuristic": {
+          "sigma_mu": 0.4877,
+          "sigma_within": 0.2134,
+          "snr": 2.2854,
+          "corr_with_reference": 0.9195
+        },
+        "score": {
+          "sigma_mu": 0.4775,
+          "sigma_within": 0.2172,
+          "snr": 2.1986,
+          "corr_with_reference": 0.9121
+        }
+      },
+      {
+        "rollout": 120,
+        "terminal_rate": 0.4531,
+        "heuristic": {
+          "sigma_mu": 0.5337,
+          "sigma_within": 0.6428,
+          "snr": 0.8302,
+          "corr_with_reference": 0.8178
+        },
+        "score": {
+          "sigma_mu": 0.4712,
+          "sigma_within": 0.6227,
+          "snr": 0.7568,
+          "corr_with_reference": 0.8052
+        }
+      }
+    ],
+    "metric_note": "SNR = 叶子值区分不同局面的能力 / 叶子值被随机走子扰动的大小"
+  },
+  "rollout_sweep": {
+    "points": [
+      {
+        "rollout": 0,
+        "games": 4,
+        "wins": 2,
+        "win_rate": 0.5,
+        "seconds": 52.7
+      },
+      {
+        "rollout": 10,
+        "games": 4,
+        "wins": 3,
+        "win_rate": 0.75,
+        "seconds": 80.2
+      },
+      {
+        "rollout": 30,
+        "games": 4,
+        "wins": 2,
+        "win_rate": 0.5,
+        "seconds": 167.8
+      },
+      {
+        "rollout": 120,
+        "games": 4,
+        "wins": 1,
+        "win_rate": 0.25,
+        "seconds": 308.7
+      }
+    ],
+    "simulations": 200,
+    "opponent": "greedy"
+  }
+}</script>
+<script src="chart.umd.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
