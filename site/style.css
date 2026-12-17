@@ -285,6 +285,47 @@ body {
   line-height: 1.8;
 }
 
+/* 折叠式解读：默认收起，点击展开 */
+.q-detail {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+
+/* 折叠时上边框会紧贴内容，用一点上边距隔开 */
+.q-detail:not([open]) {
+  border-top: none;
+  padding-top: 4px;
+}
+
+.q-detail-summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  color: var(--accent);
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  user-select: none;
+  transition: color 0.15s;
+}
+
+.q-detail-summary::-webkit-details-marker { display: none; }
+
+.q-detail-summary::before {
+  content: "▸";
+  font-size: 11px;
+  transition: transform 0.18s;
+  display: inline-block;
+}
+
+.q-detail[open] .q-detail-summary::before { transform: rotate(90deg); }
+
+.q-detail-summary:hover { color: var(--ink); }
+
+.q-detail[open] .q-detail-summary { margin-bottom: 12px; }
+
 .q-answer {
   background: var(--paper-alt);
   border-left: 2px solid var(--wood);
@@ -303,8 +344,10 @@ body {
   letter-spacing: 0.06em;
 }
 
+/* 底部链接沉到卡片底部，三张卡的下缘对齐 */
 .q-link {
-  margin-top: 16px;
+  margin-top: auto;
+  padding-top: 16px;
   font-family: "Noto Sans SC", "PingFang SC", sans-serif;
   font-size: 13px;
   color: var(--ink-soft);
@@ -384,9 +427,11 @@ body {
 .board-container {
   position: relative;
   aspect-ratio: 1;
-  background: var(--wood-soft);
-  border: 1px solid var(--rule-strong);
+  background: #d6a862;
+  border: 1px solid #9c7434;
+  border-radius: 3px;
   overflow: hidden;
+  box-shadow: 0 2px 10px rgba(60, 40, 10, 0.16);
 }
 
 .board {
@@ -400,19 +445,95 @@ body {
 
 svg.board-svg { display: block; width: 100%; height: 100%; }
 
-.grid-line { stroke: #6b5a34; stroke-width: 0.7; opacity: 0.75; }
-.grid-line--edge { stroke-width: 1.1; opacity: 0.9; }
-.star-point { fill: #6b5a34; opacity: 0.8; }
+/* --- 木纹底 --- */
+.wood-grain {
+  fill: none;
+  stroke: rgba(120, 80, 25, 0.16);
+  stroke-width: 0.09;
+  stroke-linecap: round;
+}
+.grain-layer { pointer-events: none; }
+
+/* --- 网格 --- */
+.grid-line { stroke: #4a3712; stroke-width: 0.028; opacity: 0.78; }
+.grid-line--edge { stroke-width: 0.042; opacity: 0.92; }
+.star-point { fill: #3c2b0c; opacity: 0.92; }
+
+/* --- 坐标标签 --- */
+.coord {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.33px;
+  fill: #6b4f1c;
+  opacity: 0.7;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* --- 棋子（径向渐变做出立体感）--- */
 .hit-target { fill: transparent; cursor: pointer; }
-.hit-target:hover ~ .hover-mark, .hit-target.is-hovered + .hover-mark { opacity: 1; }
-.hover-mark { fill: rgba(26, 24, 20, 0.16); opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+.hover-mark.is-visible { opacity: 1; }
+/* 落子光标：白色十字准星（落在哪个点就显示在哪个点） */
+.hover-mark {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 0.07;
+  stroke-linecap: round;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+  filter: drop-shadow(0 0 0.02px rgba(0, 0, 0, 0.55));
+}
 
 .stone { pointer-events: none; }
-.stone-black { fill: #14120f; }
-.stone-white { fill: #fffdf8; stroke: #7a6a48; stroke-width: 0.5; }
-.stone-last { fill: none; stroke: #d64545; stroke-width: 1.6; pointer-events: none; }
+.stone-last { fill: none; stroke: #d64545; stroke-width: 0.09; pointer-events: none; }
 
 .heat-cell { pointer-events: none; }
+
+/* --- 落子概率标注 --- */
+.prob-ring {
+  fill: none;
+  opacity: 0.9;
+  pointer-events: none;
+  filter: drop-shadow(0 0 0.015px rgba(0, 0, 0, 0.4));
+}
+
+.prob-label {
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 0.34px;
+  font-weight: 700;
+  pointer-events: none;
+  user-select: none;
+  paint-order: stroke;
+  stroke: rgba(240, 225, 195, 0.92);
+  stroke-width: 0.055px;
+  stroke-linejoin: round;
+}
+
+/* 概率文字说明 */
+.prob-note {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  margin: 10px 0 0;
+  line-height: 1.7;
+}
+
+.prob-note-foot {
+  display: block;
+  color: var(--ink-faint);
+  font-size: 11.5px;
+  margin-top: 3px;
+}
+
+/* 手数编号 */
+.move-num {
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 0.30px;
+  font-weight: 600;
+  fill: #1a1814;
+  pointer-events: none;
+  user-select: none;
+}
+.move-num--light { fill: #fdfbf6; }
 
 .overlay {
   position: absolute;
@@ -613,31 +734,90 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
 .mcts-formula {
   background: var(--paper-alt);
   border: 1px solid var(--rule);
-  padding: 20px 24px;
-  font-family: "Consolas", "SF Mono", monospace;
-  font-size: 14px;
-  line-height: 2;
-  color: var(--ink-soft);
+  border-left: 3px solid var(--accent);
+  padding: 26px 30px;
+  font-family: "Cambria Math", "Latin Modern Math", Georgia, "Times New Roman", serif;
+  font-size: 21px;
+  line-height: 1.9;
+  color: var(--ink);
   overflow-x: auto;
 }
 
-.mcts-formula .f-name { color: var(--accent); }
+/* 每一行公式：名称 / 运算符 / 右侧项 / 注释 */
+.f-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 7px 0;
+}
+
+.f-row + .f-row { border-top: 1px dashed var(--rule); }
+
+.f-row--main { padding-bottom: 11px; }
+
+.mcts-formula .f-name {
+  color: var(--accent);
+  font-weight: 600;
+  font-style: italic;
+  min-width: 92px;
+  flex: 0 0 auto;
+}
+
+/* 名字里带下标时（如 σ_μ）不要撑开整行 */
+.mcts-formula .f-name sub {
+  font-size: 0.68em;
+  font-style: italic;
+}
+
+.mcts-formula .f-op {
+  color: var(--ink-faint);
+  font-style: normal;
+}
+
+.mcts-formula .f-term {
+  color: var(--ink);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/* f-term 里混排中文说明时，用无衬线体更易读 */
+.mcts-formula .f-term:has(strong) {
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-weight: 400;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+.mcts-formula .f-term sub {
+  font-size: 0.62em;
+  font-style: italic;
+}
 
 .mcts-formula .f-note-inline {
   font-family: "Noto Sans SC", "PingFang SC", sans-serif;
   font-size: 13px;
   color: var(--ink-faint);
   line-height: 1.7;
+  margin-left: 6px;
+  padding-left: 12px;
+  border-left: 1px solid var(--rule);
 }
 
 .mcts-formula .f-note-inline strong { color: var(--accent); font-weight: 500; }
+
 .mcts-formula .f-note {
   display: block;
-  margin-top: 10px;
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
   font-family: "Noto Sans SC", "PingFang SC", sans-serif;
-  font-size: 13px;
-  color: var(--ink-faint);
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: var(--ink-soft);
 }
+
+.mcts-formula .f-note strong { color: var(--accent); font-weight: 500; }
 
 .explain-grid {
   display: grid;

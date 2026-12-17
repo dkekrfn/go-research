@@ -334,13 +334,41 @@ export class MCTSEngine {
   }
 
   _bestChild(node) {
-    let best = null, bestScore = -Infinity;
+    let best = null;
+    let bestScore = -Infinity;
     const sqrtN = node.visits > 0 ? Math.sqrt(node.visits) : 1;
+
     for (const child of node.children.values()) {
-      const q = child.visits > 0 ? -child.valueSum / child.visits : 0;
-      const u = (this.cPuct * child.prior * sqrtN) / (1 + child.visits);
-      const score = q + u;
-      if (score > bestScore) { bestScore = score; best = child; }
+      let score;
+      if (child.visits === 0) {
+        // 从未访问的分支：Q 无法估计。
+        // 探索项只给一个折扣（×0.1）—— 否则它会凭虚高的 U 直接胜出，
+        // 搜索停在浅层横向扩散，永远钻不下去。
+        const u = ((this.cPuct * child.prior * sqrtN) / (1 + child.visits)) * 0.1;
+        score = u;
+      } else {
+        // 子节点的价值是从"子节点行棋方"视角记的，
+        // 父节点行棋方是对手，所以要取反。
+        const q = -child.valueSum / child.visits;
+        const u = (this.cPuct * child.prior * sqrtN) / (1 + child.visits);
+        score = q + u;
+      }
+
+      // 平局随机打散：严格大于会让"字典序第一个"永远赢，
+      // 结果是引擎只下第一行（横向铺开而不是往下搜）。
+      // 关键：只在**访问次数也相同**的分支之间打散，
+      // 否则会破坏搜索推进顺序，导致深度不再随算力增长。
+      if (score > bestScore + 1e-12) {
+        bestScore = score;
+        best = child;
+      } else if (
+        Math.abs(score - bestScore) <= 1e-12 &&
+        best &&
+        child.visits === best.visits &&
+        this.rng() < 0.5
+      ) {
+        best = child;
+      }
     }
     return best;
   }
@@ -359,18 +387,28 @@ export class MCTSEngine {
     if (!root.children.size) return { move: -1, root, stats: null };
 
     for (let sim = 0; sim < this.simulations; sim++) {
-      // 1. 选择
+      // --- 1. 选择 Selection ---
+      // 沿树向下走，直到到达一个"尚未展开"的叶节点。
+      // 注意：只要当前节点有子节点就必须继续深入，哪怕它只有一个孩子。
+      // （如果写成 `children.size > 1` 才继续，会导致只剩单一分支的
+      //   深层节点永远得不到访问，搜索深度被人为截断。）
       let node = root;
-      while (node.children.size > 1) {
-        node = this._bestChild(node);
-        if (node.visits === 0) break;
+      while (node.children.size) {
+        const child = this._bestChild(node);
+        if (!child) break;
+        node = child;
+        // 走到一个尚未展开的分支就停下（准备扩展）
+        if (!node.children.size) break;
       }
-      // 2. 扩展
+
+      // --- 2. 扩展 Expansion ---
       if (!node.children.size) {
         this._expand(node);
         if (!node.children.size) break;
-        const arr = [...node.children.values()];
-        node = arr[Math.floor(this.rng() * arr.length)];
+        // 展开后按 PUCT 选一个孩子继续（先验均匀时与随机等价，
+        // 但换成神经网络先验后，PUCT 选择才是正确做法）
+        node = this._bestChild(node);
+        if (!node) break;
       }
       // 3. 模拟
       let value = rollout(node.board, this.rng, 120);
@@ -384,8 +422,15 @@ export class MCTSEngine {
     }
 
     let best = null;
+    let bestVisits = -1;
     for (const child of root.children.values()) {
-      if (!best || child.visits > best.visits) best = child;
+      if (child.visits > bestVisits) {
+        bestVisits = child.visits;
+        best = child;
+      } else if (child.visits === bestVisits && this.rng() < 0.5) {
+        // 访问次数相同也算平局，随机打散
+        best = child;
+      }
     }
 
     // 搜索分布（用于热力图可视化）

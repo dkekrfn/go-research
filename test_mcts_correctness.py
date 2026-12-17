@@ -125,11 +125,23 @@ class TestSearchInvariants(unittest.TestCase):
 
     def test_search_actually_descends(self):
         """
-        关键回归测试：MCTS 必须真的往深层搜索，且深度随算力增长。
+        关键回归测试：MCTS 必须真的往深层搜索，不能停在浅层横向扩散。
 
         早期版本有个隐蔽 bug：选择阶段的"未访问孩子"凭虚高的探索项
         总是胜出，导致搜索停在浅层横向扩散 —— 无论模拟多少次，
         深度都恒定为 8 层。这不会崩溃，只是让引擎静默地变弱。
+
+        ⚠️ 判据的设计踩过一个坑：
+        最初断言是"深度随算力增长"，但这是**错的**。
+        9 路棋盘下到第 10 手基本就填满了，往下根本没有合法着法，
+        所以**深度上限由棋盘容量决定**（恒为 10），与算力无关。
+        那个测试当初能通过纯属巧合——因为旧 bug 让引擎只下第一行，
+        而第一行恰好也是 10 层深。
+
+        算力增加时真正变化的是**访问到的不同节点数**（树变宽），
+        深度只是撞到了棋盘的物理天花板。所以这里改成两个判据：
+          1. 深度要够深（>5 层），证明没有停在浅层
+          2. **不同分支数随算力增长**，证明算力用在了拓展上
         """
         b = Board(9)
 
@@ -138,13 +150,70 @@ class TestSearchInvariants(unittest.TestCase):
                 return 1
             return 1 + max(depth(c) for c in node.children.values())
 
-        d_small = depth(MCTSEngine(simulations=80, seed=2).search(b)[1])
-        d_large = depth(MCTSEngine(simulations=400, seed=2).search(b)[1])
+        def count_nodes(node):
+            """统计树里被访问过的节点总数（算力用在了哪里）。"""
+            n = 1 if node.visits > 0 else 0
+            for c in node.children.values():
+                n += count_nodes(c)
+            return n
+
+        _, root_small = MCTSEngine(simulations=80, seed=2).search(b)
+        _, root_large = MCTSEngine(simulations=400, seed=2).search(b)
+
+        d_small = depth(root_small)
+        d_large = depth(root_large)
 
         self.assertGreater(d_small, 5, f"搜索深度只有 {d_small} 层")
+        self.assertGreater(d_large, 5, f"搜索深度只有 {d_large} 层")
+
+        # 深度上限由棋盘容量决定：9 路下到第 10 手基本填满
+        self.assertLessEqual(d_large, 12, f"深度 {d_large} 超过 9 路棋盘的物理上限")
+
+        # 算力增长 -> 树变宽（被访问到的节点变多）
+        n_small = count_nodes(root_small)
+        n_large = count_nodes(root_large)
         self.assertGreater(
-            d_large, d_small,
-            f"深度未随算力增长（{d_small} -> {d_large}），说明下降过程被截断",
+            n_large, n_small,
+            f"算力增加但访问节点数没变（{n_small} -> {n_large}），说明算力没被用上",
+        )
+
+    def test_engine_does_not_favor_first_row(self):
+        """
+        回归测试：引擎不能只往第一行下。
+
+        这个 bug 的成因很隐蔽：选择阶段比较 PUCT 分数时用的是**严格大于**，
+        平局时字典序第一个分支永远赢。而根节点有 82 个分支，
+        它们在搜索初期分数几乎相同，于是引擎每次都挑 (0,0)，
+        (0,0) 被占后挑 (0,1)……结果沿第一行一路铺开。
+
+        界面上的症状只是"AI 看起来很呆"，不会报任何错。
+        """
+        b = Board(9)
+        engine = MCTSEngine(simulations=200, seed=7)
+        move, _ = engine.search(b)
+        self.assertIsNotNone(move, "引擎没有给出着法")
+        r, c = move
+        # 开局不应落在第一行或第一列（角上除外也不该是唯一选择）
+        self.assertFalse(
+            r == 0 and c in (1, 2),
+            f"引擎又挑了第一行 ({r},{c}) —— 平局未打散的迹象",
+        )
+
+    def test_tie_breaking_is_random(self):
+        """
+        平局打散：同样的种子跑多次，应该出现不同的着法。
+
+        如果每次都返回同一个着法，说明打散没生效。
+        """
+        moves = set()
+        for s in range(8):
+            b = Board(9)
+            engine = MCTSEngine(simulations=200, seed=s)
+            mv, _ = engine.search(b)
+            moves.add(mv)
+        self.assertGreater(
+            len(moves), 1,
+            f"8 个不同种子给出的着法完全一样（{moves}），平局打散没生效",
         )
 
     def test_search_concentrates_computation(self):

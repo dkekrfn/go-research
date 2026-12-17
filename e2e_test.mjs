@@ -106,6 +106,75 @@ console.log('\n[4] 回合控制');
 const turnText = (await page.textContent('#turn-text'))?.trim();
 check(/轮到黑棋（你）|轮到白棋（你）/.test(turnText), `回合已交回玩家（${turnText}）`);
 
+// --- 4b. 棋盘视觉元素 ---
+console.log('\n[4b] 棋盘渲染');
+const coords = await page.locator('#board .coord').count();
+check(coords === 36, `四边坐标标签齐全（${coords} 个，9 路 × 4 边）`);
+const stars = await page.locator('#board .star-point').count();
+check(stars === 9, `星位齐全（${stars} 个：9 路的 3×3）`);
+const numEls = await page.locator('#board .move-num').count();
+const stoneNow = await page.locator('#board .stone').count();
+check(numEls === stoneNow, `每颗棋子都有手数编号（${numEls} 编号 / ${stoneNow} 棋子）`);
+const woodBase = await page.locator('#board .wood-base').count();
+check(woodBase === 1, '木纹底已渲染');
+const hasShadow = await page.evaluate(() =>
+  [...document.querySelectorAll('#board .stone-white')].some((el) => el.getAttribute('filter')),
+);
+const whiteCount = await page.locator('#board .stone-white').count();
+check(
+  whiteCount === 0 || hasShadow,
+  `白子带投影（立体感）——当前 ${whiteCount} 颗白子`,
+);
+
+// --- 5a. 落子概率显示 ---
+console.log('\n[5a] 落子概率显示');
+// analyzeProbs 要跑一次完整搜索（约 0.2 秒），必须等它完成再断言
+await page
+  .waitForFunction(
+    () => document.querySelectorAll('#board .prob-label').length > 0,
+    null,
+    { timeout: 15000 },
+  )
+  .catch(() => {});
+const probLabels = await page.locator('#board .prob-label').count();
+check(probLabels === 3, `棋盘上标出了前 3 名的落子概率（${probLabels} 个）`);
+const probRings = await page.locator('#board .prob-ring').count();
+check(probRings === 3, `概率圆环已绘制（${probRings} 个）`);
+const probText = (await page.textContent('#prob-note'))?.trim() || '';
+check(/\d+\.\d{2}%/.test(probText), `概率文字含百分比（两位小数）：${probText.slice(0, 60)}…`);
+const probNoteVisible = await page.evaluate(() => {
+  const el = document.getElementById('prob-note');
+  return el && el.textContent.trim().length > 0;
+});
+check(probNoteVisible, '概率说明文字已填充');
+
+// 概率不应全为 0
+const probValues = await page.evaluate(() =>
+  [...document.querySelectorAll('#board .prob-label')].map((e) => parseFloat(e.textContent)),
+);
+check(
+  probValues.some((v) => v > 0),
+  `概率数值有效（非全 0）：${probValues.join(' / ')}`,
+);
+
+// --- 5c. 白色光标 ---
+console.log('\n[5b] 落子光标');
+const target = page.locator('.hit-target').nth(50);
+await target.hover().catch(() => {});
+await page.waitForTimeout(250);
+const cursor = await page.evaluate(() => {
+  const m = document.querySelector('#board .hover-mark.is-visible');
+  if (!m) return null;
+  const cs = getComputedStyle(m);
+  return { opacity: cs.opacity, stroke: cs.stroke, tag: m.tagName };
+});
+check(!!cursor, '悬停时出现光标元素');
+check(cursor?.opacity === '1', `光标可见（opacity=${cursor?.opacity}）`);
+check(
+  cursor && /rgb\(2[0-9][0-9], 2[0-9][0-9], 2[0-9][0-9]\)/.test(cursor.stroke || ''),
+  `光标是白色（stroke=${cursor?.stroke}）`,
+);
+
 // --- 5. 悔棋 / 新开一局 ---
 console.log('\n[5] 控制按钮');
 const stonesBeforeUndo = await page.locator('#board .stone').count();

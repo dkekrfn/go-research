@@ -15,58 +15,165 @@ const SIZE = 9;
    一、棋盘渲染
    ============================================================ */
 
-/** 画出 9×9 棋盘（SVG），返回 { svg, hitTargets } */
+// 棋盘列标：围棋传统坐标跳过字母 I（避免与 1 混淆）
+const COL_LETTERS = 'ABCDEFGHJKLMNOPQRST';
+
+/**
+ * 画出 9×9 棋盘（SVG），返回 { svg, hitTargets }。
+ *
+ * 视觉参考真实棋盘：木纹底、四边坐标、星位、带立体感的棋子。
+ * 所有元素都在 SVG 内用 viewBox 坐标绘制，随容器等比缩放，不会失真。
+ */
 function renderBoard(container, board, opts = {}) {
-  const { size = SIZE, interactive = true, heat = null, lastMove = -1 } = opts;
-  const pad = size * 0.5 + 0.5;
-  const vb = size + 1;
+  const {
+    size = SIZE,
+    interactive = true,
+    heat = null,
+    lastMove = -1,
+    coords = true,
+    moveNumbers = null,
+    probs = null,
+  } = opts;
+
+  // 每块棋盘的渐变 id 必须唯一，否则同页两块棋盘会互相串色。
+  // 必须在这里（使用点之前）定义。
+  const uid = `b${Math.random().toString(36).slice(2, 8)}`;
+
+  // 网格起点与边距：有坐标时留出标签空间
+  const margin = coords ? 1.15 : 0.42;
+  const gridStart = margin;
+  const gridSpan = size - 1;
+  const vb = gridSpan + margin * 2;
   const step = 1;
+  const stoneR = 0.42;
 
+  // --- 木纹底 ---
+  let grain = '';
+  // 若干条低透明度的横向纹理线，模拟木纹
+  const grainYs = [0.9, 2.4, 3.6, 5.2, 6.5, 8.0, 9.1];
+  grainYs.forEach((gy, k) => {
+    const amp = 0.16 + (k % 3) * 0.07;
+    const phase = k * 1.7;
+    grain +=
+      `<path class="wood-grain" d="M0 ${gy} ` +
+      `C ${vb * 0.25} ${gy + Math.sin(phase) * amp}, ` +
+      `${vb * 0.6} ${gy - amp}, ` +
+      `${vb} ${gy + Math.cos(phase) * amp * 0.6}" />`;
+  });
+
+  // --- 网格线 ---
   let lines = '';
-  let stars = '';
-  // 星位：9 路的标准星位（天元 + 4 个角星）
-  const starPos = size === 9 ? [2, 4, 6] : [];
-  for (const s of starPos) {
-    stars += `<circle class="star-point" cx="${s}" cy="${s}" r="0.07"/>`;
-  }
-
   for (let i = 0; i < size; i++) {
-    const edge = (i === 0 || i === size - 1) ? ' grid-line--edge' : '';
-    lines += `<line class="grid-line${edge}" x1="${pad}" y1="${pad + i * step}" x2="${pad + size - 1}" y2="${pad + i * step}"/>`;
-    lines += `<line class="grid-line${edge}" x1="${pad + i * step}" y1="${pad}" x2="${pad + i * step}" y2="${pad + size - 1}"/>`;
+    const edge = i === 0 || i === size - 1;
+    const cls = edge ? 'grid-line grid-line--edge' : 'grid-line';
+    const y = gridStart + i * step;
+    const x = gridStart + i * step;
+    lines += `<line class="${cls}" x1="${gridStart}" y1="${y}" x2="${gridStart + gridSpan}" y2="${y}"/>`;
+    lines += `<line class="${cls}" x1="${x}" y1="${gridStart}" x2="${x}" y2="${gridStart + gridSpan}"/>`;
   }
 
+  // --- 星位 ---
+  let stars = '';
+  const starPos = size === 9 ? [2, 4, 6] : size === 13 ? [3, 6, 9] : [];
+  for (const s of starPos) {
+    for (const t of starPos) {
+      stars += `<circle class="star-point" cx="${gridStart + t}" cy="${gridStart + s}" r="0.075"/>`;
+    }
+  }
+
+  // --- 坐标标签 ---
+  let coordLabels = '';
+  if (coords) {
+    for (let i = 0; i < size; i++) {
+      const x = gridStart + i * step;
+      const y = gridStart + i * step;
+      const letter = COL_LETTERS[i];
+      coordLabels += `<text class="coord" x="${x}" y="${margin * 0.42}" text-anchor="middle" dominant-baseline="middle">${letter}</text>`;
+      coordLabels += `<text class="coord" x="${x}" y="${vb - margin * 0.42}" text-anchor="middle" dominant-baseline="middle">${letter}</text>`;
+      coordLabels += `<text class="coord" x="${margin * 0.42}" y="${y}" text-anchor="middle" dominant-baseline="middle">${i + 1}</text>`;
+      coordLabels += `<text class="coord" x="${vb - margin * 0.42}" y="${y}" text-anchor="middle" dominant-baseline="middle">${i + 1}</text>`;
+    }
+  }
+
+  // --- 落子概率标注（前 3 名）---
+  // 参考野狐的 AI 分析：把引擎对每个候选点的落子概率标在棋盘上。
+  // probs 是 { 棋盘索引: 概率(0~1) }，这里只标概率最高的三个点。
+  let probMarks = '';
+  let probRings = '';
+  if (probs && probs.size) {
+    const ranked = [...probs.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3);
+    const RANK_COLOR = ['#c9a227', '#8b6f1e', '#a8925a'];
+    ranked.forEach(([idx, p], k) => {
+      const r = Math.floor(idx / size);
+      const c = idx % size;
+      const cx = gridStart + c;
+      const cy = gridStart + r;
+      // 圆环标记
+      probRings +=
+        `<circle class="prob-ring" cx="${cx}" cy="${cy}" r="${stoneR * 0.92}" ` +
+        `stroke="${RANK_COLOR[k]}" stroke-width="0.055" fill="none"/>`;
+      // 百分比标签（保留两位小数）
+      probMarks +=
+        `<text class="prob-label" x="${cx}" y="${cy + stoneR * 1.32}" ` +
+        `text-anchor="middle" dominant-baseline="middle" ` +
+        `fill="${RANK_COLOR[k]}">${(p * 100).toFixed(2)}%</text>`;
+    });
+  }
+
+  // --- 棋子与交互层 ---
   let stones = '';
   let targets = '';
   let heatCells = '';
+  let numbers = '';
 
   for (let r = 0; r < size; r++) {
     for (let c = 0; c < size; c++) {
       const i = board.idx(r, c);
-      const cx = pad + c;
-      const cy = pad + r;
+      const cx = gridStart + c;
+      const cy = gridStart + r;
       const val = board.cells[i];
 
       if (val === BLACK) {
-        stones += `<circle class="stone stone-black" cx="${cx}" cy="${cy}" r="0.44"/>`;
+        stones += `<circle class="stone stone-black" cx="${cx}" cy="${cy}" r="${stoneR}" fill="url(#blk-${uid})" filter="url(#shadow-${uid})"/>`;
       } else if (val === WHITE) {
-        stones += `<circle class="stone stone-white" cx="${cx}" cy="${cy}" r="0.44"/>`;
+        stones += `<circle class="stone stone-white" cx="${cx}" cy="${cy}" r="${stoneR}" fill="url(#wht-${uid})" stroke="#a89878" stroke-width="0.022" filter="url(#shadow-${uid})"/>`;
       }
 
+      // 最后一手标记
       if (i === lastMove) {
-        stones += `<circle class="stone-last" cx="${cx}" cy="${cy}" r="0.24"/>`;
+        stones += `<circle class="stone-last" cx="${cx}" cy="${cy}" r="${stoneR * 0.55}"/>`;
+      }
+
+      // 手数编号（叠在棋子上）
+      if (moveNumbers && moveNumbers.has(i)) {
+        const n = moveNumbers.get(i);
+        const dark = val === BLACK;
+        numbers +=
+          `<text class="move-num${dark ? ' move-num--light' : ''}" x="${cx}" y="${cy}" ` +
+          `text-anchor="middle" dominant-baseline="central">${n}</text>`;
       }
 
       // 搜索热力图：越深表示该点被访问越多
       if (heat && heat[i] > 0) {
         const maxV = heat.max || 1;
         const alpha = Math.min(0.72, 0.12 + (heat[i] / maxV) * 0.6);
-        heatCells += `<circle class="heat-cell" cx="${cx}" cy="${cy}" r="0.44" fill="rgba(139,111,30,${alpha.toFixed(3)})"/>`;
+        heatCells += `<circle class="heat-cell" cx="${cx}" cy="${cy}" r="${stoneR}" fill="rgba(139,111,30,${alpha.toFixed(3)})"/>`;
       }
 
       if (interactive && val === EMPTY) {
         const hit = `<circle class="hit-target" data-i="${i}" cx="${cx}" cy="${cy}" r="0.47"/>`;
-        const mark = `<circle class="hover-mark" cx="${cx}" cy="${cy}" r="0.44"/>`;
+        // 白色十字光标：横竖各一段，留出中心空隙
+        const g = stoneR * 0.62;
+        const gap = stoneR * 0.22;
+        const mark =
+          `<g class="hover-mark" data-x="${r}-${c}">` +
+          `<line x1="${cx - g}" y1="${cy}" x2="${cx - gap}" y2="${cy}"/>` +
+          `<line x1="${cx + gap}" y1="${cy}" x2="${cx + g}" y2="${cy}"/>` +
+          `<line x1="${cx}" y1="${cy - g}" x2="${cx}" y2="${cy - gap}"/>` +
+          `<line x1="${cx}" y1="${cy + gap}" x2="${cx}" y2="${cy + g}"/>` +
+          `</g>`;
         targets += hit + mark;
       }
     }
@@ -74,8 +181,38 @@ function renderBoard(container, board, opts = {}) {
 
   container.innerHTML = `
     <svg class="board-svg" viewBox="0 0 ${vb} ${vb}" preserveAspectRatio="xMidYMid meet">
-      <rect x="0" y="0" width="${vb}" height="${vb}" fill="#e8d9a8"/>
-      ${lines}${stars}${heatCells}${stones}${targets}
+      <defs>
+        <linearGradient id="wood-${uid}" x1="0" y1="0" x2="0.35" y2="1">
+          <stop offset="0%" stop-color="#e7c98d"/>
+          <stop offset="45%" stop-color="#dfb878"/>
+          <stop offset="100%" stop-color="#d6a862"/>
+        </linearGradient>
+        <radialGradient id="vignette-${uid}" cx="0.5" cy="0.42" r="0.78">
+          <stop offset="55%" stop-color="rgba(255,255,255,0.10)"/>
+          <stop offset="100%" stop-color="rgba(120,80,20,0.16)"/>
+        </radialGradient>
+        <radialGradient id="blk-${uid}" cx="0.34" cy="0.30" r="0.78">
+          <stop offset="0%" stop-color="#6a6a6a"/>
+          <stop offset="32%" stop-color="#2e2e2e"/>
+          <stop offset="78%" stop-color="#080808"/>
+          <stop offset="100%" stop-color="#000000"/>
+        </radialGradient>
+        <radialGradient id="wht-${uid}" cx="0.34" cy="0.28" r="0.82">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="55%" stop-color="#fdfbf6"/>
+          <stop offset="88%" stop-color="#e2dccc"/>
+          <stop offset="100%" stop-color="#cfc7b4"/>
+        </radialGradient>
+        <filter id="shadow-${uid}" x="-30%" y="-30%" width="160%" height="160%">
+          <feDropShadow dx="0.02" dy="0.035" stdDeviation="0.035" flood-color="#5a3c10" flood-opacity="0.5"/>
+        </filter>
+      </defs>
+
+      <rect class="wood-base" x="0" y="0" width="${vb}" height="${vb}" fill="url(#wood-${uid})"/>
+      <g class="grain-layer">${grain}</g>
+      ${coords ? coordLabels : ''}
+      ${lines}${stars}${heatCells}${probRings}${stones}${numbers}${probMarks}${targets}
+      <rect class="vignette" x="0" y="0" width="${vb}" height="${vb}" fill="url(#vignette-${uid})" pointer-events="none"/>
     </svg>`;
 
   return container.querySelector('svg');
@@ -89,6 +226,10 @@ class GameController {
   constructor() {
     this.board = new GoBoard(SIZE);
     this.history = [];
+    // 手数编号：棋盘索引 -> 手数（用于在棋子上显示数字）
+    this.moveNumbers = new Map();
+    // 落子概率：棋盘索引 -> 概率（引擎搜索结果归一化）
+    this.probs = new Map();
     this.engine = null;
     this.busy = false;
     this.humanColor = BLACK;
@@ -109,6 +250,7 @@ class GameController {
       simOutput: document.getElementById('sim-output'),
       hint: document.getElementById('board-hint'),
       heatNote: document.getElementById('heat-note'),
+      probNote: document.getElementById('prob-note'),
     };
 
     this.simulations = parseInt(this.el.slider.value, 10);
@@ -125,16 +267,29 @@ class GameController {
       this.humanMove(i);
     });
 
-    // 悬停预览
+    // 悬停预览：在落点显示白色十字光标
+    //
+    // 直接控制 mark 元素的显隐，而不是给 hit-target 加 class 再靠
+    // 相邻兄弟选择器（+）去联动 —— 后者依赖 DOM 顺序，
+    // 一旦渲染顺序变了光标就会失灵。
     this.el.board.addEventListener('mouseover', (e) => {
       const t = e.target.closest('.hit-target');
       if (!t) return;
-      const svg = this.el.board.querySelector('svg');
       const i = parseInt(t.dataset.i, 10);
       const r = Math.floor(i / SIZE), c = i % SIZE;
-      const pad = SIZE * 0.5 + 0.5;
+      const svg = this.el.board.querySelector('svg');
       const mark = svg.querySelector(`.hover-mark[data-x="${r}-${c}"]`);
-      t.classList.add('is-hovered');
+      if (mark) mark.classList.add('is-visible');
+    });
+
+    this.el.board.addEventListener('mouseout', (e) => {
+      const t = e.target.closest('.hit-target');
+      if (!t) return;
+      const i = parseInt(t.dataset.i, 10);
+      const r = Math.floor(i / SIZE), c = i % SIZE;
+      const svg = this.el.board.querySelector('svg');
+      const mark = svg.querySelector(`.hover-mark[data-x="${r}-${c}"]`);
+      if (mark) mark.classList.remove('is-visible');
     });
 
     document.getElementById('btn-new').addEventListener('click', () => this.reset());
@@ -151,6 +306,8 @@ class GameController {
   reset() {
     this.board = new GoBoard(SIZE);
     this.history = [];
+    this.moveNumbers = new Map();
+    this.probs = new Map();
     this.engine = new MCTSEngine(1.5, this.simulations, Math.floor(Math.random() * 1e9));
     this.el.overlay.hidden = true;
     this.el.heatNote.textContent = '等待 AI 落子后显示。';
@@ -163,6 +320,8 @@ class GameController {
   render() {
     renderBoard(this.el.board, this.board, {
       lastMove: this.board.lastMove,
+      moveNumbers: this.moveNumbers,
+      probs: this.probs,
     });
     const black = this.board.toPlay === BLACK;
     this.el.turnDot.classList.toggle('is-white', !black);
@@ -179,6 +338,7 @@ class GameController {
     this.el.hint.textContent = '点击交叉点落子。';
     this.history.push(this.board);
     this.board = this.board.play(i);
+    this.moveNumbers.set(i, this.board.moveNumber);
     this.render();
     this.aiMove();
   }
@@ -194,6 +354,8 @@ class GameController {
   undo() {
     if (!this.history.length) return;
     this.board = this.history.pop();
+    // 撤销的那一手编号也要撤掉
+    this.moveNumbers.delete(this.board.lastMove);
     this.el.overlay.hidden = true;
     this.el.heatNote.textContent = '等待 AI 落子后显示。';
     this.el.infoEval.textContent = '—';
@@ -225,11 +387,81 @@ class GameController {
 
     this.history.push(this.board);
     this.board = this.board.play(move);
+    if (move >= 0) this.moveNumbers.set(move, this.board.moveNumber);
     this.busy = false;
     this.render();
 
-    if (this.board.isTerminal()) this.showResult();
-    else if (this.board.toPlay === this.humanColor) this.el.hint.textContent = '点击交叉点落子。';
+    if (this.board.isTerminal()) {
+      this.showResult();
+    } else if (this.board.toPlay === this.humanColor) {
+      this.el.hint.textContent = '点击交叉点落子。';
+      // 轮到玩家了：实时给出对手视角的落子概率（野狐式 AI 分析）
+      this.analyzeProbs();
+      this.render();
+    }
+  }
+
+  /**
+   * 落子概率分析（参考野狐的 AI 分析视图）。
+   *
+   * 做法：站在**玩家的对手方**视角跑一次搜索，
+   * 把每个候选分支的访问次数归一化成落子概率。
+   *
+   * 为什么用访问次数而不是 Q 值：
+   * 访问次数是"搜索把多少算力分给了这个点"，本质上就是策略网络的输出；
+   * Q 值是这个点的胜率估计，两者含义不同。野狐展示的也是前者。
+   *
+   * ⚠️ 用一个**独立的引擎实例**做分析，不复用 AI 对局的那个 ——
+   * 否则随机数状态会互相干扰，AI 的着法会被分析过程带偏。
+   */
+  analyzeProbs() {
+    if (this.busy) return;
+    if (this.board.isTerminal()) return;
+
+    // ⚠️ 关键：直接用当前棋盘搜，**不要改 toPlay**。
+    //
+    // 引擎返回的是"当前行棋方下一步会落在哪"。
+    // 在玩家回合，当前行棋方就是玩家 —— 所以这正是玩家要的分布。
+    //
+    // 之前试过把 toPlay 改成对手再来搜，结果是：
+    //   ① 棋盘的合法性判断、提子逻辑都基于被篡改的行棋方，局面是错的；
+    //   ② 分布算出来是"对手会落在哪"，答非所问。
+    //
+    // 用独立引擎实例，避免随机数状态干扰 AI 对局。
+    const oppEngine = new MCTSEngine(
+      1.5,
+      Math.max(60, this.simulations),
+      Math.floor(Math.random() * 1e9),
+    );
+
+    const t0 = performance.now();
+    const { stats } = oppEngine.search(this.board);
+    const elapsed = performance.now() - t0;
+
+    this.probs = new Map();
+    if (stats && stats.total > 0) {
+      for (const key in stats.visits) {
+        const idx = parseInt(key, 10);
+        if (idx < 0) continue; // pass 不算落子点
+        this.probs.set(idx, stats.visits[idx] / stats.total);
+      }
+    }
+
+    // 概率最高的三个点，文字说明
+    const top = [...this.probs.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([idx, p]) => {
+        const r = Math.floor(idx / SIZE), c = idx % SIZE;
+        return `(${r + 1},${c + 1}) ${(p * 100).toFixed(2)}%`;
+      });
+
+    if (this.el.probNote) {
+      this.el.probNote.innerHTML =
+        `AI 评估的落子概率（前 3）：${top.join('　')}` +
+        `<span class="prob-note-foot">用 ${Math.max(60, this.simulations)} 次模拟估算，耗时 ${(elapsed / 1000).toFixed(2)} 秒。` +
+        `概率 = 该分支获得的模拟次数占比。</span>`;
+    }
   }
 
   renderHeat(stats) {
@@ -239,7 +471,8 @@ class GameController {
       heat[i] = stats.visits[i];
       if (stats.visits[i] > heat.max) heat.max = stats.visits[i];
     }
-    renderBoard(this.el.heatBoard, this.board, { interactive: false, heat });
+    // 热力图棋盘：同样用木纹底，但不要坐标标签（小图上会挤）
+    renderBoard(this.el.heatBoard, this.board, { interactive: false, heat, coords: false });
 
     const top = Object.entries(stats.visits)
       .sort((a, b) => b[1] - a[1])
@@ -303,10 +536,29 @@ function renderMCTSDiagram() {
         </div>`).join('')}
     </div>
     <div class="mcts-formula">
-      <span class="f-name">score(a)</span> = Q(a) + U(a)<br>
-      <span class="f-name">Q(a)</span> = W(a) / N(a) &nbsp;&nbsp;<span class="f-note-inline">— 利用：这个分支历史胜率越高越值得深入</span><br>
-      <span class="f-name">U(a)</span> = c_puct · P(a) · √N / (1 + N(a)) &nbsp;&nbsp;<span class="f-note-inline">— 探索：访问越少越不确定，越值得多看</span>
-      <span class="f-note">AlphaGo 用策略网络给出非均匀的 P(a)；本项目用均匀分布，P(a) = 1/合法着法数。这个差异正是后续要量化的对象。</span>
+      <div class="f-row f-row--main">
+        <span class="f-name">score(a)</span>
+        <span class="f-op">=</span>
+        <span class="f-term">Q(a)</span>
+        <span class="f-op">+</span>
+        <span class="f-term">U(a)</span>
+      </div>
+      <div class="f-row">
+        <span class="f-name">Q(a)</span>
+        <span class="f-op">=</span>
+        <span class="f-term">W(a) / N(a)</span>
+        <span class="f-note-inline">利用：这个分支的历史胜率越高，越值得继续深入</span>
+      </div>
+      <div class="f-row">
+        <span class="f-name">U(a)</span>
+        <span class="f-op">=</span>
+        <span class="f-term">c<sub>puct</sub> · P(a) · √N / (1 + N(a))</span>
+        <span class="f-note-inline">探索：访问越少越不确定，越值得多看</span>
+      </div>
+      <p class="f-note">
+        <strong>P(a)</strong> 是先验概率：AlphaGo 用策略网络给出非均匀的分布，
+        本项目用均匀分布 P(a) = 1/合法着法数。这个差异正是后续要量化的对象。
+      </p>
     </div>`;
 }
 

@@ -68,13 +68,16 @@ class Node:
     value_sum: float = 0.0 # W：累计价值（从"轮到谁下"视角记）
     prior: float = 0.0     # P：先验概率（无神经网络时为均匀分布）
 
-    def best_child(self, c_puct: float = 1.5) -> "Node":
+    def best_child(self, c_puct: float = 1.5, rng: random.Random | None = None) -> "Node":
         """
         按 PUCT 公式选择最值得继续深入的子节点。
 
         这是"选择"步骤的核心。直觉：
           - 胜率高的分支（Q 大）优先深入
           - 访问少的分支（U 大）给机会探索
+
+        rng 用于**平局时随机打散**。没有它，严格的"大于"比较会让
+        字典序第一个分支永远赢，引擎就只往第一行下。
         """
         if not self.children:
             raise ValueError("叶子节点没有子节点")
@@ -102,8 +105,22 @@ class Node:
                 q = -child.value_sum / child.visits
                 u = c_puct * child.prior * sqrt_n / (1 + child.visits)
                 score = q + u
-            if score > best_score:
+            if score > best_score + 1e-12:
                 best_score = score
+                best = child
+            elif (
+                abs(score - best_score) <= 1e-12
+                and rng is not None
+                and child.visits == best.visits
+                and rng.random() < 0.5
+            ):
+                # 平局随机打散。
+                # 严格大于会让"字典序第一个"永远赢，结果引擎只下第一行
+                # （横向铺开而不是往下搜）—— 这是个很难从界面上看出来的 bug。
+                #
+                # 关键：只在**访问次数也相同**的分支之间打散。
+                # 未访问分支之间打散会破坏搜索的推进顺序，
+                # 导致搜索深度不再随算力增长（实测 80 次与 300 次模拟都是 10 层）。
                 best = child
 
         # 如果所有孩子都访问过，fallback 为空，直接用 best
@@ -113,25 +130,44 @@ class Node:
         """最终选子策略：选访问次数最多的孩子（最稳健，不受单次运气影响）。"""
         if not self.children:
             raise ValueError("叶子节点没有子节点")
-        return max(self.children.values(), key=lambda n: n.visits)
+        best = None
+        best_visits = -1
+        for child in self.children.values():
+            if child.visits > best_visits:
+                best_visits = child.visits
+                best = child
+            elif child.visits == best_visits and random.random() < 0.5:
+                # 访问次数相同也算平局，随机打散
+                best = child
+        return best
 
 
 # ============================================================================
 # 评估函数
 # ============================================================================
 
+# 手工评估函数的权重：[领地(含子数), 气数, 中心] = [0.6, 0.25, 0.15]
+# 这是"人写给机器的棋感"，也是本项目的基线。
+# 预训练实验里会学习一组新权重来替换它 —— 特征完全相同，只有权重来源不同，
+# 这样对照实验才能把"特征"和"权重怎么来的"这两件事彻底分开。
+HAND_WEIGHTS = (0.6, 0.25, 0.15)
+# 特征顺序：territory(含子数的领地分), liberty(气数差), center(中心差)
+#
+# ⚠️ 这里的特征定义必须与 v1.2 的启发式评估**逐位一致**——
+#    之前所有实验数据都是在旧实现上跑出来的，改动会让新旧不可比。
 
-def evaluate(board: Board) -> float:
+
+def extract_features(board: Board) -> tuple[float, float, float]:
     """
-    启发式局面评估，返回值范围 [-1, 1]，**从 board.to_play 的视角**给出。
+    提取局面的三个**相对量特征**（全部从 to_play 视角给出）。
 
-    三个成分（都可解释，这很重要——评估函数是"人写给机器的棋感"）：
-      1. 领地分：己方围住的空点 + 己方棋子数 - 对方对应值
-      2. 气数差：己方总气 - 对方总气（气多的一方更不容易被杀）
-      3. 中心控制：中心区域（离边缘越近越中心）的己方棋子数
+    为什么必须是相对量：黑白互换后这些特征整体取反，评估值也随之取反，
+    这样才能保持黑白对称性。之前踩过的坑 2 就是把颜色写死导致对称性被破坏。
 
-    没有神经网络的版本，评估质量有限——但这恰恰是要研究的问题：
-    "手工评估函数能撑起多强的 AI？"
+    三个特征都归一化到大致 [-1, 1]：
+      territory (领地分) —— 己方围住的空点 + 己方棋子数 - 对方对应值
+      liberty   (气数差) —— 己方总气 - 对方总气
+      center    (中心差) —— 靠中心的棋子数之差
     """
     size = board.size
     me = board.to_play
@@ -187,19 +223,39 @@ def evaluate(board: Board) -> float:
                 opp_liberties += len(liberties)
 
     half = size * size / 2.0
-    territory_score = (my_territory - opp_territory) / half
-    liberty_score = (my_liberties - opp_liberties) / (size * 2.0)
-    center_score = (my_center - opp_center) / (size * size / 2.0)
+    return (
+        (my_territory - opp_territory) / half,
+        (my_liberties - opp_liberties) / (size * 2.0),
+        (my_center - opp_center) / half,
+    )
 
-    raw = territory_score * 0.6 + liberty_score * 0.25 + center_score * 0.15
+
+def evaluate(board: Board, weights: tuple[float, ...] | None = None) -> float:
+    """
+    局面评估，返回值范围 [-1, 1]，**从 board.to_play 的视角**给出。
+
+    默认用手工权重（领地 0.6 + 气数 0.25 + 中心 0.15）。
+    这些权重是"人写给机器的棋感"——没有神经网络时，评估质量有限，
+    但这恰恰是要研究的问题："手工评估函数能撑起多强的 AI？"
+
+    weights 参数让预训练实验能把学出来的权重替换进来。
+    特征完全相同、只有权重来源不同 —— 这样对照才是干净的。
+    """
+    w = weights if weights is not None else HAND_WEIGHTS
+    f = extract_features(board)
+    raw = sum(wi * fi for wi, fi in zip(w, f))
     return max(-1.0, min(1.0, raw))
 
 
-def evaluate_for(board: Board, color: int) -> float:
+def evaluate_for(
+    board: Board,
+    color: int,
+    weights: tuple[float, ...] | None = None,
+) -> float:
     """从指定颜色视角评估（value 网络的简化替代）。"""
     if board.to_play == color:
-        return evaluate(board)
-    return -evaluate(board)
+        return evaluate(board, weights)
+    return -evaluate(board, weights)
 
 
 # ============================================================================
@@ -357,7 +413,7 @@ class MCTSEngine:
             # 搜索就停在浅层横向扩散。所以未访问的孩子要放在最后考虑。
             node = root
             while True:
-                child = node.best_child(self.c_puct)
+                child = node.best_child(self.c_puct, self.rng)
                 if child is None:
                     break
                 node = child
@@ -374,7 +430,7 @@ class MCTSEngine:
                 # 展开后从孩子中选一个继续模拟。
                 # 这里用 PUCT 选而不是随机选：先验均匀时二者等价，
                 # 但一旦换成神经网络先验，PUCT 选择才是正确做法。
-                node = node.best_child(self.c_puct)
+                node = node.best_child(self.c_puct, self.rng)
 
             # --- 3. 模拟 Simulation ---
             value = rollout(node.board, self.rng, self.max_rollout_moves, self.leaf_eval)

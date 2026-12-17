@@ -88,7 +88,10 @@
         <div class="q-tag">Q1 · 已完成</div>
         <h3>没有神经网络时，MCTS 的算力如何转化为棋力？</h3>
         <p>两组对照：和手工基线对打，以及同引擎自对弈阶梯（只变模拟次数）。</p>
-        <p class="q-answer" id="q-answer-1"><span class="q-label">结论</span>正在从实验数据生成…</p>
+        <details class="q-detail">
+          <summary class="q-detail-summary">查看解读</summary>
+          <p class="q-answer" id="q-answer-1"><span class="q-label">结论</span>正在从实验数据生成…</p>
+        </details>
         <a class="q-link" href="#results">查看数据 ↓</a>
       </article>
 
@@ -96,7 +99,10 @@
         <div class="q-tag">Q2 · 已完成 · 核心结论</div>
         <h3>叶子怎么打分，比搜索多少步更重要</h3>
         <p>对比两种叶子评估：随机 rollout 走到终局后的<strong>计分</strong>，与<strong>启发式评估</strong>。其余参数完全相同。</p>
-        <p class="q-answer" id="q-answer-2"><span class="q-label">结论</span>正在从实验数据生成…</p>
+        <details class="q-detail" open>
+          <summary class="q-detail-summary">查看解读</summary>
+          <p class="q-answer" id="q-answer-2"><span class="q-label">结论</span>正在从实验数据生成…</p>
+        </details>
         <a class="q-link" href="#leaf">查看对照数据 ↓</a>
       </article>
 
@@ -104,7 +110,10 @@
         <div class="q-tag">Q3 · 已完成</div>
         <h3>MCTS 把算力集中在了哪里？</h3>
         <p>空盘上跑 200 次模拟，统计根节点各分支的访问次数分布。</p>
-        <p class="q-answer" id="q-answer-3"><span class="q-label">结论</span>正在从实验数据生成…</p>
+        <details class="q-detail">
+          <summary class="q-detail-summary">查看解读</summary>
+          <p class="q-answer" id="q-answer-3"><span class="q-label">结论</span>正在从实验数据生成…</p>
+        </details>
         <a class="q-link" href="#search">查看可视化 ↓</a>
       </article>
 
@@ -112,21 +121,30 @@
         <div class="q-tag">Q4 · 迭代中</div>
         <h3>神经网络能替代这个手工评估函数吗？</h3>
         <p>训练小型 CNN 价值网络，输出落子概率作为 PUCT 的先验项 P(a)，并直接给出局面胜率替代启发式评估。</p>
-        <p class="q-answer"><span class="q-label">计划</span>本项目已证明"评估函数决定棋力"。下一步用神经网络替代它，直接量化 AlphaGo 中价值网络与策略网络的贡献。</p>
+        <details class="q-detail">
+          <summary class="q-detail-summary">查看计划</summary>
+          <p class="q-answer"><span class="q-label">计划</span>本项目已证明"评估函数决定棋力"。下一步用神经网络替代它，直接量化 AlphaGo 中价值网络与策略网络的贡献。</p>
+        </details>
       </article>
 
       <article class="q-card q-card--future">
         <div class="q-tag">Q5 · 计划中</div>
         <h3>引擎能不能自己变强？</h3>
         <p>用当前 MCTS 自我对弈产生棋谱，训练价值网络替换手工评估，再跑同样的胜率实验。</p>
-        <p class="q-answer"><span class="q-label">计划</span>复现 AlphaGo Zero 的核心机制——只用规则和自我对弈，不依赖任何人类棋谱，棋力却持续上升。</p>
+        <details class="q-detail">
+          <summary class="q-detail-summary">查看计划</summary>
+          <p class="q-answer"><span class="q-label">计划</span>复现 AlphaGo Zero 的核心机制——只用规则和自我对弈，不依赖任何人类棋谱，棋力却持续上升。</p>
+        </details>
       </article>
 
       <article class="q-card q-card--future">
         <div class="q-tag">Q6 · 计划中</div>
         <h3>结论在更大的棋盘上还成立吗？</h3>
         <p>棋盘从 9 路扩到 13 路，观察同样的算力预算下胜率如何变化。</p>
-        <p class="q-answer"><span class="q-label">计划</span>围棋的分支因子随棋盘尺寸指数增长。把棋盘放大一档，所需算力大约翻若干倍——这是"算力换棋力"这条主线的直接检验。</p>
+        <details class="q-detail">
+          <summary class="q-detail-summary">查看计划</summary>
+          <p class="q-answer"><span class="q-label">计划</span>围棋的分支因子随棋盘尺寸指数增长。把棋盘放大一档，所需算力大约翻若干倍——这是"算力换棋力"这条主线的直接检验。</p>
+        </details>
       </article>
     </div>
   </div>
@@ -169,6 +187,7 @@
           </div>
         </div>
         <p class="board-hint" id="board-hint">点击交叉点落子。</p>
+        <p class="prob-note" id="prob-note"></p>
       </div>
 
       <aside class="play-side">
@@ -289,8 +308,22 @@
         <strong>② 不被随机走子的扰动淹没</strong>（噪声小）。
       </p>
       <div class="mcts-formula">
-        <span class="f-name">信噪比 SNR</span> = σ<sub>μ</sub> / σ<sub>p</sub>
-        &nbsp;&nbsp;<span class="f-note-inline">σ<sub>μ</sub>：不同原局面之间叶子值<strong>均值</strong>的标准差 —— 信号<br>σ<sub>p</sub>：同一局面内、不同随机轨迹给出的叶子值的标准差 —— 噪声</span>
+        <div class="f-row f-row--main">
+          <span class="f-name">SNR</span>
+          <span class="f-op">=</span>
+          <span class="f-term">σ<sub>μ</sub> / σ<sub>p</sub></span>
+          <span class="f-note-inline">叶子值的信噪比</span>
+        </div>
+        <div class="f-row">
+          <span class="f-name">σ<sub>μ</sub></span>
+          <span class="f-term">不同原局面之间，叶子值<strong>均值</strong>的标准差</span>
+          <span class="f-note-inline">信号 —— 叶子值区分局面的能力</span>
+        </div>
+        <div class="f-row">
+          <span class="f-name">σ<sub>p</sub></span>
+          <span class="f-term">同一局面内、不同随机轨迹给出的叶子值的标准差</span>
+          <span class="f-note-inline">噪声 —— 叶子值被随机走子扰动的大小</span>
+        </div>
       </div>
       <p>
         这个指标<strong>不需要"真实棋力"作参考</strong>。本项目没有可靠真值，
@@ -1087,7 +1120,7 @@
   <div class="footer-inner">
     <p>人工智能概论大作业 · 第三篇「人工智能应用」· 32 · 围棋国手</p>
     <p class="footer-sub">代码、单元测试与实验脚本全部公开 · 数据由本地实验产出 · 每周四迭代更新</p>
-    <p class="build-info" id="build-info">版本 v1.2 · 构建于 2026-12-17 09:53 · 提交 <a href="https://github.com/yourname/go-research/commit/0c23eb2">0c23eb2</a>（2026-12-17） · <a href="https://github.com/yourname/go-research/commits">更新日志</a></p>
+    <p class="build-info" id="build-info">版本 v1.2 · 构建于 2026-12-17 10:30 · 提交 <a href="https://github.com/9499443/go-research/commit/170f18c">170f18c</a>（2026-12-17） · <a href="https://github.com/9499443/go-research/commits">更新日志</a></p>
   </div>
 </footer>
 
