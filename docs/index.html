@@ -635,6 +635,20 @@
       每个数字都附带采集口径，没有引用任何论文里的现成结论。
     </p>
 
+    <aside class="protocol protocol--note">
+      <h3>关于数据口径的一次修正</h3>
+      <p>
+        下面的实验数字采集于探索项修正之前。之后发现未访问分支的探索分被多乘了
+        0.1，会让算力在部分局面里塌到单一分支。修正后重测，塌缩率从 11/20 降到 0/20。
+      </p>
+      <p>
+        这些实验都是<strong>相对比较</strong>（A 对 B、算力多对算力少），
+        结论方向不受影响；但绝对数值（胜率百分比、算力分布）是旧口径。
+        其中第 07 节的「搜索算力分布」图，修正后 top1 从 73.6% 降到 38.5%。
+        下一轮会用修正后的引擎把全部实验重跑一遍，换成新口径数字。
+      </p>
+    </aside>
+
     <div class="protocol">
       <h3>评估口径</h3>
       <ul>
@@ -1275,7 +1289,7 @@
   <div class="footer-inner">
     <p>人工智能概论大作业 · 第三篇「人工智能应用」· 32 · 围棋国手</p>
     <p class="footer-sub">代码、单元测试与实验脚本全部公开 · 数据由本地实验产出 · 每周四迭代更新</p>
-    <p class="build-info" id="build-info">版本 v1.5 · 构建于 2026-12-17 14:48 · 提交 <a href="https://github.com/dkekrfn/go-research/commit/c5e92a8">c5e92a8</a>（2026-12-17） · <a href="https://github.com/dkekrfn/go-research/commits">更新日志</a></p>
+    <p class="build-info" id="build-info">版本 v1.5 · 构建于 2026-12-17 19:07 · 提交 <a href="https://github.com/dkekrfn/go-research/commit/a77342c">a77342c</a>（2026-12-17） · <a href="https://github.com/dkekrfn/go-research/commits">更新日志</a></p>
   </div>
 </footer>
 

@@ -2600,3 +2600,18 @@ code {
   outline-offset: 3px;
   border-radius: 2px;
 }
+
+/* --- AI 推演：手序号标签 --- */
+.prob-label {
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 0.32px;
+  font-weight: 400;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: rgba(10, 12, 16, 0.55);
+  stroke-width: 0.09px;
+}
+
+.prob-line {
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+}

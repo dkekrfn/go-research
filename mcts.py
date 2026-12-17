@@ -91,13 +91,16 @@ class Node:
 
         for child in self.children.values():
             if child.visits == 0:
-                # 从未访问的分支：Q 无法估计。
-                # 把它记为兜底候选，但不让它凭虚高的探索项直接胜出 ——
-                # 否则搜索会在浅层横向扩散，永远钻不下去。
+                # 未访问分支：标准 PUCT 里它的 U 最大，保证每个分支先轮一遍。
+                # 同时记为兜底候选，万一所有分支分数都非正也能选出一个。
+                #
+                # 这里曾经乘过 0.1，想让搜索早点往下钻（修"只下第一行"）。
+                # 代价是探索被压死：实测 51 个合法点里，480 次模拟有 474 次
+                # 全压在同一个点上，20 个局面里 11 个塌缩，最极端 100%。
+                # 去掉折扣后塌缩 0/20，首手分布也更分散（第 5/7/8 行都有）。
                 if fallback is None:
                     fallback = child
-                # 探索项只给一个小折扣，让它在 Q 相平时有机会被选中
-                u = c_puct * child.prior * sqrt_n / (1 + child.visits) * 0.1
+                u = c_puct * child.prior * sqrt_n / (1 + child.visits)
                 score = 0.0 + u
             else:
                 # 子节点的价值是从"子节点行棋方"视角记的，

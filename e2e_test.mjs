@@ -136,35 +136,34 @@ await page
     { timeout: 15000 },
   )
   .catch(() => {});
-// 双视角 × 各 3 名 = 6 个标签
+// AI 推演 3 手：每手在棋盘上标一个最佳点（序号 + 概率 = 2 个标签）
 const probLabels = await page.locator('#board .prob-label').count();
-check(probLabels === 6, `棋盘上标出了两个视角各 3 名的落子概率（${probLabels} 个）`);
+check(probLabels >= 4, `棋盘上标出了推演手的概率与序号（${probLabels} 个）`);
 const probRings = await page.locator('#board .prob-ring').count();
-check(probRings === 6, `概率圆环已绘制（${probRings} 个）`);
+check(probRings >= 2, `推演圆环已绘制（${probRings} 个）`);
 const probText = (await page.textContent('#prob-note'))?.trim() || '';
-check(/\d+\.\d{2}%/.test(probText), `概率文字含百分比（两位小数）：${probText.slice(0, 60)}…`);
+check(/\d+\.\d{1,2}%/.test(probText), `概率文字含百分比：${probText.slice(0, 60)}…`);
 const probNoteVisible = await page.evaluate(() => {
   const el = document.getElementById('prob-note');
   return el && el.textContent.trim().length > 0;
 });
-check(probNoteVisible, '概率说明文字已填充');
+check(probNoteVisible, '推演说明文字已填充');
 
 // 概率不应全为 0
 const probValues = await page.evaluate(() =>
-  [...document.querySelectorAll('#board .prob-label')].map((e) => parseFloat(e.textContent)),
+  [...document.querySelectorAll('#board .prob-label')]
+    .map((e) => parseFloat(e.textContent))
+    .filter((v) => !isNaN(v)),
 );
 check(
   probValues.some((v) => v > 0),
   `概率数值有效（非全 0）：${probValues.join(' / ')}`,
 );
 
-// 双视角：你的（金色）与 AI 的（红色虚线）都要有
-const youLabels = await page.locator('#board .prob-label--you').count();
-const aiLabels = await page.locator('#board .prob-label--ai').count();
-check(youLabels === 3, `「你」视角标了 3 个点（${youLabels}）`);
-check(aiLabels === 3, `「AI」视角标了 3 个点（${aiLabels}）`);
-const noteBoth = (await page.textContent('#prob-note')) || '';
-check(noteBoth.includes('你') && noteBoth.includes('AI'), '说明文字同时包含两个视角');
+// 推演文字：至少出现"下一手"和第 2 手
+const noteText = (await page.textContent('#prob-note')) || '';
+check(noteText.includes('下一手') && noteText.includes('第 2 手'), '面板按手序列出推演');
+check(noteText.includes('不会替你落子'), '明确说明推演不会真的落子');
 
 // --- 5c. 白色光标 ---
 console.log('\n[5b] 落子光标');

@@ -85,9 +85,9 @@ await page.waitForFunction(
 );
 const aiTime = await page.textContent('#info-time');
 
-// 等概率分析完成（提示里出现"两个视角各用"）
+// 等推演完成（提示里出现"往后推演"，新版的完成标志）
 await page.waitForFunction(
-  () => document.getElementById('prob-note')?.textContent?.includes('两个视角各用'),
+  () => document.getElementById('prob-note')?.textContent?.includes('往后推演'),
   { timeout: 30000 }
 );
 const total = Date.now() - t0;

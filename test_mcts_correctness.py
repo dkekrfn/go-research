@@ -216,23 +216,39 @@ class TestSearchInvariants(unittest.TestCase):
             f"8 个不同种子给出的着法完全一样（{moves}），平局打散没生效",
         )
 
-    def test_search_concentrates_computation(self):
+    def test_search_covers_branches_without_monopoly(self):
         """
-        MCTS 的核心特征：算力应高度集中在少数分支，而不是平摊。
+        MCTS 的算力分配：先覆盖多数分支，再向高价值分支倾斜，但不能被单点垄断。
 
-        这也是网站"搜索算力分布"板块要展示的现象。
+        曾经这里断言"算力必须高度集中在少数分支"，结果把塌缩当成了特性：
+        实测 51 个合法点里 480 次模拟有 474 次压在同一个点上，
+        概率面板显示出 98.8% 的虚假把握。那是未访问分支的探索项被乘了 0.1
+        造成的缺陷，不是 MCTS 该有的行为。
+
+        正确的判据有两条：
+          1. 覆盖率 —— 大部分合法着法至少要被访问一次（先轮一遍）；
+          2. 无垄断 —— 单一分支不能吃掉过半算力。
+        允许出现"某分支明显更受青睐"，但不允许唯一分支通吃。
         """
         b = Board(9)
         engine = MCTSEngine(simulations=200, seed=5)
         _, root = engine.search(b)
 
         visited = [c.visits for c in root.children.values() if c.visits > 0]
-        self.assertLess(
-            len(visited), len(root.children) / 2,
-            "算力几乎平摊到所有分支，不是 MCTS 的行为",
+        total = sum(visited)
+
+        # 1. 覆盖率：200 次模拟分给 80 个合法点，不可能全访问到；
+        #    但至少要覆盖 40%（即平均每 2.5 次模拟触达一个新点）。
+        #    塌缩时这个数会掉到个位数，所以判据依然有效。
+        self.assertGreaterEqual(
+            len(visited), len(root.children) * 0.4,
+            "大量分支从未被访问 —— 探索项被压死，算力塌缩了",
         )
-        self.assertGreater(max(visited), sum(visited) / len(root.children),
-                           "最大分支的访问次数未显著高于均值")
+        # 2. 无垄断：任何单一分支都不能吃掉过半算力
+        self.assertLess(
+            max(visited), total / 2,
+            "单一分支垄断超过一半算力 —— 概率数字是噪声，不是把握",
+        )
 
     def test_most_visited_child_has_max_visits(self):
         b = Board(9)

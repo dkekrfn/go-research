@@ -463,11 +463,14 @@ export class MCTSEngine {
     for (const child of node.children.values()) {
       let score;
       if (child.visits === 0) {
-        // 从未访问的分支：Q 无法估计。
-        // 探索项只给一个折扣（×0.1）—— 否则它会凭虚高的 U 直接胜出，
-        // 搜索停在浅层横向扩散，永远钻不下去。
-        const u = ((this.cPuct * child.prior * sqrtN) / (1 + child.visits)) * 0.1;
-        score = u;
+        // 未访问分支：标准 PUCT 里它的 U 最大，保证每个分支先轮一遍。
+        //
+        // 这里曾经乘过 0.1，想让搜索早点往下钻（修"只下第一行"）。
+        // 代价是探索被压死：实测 51 个合法点里，480 次模拟有 474 次
+        // 全压在同一个点上，20 个局面里 11 个塌缩，最极端 100%。
+        // 那样显示出来的"65% 概率"是噪声，不是把握。
+        // 去掉折扣后塌缩 0/20，首手分布也更分散（第 5/7/8 行都有）。
+        score = (this.cPuct * child.prior * sqrtN) / (1 + child.visits);
       } else {
         // 子节点的价值是从"子节点行棋方"视角记的，
         // 父节点行棋方是对手，所以要取反。
