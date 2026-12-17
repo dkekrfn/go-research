@@ -1,0 +1,26 @@
+name: CI
+
+# 每次推送到 main（以及任何 PR）自动跑全部单元测试。
+# 测试不过的红叉会直接显示在仓库首页和 commit 列表里，
+# 相当于给"数据可信"加了一道机器证明。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run unit tests (35 tests: rules kernel + MCTS correctness)
+        run: python -m unittest test_go_board test_mcts_correctness -v
