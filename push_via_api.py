@@ -21,6 +21,7 @@ import argparse
 import base64
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.error
@@ -170,9 +171,81 @@ def main() -> int:
 
     api("PATCH", "/git/refs/heads/main", {"sha": commit, "force": False})
     print(f"\n✅ 已推送到 {REPO}/main：{commit[:10]}")
-    print("接下来让本地和远程对齐：")
+
+    # 回填 build-info 里的 commit 号
+    #
+    # build_site.py 注入的是**构建那一刻**的本地 commit 号。常规 git push 下
+    # 那个号就在远程、链接有效；但走 API 时 GitHub 会重新生成 sha，
+    # 本地那个号被 reset 掉之后就不再存在于远程 —— 页面上的链接会点成 404。
+    # 所以推送完再把页面里的号换成刚推上去的 sha，补一次提交。
+    backfilled = backfill_commit_ref(commit, base_tree)
+    if backfilled:
+        print(f"   已回填页面里的 commit 号 → {commit[:10]}（新提交 {backfilled[:10]}）")
+        api("PATCH", "/git/refs/heads/main", {"sha": backfilled, "force": False})
+        final_sha = backfilled
+    else:
+        final_sha = commit
+
+    print("\n接下来让本地和远程对齐：")
     print(f"   git fetch origin main && git reset --hard origin/main")
+    print()
+    print("页面底部现在有两个标识：")
+    print("  · 提交号 —— 指向生成这一版页面的源码状态（链接可点）")
+    print("  · 数据指纹 —— 只由实验数据内容决定，与推送方式无关")
+    print("    想确认线上跑的是哪一版数据，看指纹更可靠")
     return 0
+
+
+BACKFILL_RE = re.compile(
+    r'(/commit/)([0-9a-f]{7,40})(">)([0-9a-f]{7,40})(</a>)'
+)
+
+
+def backfill_commit_ref(new_sha: str, base_tree: str) -> str | None:
+    """把 site/ 与 docs/ 的 index.html 里 build-info 的 commit 号换成 new_sha。
+
+    返回新提交的 sha；没有需要改的地方时返回 None。
+
+    换行符：读进来统一成 LF 再写回去 —— 工作区是 CRLF、仓库里是 LF，
+    不规范化的话上传的 blob 会和仓库里的对不上。
+    """
+    changed: list[str] = []
+    for path in ("site/index.html", "docs/index.html"):
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as f:
+            html = f.read()          # newline=None → \r\n 统一成 \n
+        new_html, n = BACKFILL_RE.subn(
+            lambda m: f"{m.group(1)}{new_sha}{m.group(3)}{new_sha}{m.group(5)}", html
+        )
+        if n and new_html != html:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(new_html)
+            changed.append(path)
+    if not changed:
+        return None
+
+    # 走一遍同样的 blob → tree → commit 流程
+    entries = []
+    for path in changed:
+        with open(path, "rb") as f:
+            content = f.read()
+        blob = api("POST", "/git/blobs", {
+            "content": base64.b64encode(content).decode(),
+            "encoding": "base64",
+        })["sha"]
+        entries.append({"path": path, "mode": "100644", "type": "blob", "sha": blob})
+
+    tree = api("POST", "/git/trees", {
+        "base_tree": base_tree,
+        "tree": entries,
+    })["sha"]
+    commit = api("POST", "/git/commits", {
+        "message": "chore: 回填页面里的 commit 号",
+        "tree": tree,
+        "parents": [new_sha],
+    })["sha"]
+    return commit
 
 
 if __name__ == "__main__":

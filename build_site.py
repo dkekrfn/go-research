@@ -128,7 +128,24 @@ def git_info() -> tuple[str, str]:
     return run("rev-parse", "--short", "HEAD"), run("log", "-1", "--pretty=format:%cd", "--date=short")
 
 
-def inject_build_info(version: str) -> None:
+def data_fingerprint(merged: dict) -> str:
+    """
+    实验数据的短指纹（sha256 前 8 位）。
+
+    为什么需要它：页面底部的"提交 xxx"是**构建那一刻**的本地 commit 号。
+    正常 git push 时它和线上部署的 commit 一致；但走 API 推送时
+    GitHub 会重新生成 commit sha，页面上那个号就对不上了 ——
+    想确认"线上跑的是哪一版数据"时会看错。
+
+    指纹只取决于数据内容，与推送方式无关，是可靠的版本标识。
+    """
+    import hashlib
+
+    payload = json.dumps(merged, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()[:8]
+
+
+def inject_build_info(version: str, merged: dict) -> None:
     if not os.path.exists(SITE_HTML):
         return
     with open(SITE_HTML, encoding="utf-8") as f:
@@ -143,6 +160,7 @@ def inject_build_info(version: str) -> None:
         if commit_date:
             commit_part += f"（{commit_date}）"
         bits.append(commit_part)
+    bits.append(f"数据 <code>{data_fingerprint(merged)}</code>")
     bits.append(f'<a href="{repo_url()}/commits">更新日志</a>')
 
     html_text = " · ".join(bits)
@@ -203,7 +221,7 @@ def main() -> None:
         print(f"  已写入 {out}")
 
     inject_inline_data(merged)
-    inject_build_info(version)
+    inject_build_info(version, merged)
     sync_docs()
 
     print("\n包含的实验组：")
