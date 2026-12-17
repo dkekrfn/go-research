@@ -226,7 +226,7 @@ git add .
 git commit -m "feat: v1.3 <这一版做了什么>"
 
 # 4. 关联远程仓库并推送
-git remote add origin https://github.com/9499443/go-research.git   # 已关联过就跳过
+git remote add origin https://github.com/deckkefn/go-research.git   # 已关联过就跳过
 git push -u origin main
 ```
 
