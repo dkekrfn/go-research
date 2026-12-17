@@ -103,8 +103,14 @@ def collect_selfplay_positions(
 
     for g in range(n_games):
         # 两个引擎用不同种子，避免完全对称的对局
-        eng_a = MCTSEngine(1.5, simulations, seed=seed + g * 7)
-        eng_b = MCTSEngine(1.5, simulations, seed=seed + g * 7 + 500)
+        # ⚠️ rollout 必须显式传：MCTSEngine 的默认值是 120 步，
+        #    不传的话每局要慢 20 倍以上（实测 4 秒 -> 99 秒）。
+        eng_a = MCTSEngine(
+            1.5, simulations, seed=seed + g * 7, max_rollout_moves=rollout
+        )
+        eng_b = MCTSEngine(
+            1.5, simulations, seed=seed + g * 7 + 500, max_rollout_moves=rollout
+        )
 
         b = Board(size)
         game: list[Board] = []

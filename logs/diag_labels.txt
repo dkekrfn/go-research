@@ -1,0 +1,4 @@
+  6 局 ->  36 样本 (28s)  corr: territory=-0.360 liberty=-0.189 center=-0.151 evaluate=-0.411
+ 12 局 ->  72 样本 (49s)  corr: territory=+0.076 liberty=+0.299 center=+0.038 evaluate=+0.220
+ 24 局 -> 138 样本 (92s)  corr: territory=+0.023 liberty=-0.059 center=+0.088 evaluate=+0.002
+ 40 局 -> 240 样本 (184s)  corr: territory=+0.240 liberty=+0.003 center=-0.072 evaluate=+0.156

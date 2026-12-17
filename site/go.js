@@ -242,8 +242,11 @@ export function evaluate(board) {
           const v = board.cells[nb];
           if (v !== EMPTY) colors.add(v);
         }
-        if (colors.size === 1 && colors.has(BLACK)) oppTerritory++;
-        else if (colors.size === 1 && colors.has(WHITE)) myTerritory++;
+        // 注意必须用 me / opp 判断，不能写死 BLACK / WHITE ——
+        // me 是"当前行棋方"，随局面轮换。写死会让黑方视角整体反转，
+        // 评估函数在黑方走时完全失真。
+        if (colors.size === 1 && colors.has(opp)) oppTerritory++;
+        else if (colors.size === 1 && colors.has(me)) myTerritory++;
         continue;
       }
 
@@ -321,6 +324,11 @@ export class MCTSEngine {
     const moves = node.board.legalMoves();
     const prior = 1.0 / moves.length;
     for (const mv of moves) {
+      // ⚠️ pass 的先验必须压低。
+      // pass 之后棋盘不变，子局面评估值恒定，Q 值不会随访问次数下降；
+      // 配合 PUCT 的探索项，pass 分支会吸走全部模拟次数（实测 120/120）。
+      // 真实引擎（KataGo 等）也限制 pass —— 开局不许，终局才允许。
+      const movePrior = prior * (mv < 0 ? 0.05 : 1.0);
       node.children.set(mv, {
         move: mv,
         board: node.board.play(mv),
@@ -328,7 +336,7 @@ export class MCTSEngine {
         children: new Map(),
         visits: 0,
         valueSum: 0,
-        prior,
+        prior: movePrior,
       });
     }
   }

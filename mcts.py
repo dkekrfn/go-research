@@ -373,7 +373,18 @@ class MCTSEngine:
         self.last_search_stats: dict = {}
 
     def _expand(self, node: Node) -> None:
-        """展开节点：为所有合法着法建立子节点，先验概率取均匀分布。"""
+        """展开节点：为所有合法着法建立子节点，先验概率取均匀分布。
+
+        ⚠️ **pass 的先验必须压低**，这是一个实测踩出来的坑。
+        pass（停一手）之后棋盘不变，所以它的子局面评估值恒定，
+        Q 值不会随访问次数下降。配合 PUCT 的探索项，
+        pass 分支会**吸走全部模拟次数**（实测 120 次模拟里 120 次都走 pass），
+        引擎直接躺平不动。
+
+        真实引擎（KataGo 等）也会限制 pass —— 开局不许 pass，
+        终局才允许。这里用同样的思路：给 pass 一个很小的先验，
+        让它只在别无选择时才被选中。
+        """
         if node.children:
             return
         moves = node.board.legal_move_indices()
@@ -383,11 +394,13 @@ class MCTSEngine:
         prior = 1.0 / n
         for move in moves:
             child_board = node.board.play(node.board.rowcol(move) if move is not None else None)
+            # pass 的先验压到普通着法的 1/20
+            move_prior = prior * (0.05 if move is None else 1.0)
             child = Node(
                 move=move,
                 board=child_board,
                 parent=node,
-                prior=prior,
+                prior=move_prior,
             )
             node.children[move] = child
 

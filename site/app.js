@@ -40,7 +40,8 @@ function renderBoard(container, board, opts = {}) {
   const uid = `b${Math.random().toString(36).slice(2, 8)}`;
 
   // 网格起点与边距：有坐标时留出标签空间
-  const margin = coords ? 1.15 : 0.42;
+  // 边距必须大于棋子半径（0.42），否则边缘的棋子会被棋盘裁掉
+  const margin = coords ? 1.15 : 0.55;
   const gridStart = margin;
   const gridSpan = size - 1;
   const vb = gridSpan + margin * 2;
@@ -468,6 +469,8 @@ class GameController {
     const heat = { max: 0 };
     for (const key in stats.visits) {
       const i = parseInt(key, 10);
+      // pass（-1）不是一个交叉点，不能画在棋盘上，也不能参与"最热的点"统计
+      if (i < 0) continue;
       heat[i] = stats.visits[i];
       if (stats.visits[i] > heat.max) heat.max = stats.visits[i];
     }
@@ -475,12 +478,13 @@ class GameController {
     renderBoard(this.el.heatBoard, this.board, { interactive: false, heat, coords: false });
 
     const top = Object.entries(stats.visits)
+      .filter(([k]) => parseInt(k, 10) >= 0)   // 排除 pass
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3);
     const desc = top.map(([k, v]) => {
       const i = parseInt(k, 10);
       const r = Math.floor(i / SIZE), c = i % SIZE;
-      return `(${r},${c}) ${((v / stats.total) * 100).toFixed(0)}%`;
+      return `(${r + 1},${c + 1}) ${((v / stats.total) * 100).toFixed(1)}%`;
     }).join('　');
     this.el.heatNote.textContent = `AI 把算力集中在：${desc}`;
   }
@@ -546,13 +550,13 @@ function renderMCTSDiagram() {
       <div class="f-row">
         <span class="f-name">Q(a)</span>
         <span class="f-op">=</span>
-        <span class="f-term">W(a) / N(a)</span>
+        <span class="f-term"><span class="frac"><span class="num">W(a)</span><span class="den">N(a)</span></span></span>
         <span class="f-note-inline">利用：这个分支的历史胜率越高，越值得继续深入</span>
       </div>
       <div class="f-row">
         <span class="f-name">U(a)</span>
         <span class="f-op">=</span>
-        <span class="f-term">c<sub>puct</sub> · P(a) · √N / (1 + N(a))</span>
+        <span class="f-term"><span class="frac"><span class="num">c<sub>puct</sub> · P(a) · <span class="sqrt"><svg viewBox="0 0 14 20" preserveAspectRatio="none" aria-hidden="true"><path d="M1 12.5 L4 12.5 L4.9 2.5 L8.2 18 L9.3 12.5 L14 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sqrt-body">N</span></span></span><span class="den">1 + N(a)</span></span></span>
         <span class="f-note-inline">探索：访问越少越不确定，越值得多看</span>
       </div>
       <p class="f-note">

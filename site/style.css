@@ -287,8 +287,10 @@ body {
 
 /* 折叠式解读：默认收起，点击展开 */
 .q-detail {
-  margin-top: 16px;
-  padding-top: 12px;
+  /* 沉到卡片底部：三张卡的"查看解读"就会横向对齐，
+     而不是随标题行数浮动 */
+  margin-top: auto;
+  padding-top: 14px;
   border-top: 1px solid var(--rule);
 }
 
@@ -344,10 +346,10 @@ body {
   letter-spacing: 0.06em;
 }
 
-/* 底部链接沉到卡片底部，三张卡的下缘对齐 */
+/* 底部链接紧随折叠块，不再自行沉底（否则两者会脱节） */
 .q-link {
-  margin-top: auto;
-  padding-top: 16px;
+  margin-top: 14px;
+  padding-top: 0;
   font-family: "Noto Sans SC", "PingFang SC", sans-serif;
   font-size: 13px;
   color: var(--ink-soft);
@@ -779,6 +781,63 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
   color: var(--ink);
   font-weight: 500;
   letter-spacing: 0.01em;
+}
+
+/* --- 分式：分子在上、分母在下 --- */
+.frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 3px;
+  line-height: 1.25;
+}
+
+.frac .num {
+  padding: 0 6px 2px;
+  border-bottom: 1.2px solid var(--ink);
+  font-weight: 500;
+}
+
+.frac .den {
+  padding: 2px 6px 0;
+  font-weight: 500;
+}
+
+.frac sub {
+  font-size: 0.62em;
+  font-style: italic;
+}
+
+/* --- 根号：钩与顶横线画在同一个 SVG 里 ---
+   横线的右端就是 viewBox 的右边缘，N 紧贴在横线正下方，
+   所以不会出现"横线穿过 N"或"横线够不到 N"的问题。 */
+.sqrt {
+  display: inline-block;
+  position: relative;
+  vertical-align: -0.02em;
+  margin: 0 0.1em 0 0.04em;
+  width: 1.15em;
+  height: 1.15em;
+  line-height: 1;
+}
+
+.sqrt svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: var(--ink);
+}
+
+/* N 放在横线下方 */
+.sqrt-body {
+  position: absolute;
+  left: 0.62em;
+  top: 0.30em;
+  font-weight: 500;
+  line-height: 1;
 }
 
 /* f-term 里混排中文说明时，用无衬线体更易读 */
@@ -1452,6 +1511,113 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
 
 .metric-explain .mcts-formula { margin: 16px 0; }
 
+/* 爆点节点：李世石、柯洁两战 */
+.tl-item--hot .tl-body {
+  background: #fdfaf1;
+  border-color: var(--wood);
+}
+
+.tl-item--hot .tl-body h3 {
+  color: var(--accent);
+}
+
+.tl-item--hot .tl-year {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ============================================================
+   部分分隔条：把长页面切成四个大部分
+   ============================================================ */
+
+.part-divider {
+  padding: 84px 0 56px;
+  position: relative;
+}
+
+.part-divider-inner {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 24px;
+  position: relative;
+}
+
+/* 顶部的细线 + 中央的菱形节点，像书里的分隔符 */
+.part-divider::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 40px;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--rule-strong) 18%,
+    var(--rule-strong) 82%,
+    transparent
+  );
+}
+
+.part-divider-inner::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  width: 9px;
+  height: 9px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+}
+
+.part-num {
+  display: inline-block;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+
+.part-title {
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  margin: 0 0 14px;
+  color: var(--ink);
+}
+
+.part-desc {
+  font-size: 15px;
+  line-height: 1.9;
+  color: var(--ink-soft);
+  margin: 0;
+  max-width: 640px;
+}
+
+/* 不同部分给不同的强调色，形成节奏 */
+.part-divider[data-part="II"] .part-num { color: var(--wood); }
+.part-divider[data-part="III"] .part-num { color: var(--lose); }
+
+/* 章节范围标注 */
+.part-range {
+  display: inline-block;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+  border: 1px solid var(--rule-strong);
+  padding: 2px 10px;
+  margin-bottom: 14px;
+  margin-left: 12px;
+  vertical-align: 2px;
+}
+
+/* 没有 JS / 关闭动效时不做任何位移 */
+.no-motion .part-divider-inner { opacity: 1; }
+
 /* ---------- 局限 ---------- */
 
 .limits-grid {
@@ -1810,4 +1976,94 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
   .cl-item { grid-template-columns: 1fr; gap: 4px; }
   .hero h1 { font-size: 28px; }
   .lede { font-size: 16px; }
+}
+
+
+/* ============================================================
+   动效降级策略
+   ------------------------------------------------------------
+   内容默认**可见**。只有当 JS 确认跑起来（html.motion-ready）
+   才把元素设为隐藏并交给 GSAP 接管。
+
+   这样即使 JS 加载失败、被广告拦截器拦掉、或执行到一半抛异常，
+   读者依然能看到完整内容 —— 可访问性不能依赖 JS 跑通。
+   ============================================================ */
+
+.motion-ready .q-card,
+.motion-ready .chart-card,
+.motion-ready .limit-card,
+.motion-ready .explain-card,
+.motion-ready .ws-card,
+.motion-ready .rm-item,
+.motion-ready .case-note,
+.motion-ready .split-col,
+.motion-ready .metric-explain,
+.motion-ready .takeaway,
+.motion-ready .compare-col,
+.motion-ready .dispute-box,
+.motion-ready .board-wrap,
+.motion-ready .play-side,
+.motion-ready .mcts-formula,
+.motion-ready .tl-body,
+.motion-ready .tl-dot,
+.motion-ready .part-divider-inner {
+  will-change: transform, opacity;
+}
+
+/* 关闭动效时不做任何位移，也不加过渡 */
+.no-motion *,
+.no-motion *::before,
+.no-motion *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* --- 时间线竖轴：随滚动生长 --- */
+.tl-axis {
+  position: absolute;
+  left: 88px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--rule-strong);
+  transform-origin: top center;
+  transform: scaleY(var(--axis-scale, 1));
+}
+
+.timeline::before {
+  content: none;
+}
+
+/* --- 时间线圆点（真实元素，可被 GSAP 单独点亮）--- */
+.tl-dot {
+  position: absolute;
+  left: -41px;
+  top: 22px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2px solid var(--rule-strong);
+  z-index: 1;
+}
+
+.tl-item--hot .tl-dot {
+  border-color: var(--wood);
+  background: var(--wood);
+}
+
+.tl-item--now .tl-dot {
+  border-color: var(--wood);
+  background: var(--wood);
+}
+
+/* 原来的伪元素圆点让位给真实元素 */
+.tl-body::before {
+  content: none;
+}
+
+/* --- 导航当前项 --- */
+.nav-links a.is-current {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
 }
