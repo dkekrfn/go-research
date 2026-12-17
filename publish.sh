@@ -136,7 +136,16 @@ if [[ -n "$PROXY" ]] && git -c http.proxy="$PROXY" -c https.proxy="$PROXY" \
   git -c http.proxy="$PROXY" -c https.proxy="$PROXY" push -u origin main
 else
   echo "    代理不可用，改走直连"
-  GIT_SSL_NO_VERIFY=1 git -c http.proxy= -c https.proxy= push -u origin main
+  if ! GIT_SSL_NO_VERIFY=1 git -c http.proxy= -c https.proxy= push -u origin main; then
+    echo
+    echo "    ⚠️ 直连 push 被拒。GitHub 偶尔会只限流 git-receive-pack，"
+    echo "       而 API 读写不受影响 —— 备选方案是走 REST API 推送："
+    echo
+    echo "         python push_via_api.py --message \"$MESSAGE\""
+    echo "         git fetch origin main && git reset --hard origin/main"
+    echo
+    exit 1
+  fi
 fi
 
 echo
