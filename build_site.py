@@ -21,6 +21,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import subprocess
 from datetime import datetime
 
@@ -29,7 +30,21 @@ SITE_HTML = os.path.join("site", "index.html")
 DATA_MARKER = '<script id="data-inline" type="application/json">'
 BUILD_ID = "build-info"
 VERSION_FILE = "VERSION"
-REPO_URL = "https://github.com/yourname/go-research"
+REPO_URL_FILE = "REPO_URL"
+DEFAULT_REPO_URL = "https://github.com/yourname/go-research"
+
+
+def repo_url() -> str:
+    """
+    仓库地址写在 REPO_URL 文件里（纯文本一行）。
+    改仓库地址不用动代码，也不用重新构建——每次构建时读一次即可。
+    """
+    if os.path.exists(REPO_URL_FILE):
+        with open(REPO_URL_FILE, encoding="utf-8") as f:
+            v = f.read().strip()
+        if v:
+            return v
+    return DEFAULT_REPO_URL
 
 
 # ---------------------------------------------------------------------------
@@ -110,7 +125,7 @@ def git_info() -> tuple[str, str]:
         except (OSError, subprocess.SubprocessError):
             return ""
 
-    return run("rev-parse", "--short", "HEAD"), run("log", "-1", "--format=%Y-%m-%d")
+    return run("rev-parse", "--short", "HEAD"), run("log", "-1", "--pretty=format:%cd", "--date=short")
 
 
 def inject_build_info(version: str) -> None:
@@ -122,26 +137,25 @@ def inject_build_info(version: str) -> None:
     short_sha, commit_date = git_info()
     now = datetime.now()
 
-    bits = [f"版本 v{version}"]
-    bits.append(f"构建于 {now.strftime('%Y-%m-%d %H:%M')}")
+    bits = [f"版本 v{version}", f"构建于 {now.strftime('%Y-%m-%d %H:%M')}"]
     if short_sha:
-        bits.append(f'提交 <a href="{REPO_URL}/commit/{short_sha}">{short_sha}</a>')
+        commit_part = f'提交 <a href="{repo_url()}/commit/{short_sha}">{short_sha}</a>'
         if commit_date:
-            bits.append(f"（{commit_date}）")
-    bits.append(f'· <a href="{REPO_URL}/commits">更新日志</a>')
+            commit_part += f"（{commit_date}）"
+        bits.append(commit_part)
+    bits.append(f'<a href="{repo_url()}/commits">更新日志</a>')
 
     html_text = " · ".join(bits)
 
-    start = html.find(f'id="{BUILD_ID}"')
-    if start == -1:
+    # 用正则定位 <p ... id="build-info"> ... </p> 的内容部分
+    pattern = re.compile(
+        r'(<p[^>]*id="' + re.escape(BUILD_ID) + r'"[^>]*>)(.*?)(</p>)',
+        re.S,
+    )
+    if not pattern.search(html):
         print(f"  [warn] 在 {SITE_HTML} 里找不到 id={BUILD_ID}")
         return
-    open_tag = html.rfind(">", start, start + 200) + 1
-    close_tag = html.find("</p>", open_tag)
-    if open_tag == 0 or close_tag == -1:
-        print("  [warn] build-info 区块结构异常，跳过")
-        return
-    html = html[:open_tag] + html_text + html[close_tag:]
+    html = pattern.sub(lambda m: m.group(1) + html_text + m.group(3), html, count=1)
 
     with open(SITE_HTML, "w", encoding="utf-8") as f:
         f.write(html)

@@ -45,11 +45,16 @@ go_project/
 ├── go_board.py           围棋规则内核（提子 / 禁自杀 / 简单劫 / 终局判定 / 区域法计分）
 ├── mcts.py               MCTS 搜索引擎（PUCT 选择、随机模拟、价值回传、启发式评估）
 ├── experiments.py        实验脚本，产出网站数据
-├── merge_data.py         把分段跑出的实验结果合并成 site/data.json
+├── build_site.py         构建入口：合并实验分片 + 内联数据 + 注入版本信息
 ├── test_go_board.py      规则内核单元测试（20 条）
 ├── test_mcts_correctness.py  搜索引擎正确性测试（13 条）
 ├── parity_test.mjs       Python / JavaScript 双实现的跨语言一致性测试
+├── smoke_test.mjs        网站逻辑冒烟测试（DOM 桩，Node 跑）
+├── VERSION               版本号（构建时注入页脚）
+├── REPO_URL              仓库地址（纯文本一行，改地址不用改代码）
 ├── 研究地图.md            16 个应用主题的学习地图 + 本项目的完整研究记录
+├── data_parts/           分段实验的原始输出（合并进 site/data.json 的来源）
+├── logs/                 每次实验的运行日志
 └── site/                 个人网站
     ├── index.html
     ├── style.css
@@ -77,16 +82,36 @@ python -m unittest test_go_board test_mcts_correctness -v
 python experiments.py                    # 全部实验（较慢，约 25 分钟）
 python experiments.py --only ladder      # 只跑算力阶梯
 python experiments.py --only rollout     # 只跑 rollout 长度扫描
-python merge_data.py                     # 把分片结果合并成 site/data.json
+python experiments.py --only leaf_info   # 只跑叶子值信噪比测量
 ```
 
-### 3. 看网站
+实验结果默认写到 `site/data.json`。想分段跑、互不覆盖时用 `--out` 写分片，
+最后统一合并：
+
+```bash
+python experiments.py --only ladder  --out data_parts/_part_ladder.json
+python experiments.py --only rollout --out data_parts/_part_rollout.json
+python build_site.py                    # 合并全部分片 + 内联 + 注入版本信息
+```
+
+### 3. 构建网站
+
+```bash
+python build_site.py            # 合并数据 + 内联进 HTML + 注入版本信息
+python build_site.py --bump 1.3 # 同时把版本号升到 1.3
+```
+
+`build_site.py` 做三件事：合并 `data_parts/` 的实验分片 → `site/data.json`；
+把数据内联进 `site/index.html`（让 `file://` 双击打开也能工作）；
+把版本号、构建时间、提交号注入页脚的版本区块。
+
+### 4. 看网站
 
 直接用浏览器**双击打开 `site/index.html`** 即可——Chart.js 已本地引入，
 实验数据也以一份内联副本嵌在页面里（`file://` 下 fetch 会被跨域策略拦掉，
 所以做了兜底）。部署到服务器时则优先读 `site/data.json`。
 
-### 4. 跑网站冒烟测试
+### 5. 跑网站冒烟测试
 
 ```bash
 node smoke_test.mjs            # 在线模式：数据来自 data.json
@@ -94,6 +119,29 @@ node smoke_test.mjs --offline  # 离线模式：数据来自页面内联副本
 ```
 
 用 DOM 桩把 `app.js` 完整跑一遍，验证数据能正确渲染成文字与图表。
+
+---
+
+## 每周四的发布流程
+
+网站托管在 GitHub Pages，**网址保持不变**，每次只更新内容：
+
+```bash
+# 1. 改代码 / 跑实验
+python experiments.py --only xxx --out data_parts/_part_xxx.json
+
+# 2. 构建（合并数据 + 注入版本信息）
+python build_site.py --bump 1.3
+
+# 3. 提交并推送
+git add -A
+git commit -m "feat: v1.3 <这一版做了什么>"
+git push
+```
+
+页脚会自动显示当前版本号、构建时间与提交号，评审一眼能看出进度。
+
+**仓库地址**写在 `REPO_URL` 文件里（纯文本一行），换仓库不用改代码。
 
 ---
 
