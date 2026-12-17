@@ -1,0 +1,2602 @@
+/* ============================================================
+   style.css —— 围棋国手研究网站
+   设计原则：
+   1. 深色科技风 —— 近黑底 + 薄荷青主色，模拟实验室仪表盘的冷感
+   2. 清晰的层级 —— 标题、正文、注释三级对比明确
+   3. 大量留白 —— 让内容自己说话，装饰只做引导
+   ============================================================ */
+
+:root {
+  /* 深色底 */
+  --paper: #0a0c10;
+  --paper-alt: #12161d;
+  --ink: #e8ecf2;
+  --ink-soft: #a8b1c0;
+  --ink-faint: #7d8797;
+  --rule: rgba(255, 255, 255, 0.09);
+  --rule-strong: rgba(255, 255, 255, 0.18);
+
+  /* 围棋三色（适配深色底） */
+  --stone-black: #1c2029;
+  --stone-white: #f2f5f8;
+  --wood: #e8c98a;
+  --wood-soft: rgba(232, 201, 138, 0.14);
+
+  /* 语义色 */
+  --accent: #7fe3d0;
+  --accent-soft: rgba(127, 227, 208, 0.12);
+  --accent-glow: rgba(127, 227, 208, 0.35);
+  --win: #7fe3a0;
+  --lose: #ff8b98;
+
+  --maxw: 1080px;
+  --radius: 4px;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
+  font-size: 16px;
+  line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ---------- 背景层 ----------
+   深色底 + 细网格 + 两团薄荷色光晕。
+   网格给"实验室坐标纸"的暗示，光晕让大面积深色不死板。 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(ellipse 900px 600px at 12% -5%, rgba(127, 227, 208, 0.10), transparent 60%),
+    radial-gradient(ellipse 800px 500px at 92% 8%, rgba(232, 201, 138, 0.06), transparent 62%),
+    var(--paper);
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,0.9), transparent 78%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.9), transparent 78%);
+}
+
+/* ---------- 导航 ---------- */
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(10, 12, 16, 0.72);
+  backdrop-filter: blur(16px) saturate(140%);
+  border-bottom: 1px solid var(--rule);
+}
+
+.nav-inner {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 32px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand-mark {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--stone-black);
+  box-shadow: inset 0 0 0 3px var(--paper), 0 0 0 1px var(--stone-black);
+}
+
+.nav-links {
+  display: flex;
+  gap: 26px;
+  font-size: 13.5px;
+  font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.nav-links a {
+  color: var(--ink-soft);
+  text-decoration: none;
+  transition: color 0.2s;
+  white-space: nowrap;
+}
+
+.nav-links a:hover { color: var(--ink); }
+
+/* ---------- 首屏 ---------- */
+
+.hero {
+  padding: 92px 32px 76px;
+  border-bottom: 1px solid var(--rule);
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 0%, rgba(127, 227, 208, 0.09), transparent 70%),
+    var(--paper);
+}
+
+.hero-inner { max-width: var(--maxw); margin: 0 auto; }
+
+.eyebrow {
+  font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 12.5px;
+  letter-spacing: 0.16em;
+  color: var(--accent);
+  margin: 0 0 22px;
+}
+
+.hero h1 {
+  font-size: 46px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  margin: 0 0 22px;
+  line-height: 1.25;
+}
+
+.lede {
+  font-size: 17.5px;
+  color: var(--ink-soft);
+  max-width: 760px;
+  margin: 0 0 44px;
+  line-height: 1.95;
+}
+
+.lede strong { color: var(--ink); font-weight: 500; }
+.lede em { font-style: normal; color: var(--accent); }
+
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  margin-bottom: 32px;
+}
+
+.stat {
+  background: var(--paper);
+  padding: 22px 24px;
+}
+
+.stat-value {
+  font-size: 30px;
+  font-weight: 400;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+  font-size: 12.5px;
+  color: var(--ink-faint);
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  line-height: 1.5;
+}
+
+.hero-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--paper-alt);
+  border-left: 3px solid var(--accent);
+  border-top: 1px solid var(--rule);
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  max-width: 760px;
+}
+
+.hero-note p {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  line-height: 1.7;
+}
+
+.pill {
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  background: var(--wood);
+  color: #fff;
+  padding: 3px 9px;
+  border-radius: 2px;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+
+/* ---------- 区块通用 ---------- */
+
+.section { padding: 84px 32px; }
+.section--alt { background: var(--paper-alt); }
+.section-inner { max-width: var(--maxw); margin: 0 auto; }
+
+/* ---------- 正文行宽 ----------
+   中文正文一行超过 45 字，眼睛回扫时会漏行。
+   实测原样式下一行能到 72~86 字（容器 1080px / 字号 15px），
+   这里把纯文字段落限制在 46em 上下（约 44 字）。
+
+   只限文字段落：图表、表格、卡片网格仍用满容器宽度。 */
+.section-lede,
+.case-p,
+.case-foot {
+  max-width: 46em;
+}
+
+@media (max-width: 640px) {
+  .section-lede,
+  .case-p,
+  .case-foot {
+    max-width: none;
+  }
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.section-num {
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 13px;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+.section h2 {
+  font-size: 30px;
+  font-weight: 400;
+  margin: 0;
+  letter-spacing: 0.02em;
+}
+
+.section-lede {
+  font-size: 16.5px;
+  color: var(--ink-soft);
+  max-width: 760px;
+  margin: 0 0 44px;
+}
+
+.section-lede strong { color: var(--ink); font-weight: 500; }
+.section-lede em { font-style: normal; color: var(--accent); }
+
+/* ---------- 研究问题卡 ---------- */
+
+.q-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.q-card {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 26px 26px 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+.q-card--future { background: transparent; border-style: dashed; }
+
+.q-tag {
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+
+.q-card--future .q-tag { color: var(--ink-faint); }
+
+.q-card h3 {
+  font-size: 18.5px;
+  font-weight: 500;
+  margin: 0 0 12px;
+  line-height: 1.55;
+}
+
+.q-card > p {
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  margin: 0 0 14px;
+  line-height: 1.8;
+}
+
+/* 折叠式解读：默认收起，点击展开 */
+.q-detail {
+  /* 沉到卡片底部：三张卡的"查看解读"就会横向对齐，
+     而不是随标题行数浮动 */
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+/* 折叠时上边框会紧贴内容，用一点上边距隔开 */
+.q-detail:not([open]) {
+  border-top: none;
+  padding-top: 4px;
+}
+
+.q-detail-summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  color: var(--accent);
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  user-select: none;
+  transition: color 0.15s;
+}
+
+.q-detail-summary::-webkit-details-marker { display: none; }
+
+.q-detail-summary::before {
+  content: "▸";
+  font-size: 11px;
+  transition: transform 0.18s;
+  display: inline-block;
+}
+
+.q-detail[open] .q-detail-summary::before { transform: rotate(90deg); }
+
+.q-detail-summary:hover { color: var(--ink); }
+
+.q-detail[open] .q-detail-summary { margin-bottom: 12px; }
+
+.q-answer {
+  background: var(--paper-alt);
+  border-left: 2px solid var(--wood);
+  padding: 12px 14px !important;
+  font-size: 14px !important;
+  margin-top: auto !important;
+}
+
+.q-card--future .q-answer { background: transparent; }
+
+.q-label {
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 11.5px;
+  color: var(--accent);
+  margin-right: 8px;
+  letter-spacing: 0.06em;
+}
+
+/* 底部链接紧随折叠块，不再自行沉底（否则两者会脱节） */
+.q-link {
+  margin-top: 14px;
+  padding-top: 0;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 13px;
+  color: var(--ink-soft);
+  text-decoration: none;
+  border-bottom: 1px solid var(--rule-strong);
+  align-self: flex-start;
+  padding-bottom: 2px;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.q-link:hover { color: var(--accent); border-color: var(--accent); }
+
+/* ---------- 棋盘区 ---------- */
+
+.play-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr);
+  gap: 36px;
+  align-items: start;
+}
+
+.board-wrap {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 22px;
+}
+
+.board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.turn-indicator {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14.5px;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+}
+
+.stone-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--stone-black);
+  box-shadow: 0 0 0 1px var(--rule-strong);
+  transition: background 0.25s;
+}
+
+.stone-dot.is-white {
+  background: var(--stone-white);
+  box-shadow: 0 0 0 1.5px var(--stone-black);
+}
+
+.board-controls { display: flex; gap: 8px; }
+
+.btn {
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 13px;
+  padding: 6px 14px;
+  background: var(--paper);
+  color: var(--ink-soft);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all 0.18s;
+}
+
+.btn:hover { border-color: var(--ink); color: var(--ink); }
+.btn:active { background: var(--paper-alt); }
+.btn--ghost { background: transparent; }
+
+.board-container {
+  position: relative;
+  aspect-ratio: 1;
+  background: #d6a862;
+  border: 1px solid #9c7434;
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.55);
+}
+
+.board {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.board--small { position: relative; aspect-ratio: 1; }
+
+svg.board-svg { display: block; width: 100%; height: 100%; }
+
+/* --- 木纹底 --- */
+.wood-grain {
+  fill: none;
+  stroke: rgba(232, 201, 138, 0.16);
+  stroke-width: 0.09;
+  stroke-linecap: round;
+}
+.grain-layer { pointer-events: none; }
+
+/* --- 网格 --- */
+.grid-line { stroke: #4a3712; stroke-width: 0.028; opacity: 0.78; }
+.grid-line--edge { stroke-width: 0.042; opacity: 0.92; }
+.star-point { fill: #3c2b0c; opacity: 0.92; }
+
+/* --- 坐标标签 --- */
+.coord {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.33px;
+  fill: #6b4f1c;
+  opacity: 0.7;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* --- 棋子（径向渐变做出立体感）--- */
+.hit-target { fill: transparent; cursor: pointer; }
+.hover-mark.is-visible { opacity: 1; }
+/* 落子光标：白色十字准星（落在哪个点就显示在哪个点） */
+.hover-mark {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 0.07;
+  stroke-linecap: round;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+  filter: drop-shadow(0 0 0.02px rgba(0, 0, 0, 0.55));
+}
+
+.stone { pointer-events: none; }
+.stone-last { fill: none; stroke: #d64545; stroke-width: 0.09; pointer-events: none; }
+
+.heat-cell { pointer-events: none; }
+
+/* --- 落子概率标注 --- */
+.prob-ring {
+  fill: none;
+  opacity: 0.9;
+  pointer-events: none;
+  filter: drop-shadow(0 0 0.015px rgba(0, 0, 0, 0.4));
+}
+
+.prob-label {
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 0.34px;
+  font-weight: 700;
+  pointer-events: none;
+  user-select: none;
+  paint-order: stroke;
+  stroke: rgba(242, 245, 248, 0.92);
+  stroke-width: 0.055px;
+  stroke-linejoin: round;
+}
+
+/* AI 视角的圆环稍大一点，与"你"的视角区分开 */
+.prob-ring--ai { stroke-dasharray: 0.42 0.16; }
+
+/* 概率文字说明 */
+.prob-line {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.prob-tag {
+  display: inline-block;
+  min-width: 2.2em;
+  padding: 0 6px;
+  margin-right: 8px;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 11px;
+  line-height: 1.7;
+  text-align: center;
+  color: var(--paper);
+  background: var(--accent);
+}
+
+.prob-tag--ai { background: var(--lose); }
+
+.prob-note {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  margin: 10px 0 0;
+  line-height: 1.7;
+}
+
+.prob-warn {
+  color: var(--lose);
+  font-size: 11.5px;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+}
+
+.prob-note-foot {
+  display: block;
+  color: var(--ink-faint);
+  font-size: 11.5px;
+  margin-top: 3px;
+}
+
+/* 手数编号 */
+.move-num {
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 0.30px;
+  font-weight: 600;
+  fill: #1a1814;
+  pointer-events: none;
+  user-select: none;
+}
+.move-num--light { fill: #fdfbf6; }
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 12, 16, 0.93);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(2px);
+}
+
+/* 关键：上面的 display:flex 优先级高于浏览器默认的 [hidden]{display:none}，
+   会让遮罩层在不该出现时也盖住棋盘、吃掉全部点击。
+   必须显式让 [hidden] 生效。 */
+.overlay[hidden] { display: none; }
+
+.overlay-card { text-align: center; padding: 20px; }
+
+.overlay-title {
+  font-size: 22px;
+  margin: 0 0 8px;
+  font-weight: 500;
+}
+
+.overlay-text {
+  font-size: 15px;
+  color: var(--ink-soft);
+  margin: 0;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+}
+
+.board-hint {
+  font-size: 13px;
+  color: var(--ink-faint);
+  margin: 14px 0 0;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+}
+
+/* ---------- 侧栏 ---------- */
+
+.play-side { display: flex; flex-direction: column; gap: 20px; }
+
+.side-block {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 20px 22px;
+}
+
+.side-block h3 {
+  font-size: 15px;
+  font-weight: 500;
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.stat-list { margin: 0; }
+
+.stat-list > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 7px 0;
+  border-bottom: 1px dotted var(--rule);
+}
+
+.stat-list > div:last-child { border-bottom: none; }
+
+.stat-list dt {
+  font-size: 13.5px;
+  color: var(--ink-faint);
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+}
+
+.stat-list dd {
+  margin: 0;
+  font-size: 15px;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 12.5px;
+  color: var(--ink-faint);
+}
+
+.slider-row span { flex-shrink: 0; }
+
+.slider-row input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.slider-row output {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: var(--ink);
+  min-width: 30px;
+  text-align: right;
+}
+
+.side-note {
+  font-size: 12.5px;
+  color: var(--ink-faint);
+  line-height: 1.7;
+  margin: 12px 0 0;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+}
+
+.side-note--tight { margin: 10px 0 12px; }
+
+.heat-legend {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  font-family: "Noto Sans SC", sans-serif;
+  margin-bottom: 10px;
+}
+
+.heat-legend i {
+  width: 15px;
+  height: 11px;
+  display: block;
+  background: rgba(139, 111, 30, var(--h));
+}
+
+.board-container--small { position: relative; aspect-ratio: 1; }
+
+/* ---------- MCTS 流程图 ---------- */
+
+.mcts-diagram {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 30px 24px;
+  margin-bottom: 36px;
+  overflow-x: auto;
+}
+
+.mcts-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 26px;
+}
+
+.mcts-step {
+  border: 1px solid var(--rule-strong);
+  padding: 16px 16px 14px;
+  position: relative;
+  background: var(--paper);
+}
+
+.mcts-step::after {
+  content: "→";
+  position: absolute;
+  right: -11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--rule-strong);
+  font-size: 15px;
+  z-index: 2;
+}
+
+.mcts-step:last-child::after { display: none; }
+
+.mcts-step-num {
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.mcts-step h4 {
+  font-size: 16px;
+  font-weight: 500;
+  margin: 0 0 7px;
+}
+
+.mcts-step p {
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin: 0;
+  line-height: 1.7;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+}
+
+/* 与 AlphaGo 有差异的环节：淡赭底 + 左侧标记线 */
+.mcts-step--diff {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.mcts-step-diff {
+  margin-top: 9px !important;
+  padding-top: 8px;
+  border-top: 1px dashed var(--accent);
+  font-size: 12px !important;
+  color: var(--accent) !important;
+  font-weight: 500;
+}
+
+.mcts-formula {
+  background: var(--paper-alt);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--accent);
+  padding: 26px 30px;
+  font-family: "Cambria Math", "Latin Modern Math", Georgia, "Times New Roman", serif;
+  font-size: 21px;
+  line-height: 1.9;
+  color: var(--ink);
+  overflow-x: auto;
+}
+
+/* 每一行公式：名称 / 运算符 / 右侧项 / 注释 */
+.f-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 7px 0;
+  position: relative; /* 窄屏下 f-op 靠绝对定位贴在表达式前 */
+}
+
+.f-row + .f-row { border-top: 1px dashed var(--rule); }
+
+.f-row--main { padding-bottom: 11px; }
+
+.mcts-formula .f-name {
+  color: var(--accent);
+  font-weight: 600;
+  font-style: italic;
+  min-width: 92px;
+  flex: 0 0 auto;
+}
+
+/* 名字里带下标时（如 σ_μ）不要撑开整行 */
+.mcts-formula .f-name sub {
+  font-size: 0.68em;
+  font-style: italic;
+}
+
+.mcts-formula .f-op {
+  color: var(--ink-faint);
+  font-style: normal;
+}
+
+.mcts-formula .f-term {
+  color: var(--ink);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/* --- 分式：分子在上、分母在下 --- */
+.frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 3px;
+  line-height: 1.25;
+}
+
+.frac .num {
+  padding: 0 6px 2px;
+  border-bottom: 1.2px solid var(--ink);
+  font-weight: 500;
+}
+
+.frac .den {
+  padding: 2px 6px 0;
+  font-weight: 500;
+}
+
+.frac sub {
+  font-size: 0.62em;
+  font-style: italic;
+}
+
+/* --- 根号：用字符 √，靠上划线补出横线 ---
+   SVG 方案试过，横线总是和 N 重叠或错位。
+   字符方案不完美但稳定，不会出现"线穿过字母"这种明显错误。 */
+.sqrt {
+  display: inline-block;
+  position: relative;
+  vertical-align: baseline;
+  margin: 0 0.04em;
+  line-height: 1;
+}
+
+.sqrt-sign {
+  font-size: 1.16em;
+  line-height: 1;
+  position: relative;
+  top: 0.02em;
+}
+
+/* 被开方内容上方的横线 */
+.sqrt-body {
+  display: inline-block;
+  position: relative;
+  font-weight: 500;
+  padding-top: 0.14em;
+}
+
+.sqrt-body::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0.02em;
+  height: 1px;
+  background: var(--ink);
+}
+
+/* f-term 里混排中文说明时，用无衬线体更易读 */
+.mcts-formula .f-term:has(strong) {
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-weight: 400;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+.mcts-formula .f-term sub {
+  font-size: 0.62em;
+  font-style: italic;
+}
+
+.mcts-formula .f-note-inline {
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 13px;
+  color: var(--ink-faint);
+  line-height: 1.7;
+  margin-left: 6px;
+  padding-left: 12px;
+  border-left: 1px solid var(--rule);
+}
+
+.mcts-formula .f-note-inline strong { color: var(--accent); font-weight: 500; }
+
+.mcts-formula .f-note {
+  display: block;
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: var(--ink-soft);
+}
+
+.mcts-formula .f-note strong { color: var(--accent); font-weight: 500; }
+
+.explain-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+/* 网格用 auto-fit，只有一张卡时它会撑满整行（1030px），
+   卡片里的句子就变成 76 字一行。给卡片正文单独限宽。 */
+.explain-card > p {
+  max-width: 46em;
+}
+
+.explain-card {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 22px 24px;
+}
+
+.explain-card--accent { border-color: var(--wood); background: var(--paper-alt); }
+
+.explain-card h4 {
+  font-size: 16.5px;
+  font-weight: 500;
+  margin: 0 0 10px;
+}
+
+.explain-card p {
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  margin: 0 0 10px;
+  line-height: 1.8;
+}
+
+.explain-key {
+  font-size: 13.5px !important;
+  color: var(--ink) !important;
+  border-left: 2px solid var(--wood);
+  padding-left: 12px;
+  margin-bottom: 0 !important;
+}
+
+/* ---------- 评估口径 ---------- */
+
+.protocol {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--wood);
+  padding: 24px 28px;
+  margin-bottom: 40px;
+}
+
+.protocol h3 {
+  font-size: 16px;
+  font-weight: 500;
+  margin: 0 0 14px;
+}
+
+.protocol ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 8px 32px;
+}
+
+.protocol li {
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  line-height: 1.7;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  padding: 4px 0;
+  border-bottom: 1px dotted var(--rule);
+}
+
+.protocol strong {
+  color: var(--ink);
+  font-weight: 500;
+  margin-right: 8px;
+}
+
+/* ---------- 胜率对比条 ---------- */
+
+.winrate-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-bottom: 34px;
+}
+
+.ws-card {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--rule-strong);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ws-label {
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-faint);
+}
+
+.ws-value {
+  font-size: 30px;
+  line-height: 1.15;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-note {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  line-height: 1.6;
+}
+
+.ws-note strong { color: var(--accent); font-weight: 500; }
+
+/* ---------- 图表 ---------- */
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 24px;
+  margin-bottom: 44px;
+}
+
+.chart-card {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 22px 24px 20px;
+  margin: 0;
+}
+
+.chart-card figcaption { margin-bottom: 16px; }
+
+.chart-card h3 {
+  font-size: 16.5px;
+  font-weight: 500;
+  margin: 0 0 4px;
+}
+
+.chart-card figcaption p {
+  font-size: 13px;
+  color: var(--ink-faint);
+  margin: 0;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+}
+
+.chart-holder { position: relative; width: 100%; height: 280px; }
+
+.chart-note {
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px dotted var(--rule);
+  line-height: 1.75;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+}
+
+.chart-card--wide {
+  margin-bottom: 24px;
+}
+
+.chart-card--wide .chart-holder { height: 240px; }
+
+.chart-note strong { color: var(--ink); font-weight: 500; }
+
+.chart-foot {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+/* ---------- 核心实验对比 ---------- */
+
+.q-card--key {
+  border-color: var(--wood);
+  background: var(--paper-alt);
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.compare-col {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 26px 28px 24px;
+  position: relative;
+}
+
+.compare-col--good { border-color: var(--wood); background: var(--paper-alt); }
+
+.compare-col--bad { border-color: rgba(154, 59, 50, 0.35); }
+.compare-col--bad .compare-badge { color: var(--lose); }
+.compare-col--bad .compare-result { color: var(--lose); }
+
+.compare-badge {
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  color: var(--ink-faint);
+  margin-bottom: 12px;
+}
+
+.compare-col--good .compare-badge { color: var(--accent); }
+
+.compare-col h3 {
+  font-size: 19px;
+  font-weight: 500;
+  margin: 0 0 12px;
+}
+
+.compare-how {
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  margin: 0 0 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px dotted var(--rule);
+  line-height: 1.75;
+}
+
+.compare-list {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.compare-list li {
+  font-size: 14px;
+  color: var(--ink-soft);
+  padding: 7px 0 7px 18px;
+  position: relative;
+  line-height: 1.7;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+}
+
+.compare-list li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 15px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--rule-strong);
+}
+
+.compare-col--good .compare-list li::before { background: var(--wood); }
+
+.compare-list strong { color: var(--ink); font-weight: 500; }
+
+.compare-result {
+  background: var(--muted, var(--paper-alt));
+  border: 1px solid var(--rule);
+  padding: 14px 16px;
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.compare-col--good .compare-result {
+  border-color: var(--wood);
+  background: var(--accent-soft);
+  font-weight: 500;
+}
+
+.takeaway {
+  background: var(--paper);
+  border-left: 3px solid var(--wood);
+  padding: 26px 30px;
+  margin-bottom: 36px;
+}
+
+.takeaway-title {
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  margin: 0 0 12px !important;
+}
+
+.takeaway p {
+  font-size: 15px;
+  color: var(--ink-soft);
+  margin: 0 0 12px;
+  line-height: 1.9;
+}
+
+.takeaway p:last-child { margin-bottom: 0; }
+
+.takeaway strong { color: var(--ink); font-weight: 500; }
+
+.takeaway-quote {
+  border-top: 1px dotted var(--rule);
+  padding-top: 14px;
+  font-size: 15.5px !important;
+  color: var(--ink) !important;
+}
+
+.chart-card--wide { margin-bottom: 0; }
+.chart-holder--tall { height: 320px; }
+
+/* ---------- 表格 ---------- */
+
+.table-wrap {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 24px 26px;
+}
+
+/* 窄屏时表格内容比容器宽（表头有 nowrap），
+   让它横向滚动，而不是把整页撑出横向滚动条。 */
+@media (max-width: 640px) {
+  .table-wrap {
+    padding: 18px 16px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .table-wrap .data-table {
+    min-width: 460px;
+  }
+}
+
+.table-wrap h3 {
+  font-size: 16.5px;
+  font-weight: 500;
+  margin: 0 0 16px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+}
+
+.data-table th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--ink-faint);
+  font-size: 12.5px;
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--rule-strong);
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: 9px 12px 9px 0;
+  border-bottom: 1px dotted var(--rule);
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table tr:last-child td { border-bottom: none; }
+
+.tag-win { color: var(--win); font-weight: 500; }
+.tag-lose { color: var(--lose); }
+
+/* ---------- 时间线 ---------- */
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 88px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--rule-strong);
+}
+
+.tl-item {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 32px;
+  padding: 0 0 30px;
+  position: relative;
+}
+
+.tl-year {
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 13px;
+  color: var(--ink-faint);
+  text-align: right;
+  padding-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-body {
+  position: relative;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 18px 22px;
+}
+
+.tl-body::before {
+  content: "";
+  position: absolute;
+  left: -37px;
+  top: 22px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2px solid var(--rule-strong);
+}
+
+.tl-item--now .tl-body { border-color: var(--wood); background: var(--paper-alt); }
+.tl-item--now .tl-body::before { background: var(--wood); border-color: var(--wood); }
+
+.tl-body h3 {
+  font-size: 16.5px;
+  font-weight: 500;
+  margin: 0 0 7px;
+}
+
+.tl-body p {
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  margin: 0;
+  line-height: 1.8;
+}
+
+/* ---------- 迭代计划 ---------- */
+
+.roadmap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.rm-item {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--rule-strong);
+  padding: 22px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 已完成的一周：实心木色顶边 + 浅色底 */
+.rm-item--done {
+  border-top-color: var(--wood);
+  background: var(--paper-alt);
+}
+
+.rm-week {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.rm-num {
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 12.5px;
+  letter-spacing: 0.12em;
+  color: var(--ink-faint);
+}
+
+.rm-date {
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 12.5px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.rm-item--done .rm-date { color: var(--wood); }
+
+.rm-body h3 {
+  font-size: 17px;
+  font-weight: 500;
+  margin: 0 0 6px;
+}
+
+.rm-question {
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin: 0;
+  line-height: 1.75;
+  padding-left: 12px;
+  border-left: 2px solid var(--rule);
+}
+
+.rm-question em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.rm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.rm-list li {
+  position: relative;
+  padding-left: 18px;
+  margin-bottom: 7px;
+  line-height: 1.7;
+}
+
+.rm-list li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 11px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--rule-strong);
+}
+
+.rm-item--done .rm-list li::before { background: var(--wood); }
+
+.rm-meta {
+  margin: auto 0 0;
+  padding-top: 10px;
+  border-top: 1px dashed var(--rule);
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 12px;
+  color: var(--ink-faint);
+  letter-spacing: 0.04em;
+}
+
+/* ---------- 参考资料 ---------- */
+
+.refs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 40px;
+}
+
+.refs-col h3 {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin: 0 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.refs-col h3:not(:first-child) { margin-top: 32px; }
+
+.ref-list {
+  list-style: none;
+  counter-reset: ref;
+  margin: 0;
+  padding: 0;
+}
+
+.ref-list li {
+  counter-increment: ref;
+  position: relative;
+  padding-left: 26px;
+  margin-bottom: 18px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.ref-list li::before {
+  content: counter(ref);
+  position: absolute;
+  left: 0;
+  top: 2px;
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 11px;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--rule);
+  width: 17px;
+  height: 17px;
+  line-height: 15px;
+  text-align: center;
+}
+
+.ref-body { display: block; color: var(--ink); }
+
+.ref-body em { font-style: italic; }
+
+.ref-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--ink-faint);
+  line-height: 1.6;
+}
+
+.refs-col code {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12.5px;
+  background: var(--paper-alt);
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+
+/* ---------- 指标说明 ---------- */
+
+.metric-explain {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--accent);
+  padding: 22px 26px;
+  margin-bottom: 26px;
+}
+
+.metric-explain h3 {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  margin: 0 0 12px;
+}
+
+.metric-explain p {
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  margin: 0 0 12px;
+  line-height: 1.85;
+}
+
+.metric-explain p:last-child { margin-bottom: 0; }
+
+.metric-explain em {
+  font-style: normal;
+  color: var(--ink);
+  border-bottom: 1px dotted var(--rule-strong);
+}
+
+.metric-explain .mcts-formula { margin: 16px 0; }
+
+/* 爆点节点：李世石、柯洁两战 */
+.tl-item--hot .tl-body {
+  background: var(--paper-alt);
+  border-color: var(--wood);
+}
+
+.tl-item--hot .tl-body h3 {
+  color: var(--accent);
+}
+
+.tl-item--hot .tl-year {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ============================================================
+   部分分隔条：把长页面切成四个大部分
+   ============================================================ */
+
+.part-divider {
+  padding: 84px 0 56px;
+  position: relative;
+}
+
+.part-divider-inner {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 24px;
+  position: relative;
+}
+
+/* 顶部的细线 + 中央的菱形节点，像书里的分隔符 */
+.part-divider::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 40px;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--rule-strong) 18%,
+    var(--rule-strong) 82%,
+    transparent
+  );
+}
+
+.part-divider-inner::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  width: 9px;
+  height: 9px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+}
+
+.part-num {
+  display: inline-block;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+
+.part-title {
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  margin: 0 0 14px;
+  color: var(--ink);
+}
+
+.part-desc {
+  font-size: 15px;
+  line-height: 1.9;
+  color: var(--ink-soft);
+  margin: 0;
+  max-width: 640px;
+}
+
+/* 不同部分给不同的强调色，形成节奏 */
+.part-divider[data-part="II"] .part-num { color: var(--wood); }
+.part-divider[data-part="III"] .part-num { color: var(--lose); }
+
+/* 章节范围标注 */
+.part-range {
+  display: inline-block;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+  border: 1px solid var(--rule-strong);
+  padding: 2px 10px;
+  margin-bottom: 14px;
+  margin-left: 12px;
+  vertical-align: 2px;
+}
+
+/* 没有 JS / 关闭动效时不做任何位移 */
+.no-motion .part-divider-inner { opacity: 1; }
+
+/* ---------- 局限 ---------- */
+
+.limits-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+}
+
+.limit-card {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 20px 22px;
+}
+
+.limit-card h3 {
+  font-size: 15.5px;
+  font-weight: 500;
+  margin: 0 0 8px;
+  color: var(--lose);
+}
+
+.limit-card p {
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin: 0;
+  line-height: 1.8;
+}
+
+/* ---------- 更新日志 ---------- */
+
+.changelog {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.cl-item {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 24px;
+  padding: 16px 0;
+  border-bottom: 1px dotted var(--rule);
+  align-items: baseline;
+}
+
+.cl-date {
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 13px;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-body {
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  line-height: 1.75;
+}
+
+.cl-body strong { color: var(--ink); font-weight: 500; }
+
+/* ---------- 页脚 ---------- */
+
+.footer {
+  border-top: 1px solid var(--rule);
+  padding: 40px 32px;
+  background: var(--paper-alt);
+}
+
+.footer-inner { max-width: var(--maxw); margin: 0 auto; }
+
+.footer p {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.footer-sub {
+  font-size: 12.5px !important;
+  color: var(--ink-faint) !important;
+  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
+}
+
+/* ---------- 响应式 ---------- */
+
+/* ---------- AlphaChip 专章 ---------- */
+
+.case-note {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--rule-strong);
+  padding: 18px 22px;
+  margin: 22px 0 26px;
+}
+
+.case-note--accent {
+  border-left-color: var(--wood);
+  background: var(--paper-alt);
+}
+
+.case-note p {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  line-height: 1.85;
+}
+
+.case-note em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.case-h3 {
+  font-size: 17px;
+  font-weight: 500;
+  margin: 40px 0 14px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.case-p {
+  font-size: 15px;
+  color: var(--ink-soft);
+  line-height: 1.9;
+  margin: 0 0 18px;
+}
+
+.case-foot {
+  font-size: 12.5px;
+  color: var(--ink-faint);
+  margin: 10px 0 0;
+}
+
+.case-list {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.case-list li {
+  position: relative;
+  padding-left: 20px;
+  margin-bottom: 11px;
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  line-height: 1.8;
+}
+
+.case-list li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 12px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--wood);
+}
+
+.case-list strong { color: var(--ink); font-weight: 500; }
+
+.case-list code,
+.case-links code {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12.5px;
+  background: var(--paper-alt);
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+
+/* 对照表 */
+.mapping-table td.mt-slot {
+  font-size: 13px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.mapping-table tr.mt-highlight td {
+  background: var(--paper-alt);
+}
+
+.mapping-table .mt-good { color: var(--win); font-weight: 500; }
+.mapping-table .mt-bad { color: var(--lose); font-weight: 500; }
+
+/* 继承 / 换掉 */
+.split-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px;
+  margin: 20px 0 24px;
+}
+
+.split-col {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 20px 22px;
+}
+
+.split-col--keep { border-top: 3px solid var(--rule-strong); }
+.split-col--swap { border-top: 3px solid var(--wood); background: var(--paper-alt); }
+
+.split-badge {
+  display: inline-block;
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  color: var(--ink-faint);
+  border: 1px solid var(--rule-strong);
+  padding: 2px 9px;
+  margin-bottom: 12px;
+}
+
+.split-col--swap .split-badge { color: var(--accent); border-color: var(--wood); }
+.split-badge--warn { color: var(--lose); border-color: rgba(154, 59, 50, 0.4); }
+
+.split-col h4 {
+  font-size: 16px;
+  font-weight: 500;
+  margin: 0 0 10px;
+}
+
+.split-col p {
+  font-size: 14px;
+  color: var(--ink-soft);
+  line-height: 1.8;
+  margin: 0 0 10px;
+}
+
+.split-key {
+  font-size: 13px;
+  color: var(--ink-faint);
+  margin: 0;
+  padding-top: 9px;
+  border-top: 1px dashed var(--rule);
+}
+
+/* 争议框 */
+.dispute-box {
+  background: var(--paper);
+  border: 1px solid rgba(154, 59, 50, 0.3);
+  padding: 22px 24px;
+  margin: 20px 0 26px;
+}
+
+.dispute-head {
+  margin-bottom: 16px;
+}
+
+.dispute-tag {
+  display: inline-block;
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  color: var(--lose);
+  border: 1px solid rgba(154, 59, 50, 0.4);
+  padding: 2px 9px;
+  margin-bottom: 11px;
+}
+
+.dispute-head h4 {
+  font-size: 16px;
+  font-weight: 500;
+  margin: 0;
+}
+
+.dispute-text {
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  line-height: 1.85;
+  margin: 14px 0 0;
+}
+
+.dispute-text strong { color: var(--ink); font-weight: 500; }
+
+/* 迁移结论 */
+.transfer-list {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.transfer-list li {
+  margin-bottom: 13px;
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  line-height: 1.85;
+}
+
+.transfer-list strong { color: var(--ink); font-weight: 500; }
+.transfer-list em { font-style: normal; color: var(--accent); }
+
+/* 延伸阅读 */
+.case-links {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+
+.case-links h4 {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin: 0 0 12px;
+}
+
+.case-links ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.case-links li {
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  line-height: 1.8;
+  margin-bottom: 7px;
+}
+
+.case-links em { font-style: italic; }
+
+/* 页脚版本信息 */
+.build-info {
+  font-family: "Noto Sans SC", sans-serif;
+  font-size: 12px;
+  color: var(--ink-faint);
+  letter-spacing: 0.03em;
+  margin-top: 10px;
+}
+
+.build-info a {
+  color: var(--ink-soft);
+  text-decoration: none;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.build-info a:hover { color: var(--accent); }
+
+@media (max-width: 900px) {
+  .play-layout { grid-template-columns: 1fr; }
+  .nav-links { display: none; }
+  .mcts-steps { grid-template-columns: repeat(2, 1fr); }
+  .mcts-step:nth-child(2)::after { display: none; }
+  .hero h1 { font-size: 34px; }
+  .section { padding: 60px 20px; }
+  .hero { padding: 64px 20px 56px; }
+}
+
+@media (max-width: 560px) {
+  .mcts-steps { grid-template-columns: 1fr; }
+  .mapping-table th:nth-child(3),
+  .mapping-table td:nth-child(3) { display: none; }
+  .mcts-step::after { display: none; }
+  .timeline::before { left: 5px; }
+  .tl-item { grid-template-columns: 1fr; gap: 6px; padding-left: 24px; }
+  .tl-year { text-align: left; }
+  .tl-body::before { left: -24px; top: 6px; }
+  .cl-item { grid-template-columns: 1fr; gap: 4px; }
+  .hero h1 { font-size: 28px; }
+  .lede { font-size: 16px; }
+
+  /* 窄屏公式：整个公式保持一行，不要让 flex 把等号两侧拆开。
+     原来 flex-wrap 会把 "score(a) = Q(a) +" 和 "U(a)" 拆到两行，
+     读起来像是两个不同的式子。
+     做法：行本身不换行，公式主体用 nowrap 保护，
+     附注（f-note-inline）另起一行。 */
+  .mcts-formula .f-row {
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+  .mcts-formula .f-name {
+    min-width: 0;
+    flex: 0 0 auto;
+  }
+  .mcts-formula .f-op {
+    flex: 0 0 auto;
+  }
+  .mcts-formula .f-term {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .mcts-formula .f-note-inline {
+    flex: 1 0 100%;
+    white-space: normal;
+    margin-top: 4px;
+  }
+  /* 主公式 score(a) = Q(a) + U(a) 有三个片段，
+     窄屏放不下就整体缩一点，别拆成两行 */
+  .mcts-formula .f-row--main .f-term {
+    font-size: 0.92em;
+  }
+  .mcts-formula .f-row--main {
+    gap: 6px;
+  }
+}
+
+
+/* ============================================================
+   动效降级策略
+   ------------------------------------------------------------
+   内容默认**可见**。只有当 JS 确认跑起来（html.motion-ready）
+   才把元素设为隐藏并交给 GSAP 接管。
+
+   这样即使 JS 加载失败、被广告拦截器拦掉、或执行到一半抛异常，
+   读者依然能看到完整内容 —— 可访问性不能依赖 JS 跑通。
+   ============================================================ */
+
+.motion-ready .q-card,
+.motion-ready .chart-card,
+.motion-ready .limit-card,
+.motion-ready .explain-card,
+.motion-ready .ws-card,
+.motion-ready .rm-item,
+.motion-ready .case-note,
+.motion-ready .split-col,
+.motion-ready .metric-explain,
+.motion-ready .takeaway,
+.motion-ready .compare-col,
+.motion-ready .dispute-box,
+.motion-ready .board-wrap,
+.motion-ready .play-side,
+.motion-ready .mcts-formula,
+.motion-ready .tl-body,
+.motion-ready .tl-dot,
+.motion-ready .part-divider-inner {
+  will-change: transform, opacity;
+}
+
+/* 关闭动效时不做任何位移，也不加过渡 */
+.no-motion *,
+.no-motion *::before,
+.no-motion *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* --- 时间线竖轴：随滚动生长 --- */
+.tl-axis {
+  position: absolute;
+  left: 88px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--rule-strong);
+  transform-origin: top center;
+  transform: scaleY(var(--axis-scale, 1));
+}
+
+.timeline::before {
+  content: none;
+}
+
+/* --- 时间线圆点（真实元素，可被 GSAP 单独点亮）--- */
+.tl-dot {
+  position: absolute;
+  left: -41px;
+  top: 22px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2px solid var(--rule-strong);
+  z-index: 1;
+}
+
+.tl-item--hot .tl-dot {
+  border-color: var(--wood);
+  background: var(--wood);
+}
+
+.tl-item--now .tl-dot {
+  border-color: var(--wood);
+  background: var(--wood);
+}
+
+/* 原来的伪元素圆点让位给真实元素 */
+.tl-body::before {
+  content: none;
+}
+
+/* --- 导航当前项 --- */
+.nav-links a.is-current {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* ============================================================
+   深色主题特效层
+   —— 在不改动原有结构的前提下，加上霓虹发光与微动效。
+   ============================================================ */
+
+/* ---------- 标题发光 ---------- */
+.hero h1 {
+  color: #f2f6fa;
+  text-shadow: 0 0 18px rgba(127, 227, 208, 0.28);
+}
+
+/* 标题里被强调的词换成薄荷色，形成双色对比 */
+.hero h1 em,
+.hero h1 strong {
+  color: var(--accent);
+  font-style: normal;
+  text-shadow: 0 0 16px rgba(127, 227, 208, 0.42);
+}
+
+.section-head h2 {
+  color: #f0f4f8;
+  text-shadow: 0 0 14px rgba(127, 227, 208, 0.18);
+}
+
+.part-title {
+  color: var(--accent);
+  text-shadow: 0 0 20px rgba(127, 227, 208, 0.28);
+}
+
+/* 章节编号：小号标签，薄荷描边 */
+.section-num {
+  color: var(--accent);
+  opacity: 0.85;
+  text-shadow: 0 0 12px rgba(127, 227, 208, 0.45);
+}
+
+/* ---------- 面板：细边 + 内发光 ---------- */
+.explain-card,
+.compare-col,
+.chart-card,
+.table-wrap,
+.mcts-step,
+.mcts-formula,
+.metric-explain,
+.takeaway,
+.split-col,
+.tl-body,
+.cl-body {
+  background: var(--paper-alt);
+  border-color: var(--rule-strong);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- 卡片顶部一道薄荷高光 ---------- */
+.chart-card,
+.compare-col,
+.explain-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.chart-card::before,
+.compare-col::before,
+.explain-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(127, 227, 208, 0.55), transparent);
+}
+
+/* ---------- 主色块：薄荷渐变 ---------- */
+.btn {
+  background: var(--accent);
+  color: #06110e;
+  border-color: var(--accent);
+  font-weight: 500;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.btn:hover {
+  background: #9df0e0;
+  border-color: #9df0e0;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(127, 227, 208, 0.26);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--ink-soft);
+  border-color: var(--rule-strong);
+}
+
+.btn--ghost:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 3px 12px rgba(127, 227, 208, 0.18);
+}
+
+/* ---------- 链接下划线改为发光 ---------- */
+a {
+  text-decoration-color: rgba(127, 227, 208, 0.35);
+  text-underline-offset: 3px;
+  transition: color 0.18s ease, text-decoration-color 0.18s ease;
+}
+
+a:hover {
+  text-decoration-color: var(--accent);
+}
+
+/* ---------- 强调块 ---------- */
+.takeaway {
+  border-left: 3px solid var(--accent);
+  background:
+    linear-gradient(90deg, rgba(127, 227, 208, 0.07), transparent 40%),
+    var(--paper-alt);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.takeaway-quote {
+  color: var(--accent);
+  text-shadow: 0 0 20px rgba(127, 227, 208, 0.2);
+}
+
+/* ---------- 棋盘：木纹改冷调 + 边缘发光 ---------- */
+.board-container {
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(127, 227, 208, 0.22),
+    0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- 分隔牌：横向光线 ---------- */
+.part-divider {
+  position: relative;
+}
+
+.part-divider-inner {
+  position: relative;
+}
+
+.part-divider-inner::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -28px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(127, 227, 208, 0.4), transparent);
+}
+
+.part-num {
+  color: var(--accent);
+  opacity: 0.75;
+  letter-spacing: 0.24em;
+}
+
+/* ---------- 表格：表头微光 ---------- */
+.data-table th {
+  color: var(--accent);
+  opacity: 0.9;
+  border-bottom-color: rgba(127, 227, 208, 0.28);
+}
+
+.data-table tbody tr:hover {
+  background: rgba(127, 227, 208, 0.045);
+}
+
+/* ---------- 公式块 ---------- */
+.mcts-formula {
+  background:
+    linear-gradient(180deg, rgba(127, 227, 208, 0.045), transparent 45%),
+    var(--paper-alt);
+}
+
+.f-name {
+  color: var(--accent) !important;
+  text-shadow: 0 0 14px rgba(127, 227, 208, 0.3);
+}
+
+.f-term {
+  color: var(--ink) !important;
+}
+
+.sqrt-body::before {
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(127, 227, 208, 0.5);
+}
+
+.frac .num {
+  border-bottom-color: var(--ink);
+}
+
+/* ---------- 流程图：差异格发光 ---------- */
+.mcts-step--diff {
+  background: rgba(127, 227, 208, 0.10);
+  border-color: var(--accent);
+  box-shadow: 0 0 24px rgba(127, 227, 208, 0.14);
+}
+
+.mcts-step-diff {
+  color: var(--accent) !important;
+  border-top-color: rgba(127, 227, 208, 0.4) !important;
+}
+
+/* ---------- 时间线节点发光 ---------- */
+.tl-body::before {
+  box-shadow: 0 0 0 3px var(--paper), 0 0 12px rgba(127, 227, 208, 0.55);
+}
+
+.tl-year {
+  color: var(--accent);
+}
+
+/* ---------- 徽章 ---------- */
+.compare-badge {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: rgba(127, 227, 208, 0.3);
+}
+
+/* ---------- 代码块 ---------- */
+code {
+  background: rgba(127, 227, 208, 0.09);
+  color: var(--accent);
+  border: 1px solid rgba(127, 227, 208, 0.16);
+}
+
+/* ---------- 悬停微光：卡片整体上浮 ---------- */
+.explain-card,
+.compare-col,
+.chart-card {
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.explain-card:hover,
+.compare-col:hover {
+  transform: translateY(-2px);
+  border-color: rgba(127, 227, 208, 0.34);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.05) inset,
+    0 10px 24px rgba(0, 0, 0, 0.45),
+    0 0 18px rgba(127, 227, 208, 0.08);
+}
+
+/* ---------- 减少动效偏好 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ============================================================
+   neon.js 配套样式
+   ============================================================ */
+
+/* 标题流光动画 */
+@keyframes title-sheen {
+  0%, 62% { background-position: 130% 0; }
+  88%, 100% { background-position: -30% 0; }
+}
+
+/* 统计数字呼吸 */
+@keyframes stat-breathe {
+  0%, 100% { text-shadow: 0 0 10px rgba(127, 227, 208, 0.32); }
+  50% { text-shadow: 0 0 18px rgba(127, 227, 208, 0.62); }
+}
+
+.stat-glow {
+  animation: stat-breathe 3.4s ease-in-out infinite;
+}
+
+/* 卡片光扫：跟随鼠标的柔光 */
+.explain-card,
+.compare-col,
+.chart-card,
+.metric-explain,
+.takeaway {
+  position: relative;
+}
+
+.explain-card::after,
+.compare-col::after,
+.chart-card::after,
+.metric-explain::after,
+.takeaway::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(127, 227, 208, 0.10),
+    transparent 70%
+  );
+}
+
+.sheen-on::after {
+  opacity: 1;
+}
+
+/* 首屏扫描光带 */
+.scan-beam {
+  position: absolute;
+  top: 0;
+  left: -30%;
+  width: 30%;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(127, 227, 208, 0.045),
+    transparent
+  );
+  animation: scan-sweep 9s ease-in-out infinite;
+}
+
+@keyframes scan-sweep {
+  0% { transform: translateX(0); }
+  55%, 100% { transform: translateX(430%); }
+}
+
+/* 首屏需要 relative 才能承载光带 */
+.hero {
+  position: relative;
+  overflow: hidden;
+}
+
+/* 分隔牌：菱形标记改成发光方块 */
+.part-divider-inner::before {
+  content: "";
+  display: block;
+  width: 7px;
+  height: 7px;
+  margin: 0 auto 18px;
+  background: var(--accent);
+  transform: rotate(45deg);
+  box-shadow: 0 0 14px rgba(127, 227, 208, 0.75);
+}
+
+/* 导航：当前项带光点 */
+.nav-links a {
+  position: relative;
+}
+
+.nav-links a:hover::after,
+.nav-links a.active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translateX(-50%);
+  box-shadow: 0 0 8px rgba(127, 227, 208, 0.9);
+}
+
+/* 焦点可见性：键盘用户必须看得见焦点圈 */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}

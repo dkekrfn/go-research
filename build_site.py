@@ -164,6 +164,26 @@ def inject_build_info(version: str) -> None:
 
 # ---------------------------------------------------------------------------
 
+def sync_docs() -> None:
+    """把 site/ 完整同步到 docs/。
+
+    GitHub Pages 的 Source 只接受 / 或 /docs，不接受 /site。
+    网页源文件放在 site/ 便于开发，发布时用 docs/ 作为 Pages 根目录。
+    每次构建都同步一次，避免改了 site/ 忘记更新 docs/ 导致线上是旧版。
+    """
+    import shutil
+
+    src, dst = "site", "docs"
+    if not os.path.isdir(src):
+        print(f"  [warn] {src}/ 不存在，跳过同步")
+        return
+    if os.path.isdir(dst):
+        shutil.rmtree(dst)
+    shutil.copytree(src, dst)
+    n = sum(len(files) for _, _, files in os.walk(dst))
+    print(f"  已同步 {src}/ → {dst}/（{n} 个文件）")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="构建网站（合并数据 + 内联 + 版本信息）")
     parser.add_argument("--bump", default=None, help="同时把版本号写成这个值")
@@ -184,6 +204,7 @@ def main() -> None:
 
     inject_inline_data(merged)
     inject_build_info(version)
+    sync_docs()
 
     print("\n包含的实验组：")
     for key in sorted(k for k in merged if k not in ("meta", "board_size", "komi", "protocol")):
