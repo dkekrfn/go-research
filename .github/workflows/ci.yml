@@ -22,5 +22,5 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run unit tests (35 tests: rules kernel + MCTS correctness)
+      - name: Run unit tests (35 tests, rules kernel + MCTS correctness)
         run: python -m unittest test_go_board test_mcts_correctness -v
