@@ -1213,7 +1213,7 @@ function makeCharts(data) {
       });
 
       // 顶部对比数字：在**同一组设置**下比较两种叶子策略。
-      // 优先用统计功效更高的聚焦实验（leaf_focus，6 局/档），
+      // 优先用统计功效更高的聚焦实验（leaf_focus，10 局/档），
       // 没有则回退到完整矩阵（leaf_eval，2 局/格）。
       const focusRows = data.leaf_focus?.points?.length
         ? data.leaf_focus.points

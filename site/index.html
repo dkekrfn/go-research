@@ -509,6 +509,12 @@
       <p class="chart-note" id="note-snr"></p>
     </figure>
 
+    <p class="chart-note">
+      <strong>口径说明</strong>：下方两张卡片显示的胜率来自<strong>聚焦实验（rollout=120、200 模拟，每档 10 局）</strong>；
+      后文 Q2 结论与图表中的叶子评估对照为<strong>同参数两批合并 15 局</strong>（10 局 + 5 局，合并以扩大样本、避免只挑好看的一批）。
+      两者是同一格实验的不同统计口径，数字不同属正常现象。
+    </p>
+
     <div class="compare">
       <div class="compare-col compare-col--bad">
         <div class="compare-badge">对照组</div>
@@ -710,6 +716,7 @@
       <figcaption>
         <h3>算力越多，棋力越强吗？</h3>
         <p>横轴是每次决策的模拟次数，纵轴是对同一个贪心基线的胜率</p>
+        <p class="chart-note">口径：本组与下方阶梯实验用 <strong>rollout=10 步</strong>（为控制实验成本），区别于主实验的 30 步；同为简化规则下的点估计，每档 8–10 局。</p>
       </figcaption>
       <div class="chart-holder">
         <canvas id="chart-scaling" role="img" aria-label="折线图：不同模拟次数下 MCTS 对贪心基线的胜率变化"></canvas>
@@ -1197,7 +1204,7 @@
       <p>
         手工评估函数撑不住时，AlphaChip 的对策不是把 MCTS 改得更聪明，
         而是<strong>直接把评估函数换成学习出来的价值网络</strong>。
-        我这边实测的衰减曲线（信噪比随随机模拟长度掉 5.2 倍）
+        我这边实测的衰减曲线（信噪比随随机模拟长度掉 5.9 倍）
         和它的动机是同一件事：叶子值一旦失真，加算力只是把噪声搜得更细。
       </p>
     </div>
@@ -1302,7 +1309,7 @@
           AlphaChip 先在 20 个 TPU 块上练 48 小时再微调，
           对应我的实验里"评估信号在陌生局面上衰减"。
           研究阶段没有标注数据，只能退而求其次用手工评估——
-          但至少要把它的极限量化出来。
+          但至少要把它的极限量化出来——这个"极限"用什么量，就是本项目的叶子值信噪比 SNR 指标。
         </li>
         <li>
           <strong>算力门槛就是研究与产业的分界线。</strong>
@@ -1330,7 +1337,7 @@
   <div class="footer-inner">
     <p>人工智能概论大作业 · 第三篇「人工智能应用」· 32 · 围棋国手</p>
     <p class="footer-sub">代码、单元测试与实验脚本全部公开 · 数据由本地实验产出 · 每周四迭代更新</p>
-    <p class="build-info" id="build-info">版本 v1.5 · 构建于 2026-12-17 20:43 · 提交 <a href="https://github.com/dkekrfn/go-research/commit/36e1d0e">36e1d0e</a>（2026-12-17） · 数据 <code>52c74743</code> · <a href="https://github.com/dkekrfn/go-research/commits">更新日志</a></p>
+    <p class="build-info" id="build-info">版本 v1.6 · 构建于 2026-12-18 17:53 · 提交 <a href="https://github.com/dkekrfn/go-research/commit/c409def">c409def</a>（2026-12-18） · 数据 <code>52c74743</code> · <a href="https://github.com/dkekrfn/go-research/commits">更新日志</a></p>
   </div>
 </footer>
 
