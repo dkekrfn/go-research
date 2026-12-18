@@ -3,12 +3,10 @@
 [![CI](https://github.com/dkekrfn/go-research/actions/workflows/ci.yml/badge.svg)](https://github.com/dkekrfn/go-research/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> 课程：人工智能概论（苏州大学）· 大作业
+> 课程：人工智能概论· 大作业
 > 教材对应：第三篇「人工智能应用」第 **32** 节 · 围棋国手（博弈决策）
 > 主题：**从极小极大到 AlphaGo —— 亲手实现 MCTS 的搜索骨架，并用自己的数据回答「去掉深度学习之后还剩下什么」**
-> 说明：项目于 12 月 10 日（上周四）开工，12 月 17 日首次推送至 GitHub。
-> 此前的开发记录保留在本地，自本次推送起按课程要求的每周四节奏提交。
-
+> 说明：项目于 12 月 10 日开始开发，前期代码在本地迭代，12 月 17 日首次推送至 GitHub。因此，GitHub 提交历史并不完整覆盖项目的实际开发周期
 ---
 
 ## AI 使用声明
