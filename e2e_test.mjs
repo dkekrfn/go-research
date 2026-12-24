@@ -334,6 +334,10 @@ const experimentState = await page.evaluate(() => document.documentElement.datas
 check(experimentState === 'ready', `实验数据完成加载（状态：${experimentState}）`);
 const labDetails = await page.locator('#lab-random-detail').textContent();
 check(!!labDetails && !labDetails.includes('等待实验数据'), `实验对比卡片不再停留在占位文案（${labDetails?.trim()}）`);
+await page.waitForFunction(() => {
+  const host = document.getElementById('hero-preview-board');
+  return !!host?.querySelector('svg') && host.querySelectorAll('.preview-grid line').length === 18;
+}, null, { timeout: 5000 }).catch(() => {});
 const heroBoard = await page.evaluate(() => {
   const host = document.getElementById('hero-preview-board');
   return {
