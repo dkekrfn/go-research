@@ -1602,7 +1602,28 @@ function fillChangelog() {
    六、启动
    ============================================================ */
 
-function fillHeroStats(data) {
+
+/** Populate the research index from the same published experiment dataset. */
+function fillResearchOverview(data) {
+  if (!data) return;
+  const cards = [
+    { key: 'random', row: data.win_rate_vs_random, rate: 'win_rate', wins: 'mcts_wins', label: '对纯随机' },
+    { key: 'greedy', row: data.win_rate, rate: 'win_rate', wins: 'mcts_wins', label: '对贪心基线' },
+    { key: 'policy', row: data.policy_prior?.match, rate: 'win_rate', wins: 'cnn_wins', label: 'CNN 策略先验' },
+    { key: 'value', row: data.value_net?.match, rate: 'win_rate', wins: 'value_net_wins', label: 'CNN 价值网络' },
+  ];
+  cards.forEach(({ key, row, rate, wins, label }) => {
+    if (!row || !Number.isFinite(row[rate])) return;
+    const pct = Math.round(row[rate] * 100);
+    const metric = document.getElementById('lab-' + key + '-rate');
+    const bar = document.getElementById('lab-' + key + '-bar');
+    const detail = document.getElementById('lab-' + key + '-detail');
+    if (metric) metric.textContent = pct + '%';
+    if (bar) bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    if (detail) detail.textContent = (row[wins] ?? '—') + '/' + (row.games ?? '—') + ' 胜 · ' + label + ' · ' + (row.simulations ?? '—') + ' 次模拟';
+  });
+}
+\nfunction fillHeroStats(data) {
   const el = document.getElementById('stat-winrate');
   if (el && data?.win_rate_vs_random) {
     el.textContent = `${Math.round(data.win_rate_vs_random.win_rate * 100)}%`;
@@ -1866,7 +1887,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (note) note.textContent = '实验数据尚未生成，请先运行 experiments.py。';
       return;
     }
-    fillHeroStats(data);
+    fillResearchOverview(data);\n    fillHeroStats(data);
     fillThesisCards(data);
     makeCharts(data);
     fillGameTable(data);
