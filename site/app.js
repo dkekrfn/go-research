@@ -1487,6 +1487,49 @@ function fillNeuralResults(data) {
       </div>`;
   }
 
+  if (p) {
+    const train = p.train || {}, holdout = train.holdout || {};
+    const initial = Number(train.initial_loss) || 0;
+    const final = Number(train.final_loss) || 0;
+    const uniformCE = Number(holdout.uniform_baseline_ce) || 0;
+    const cnnCE = Number(holdout.holdout_cross_entropy) || 0;
+    const maxCE = Math.max(uniformCE, cnnCE, 0.001);
+    html += `
+      <section class="nn-story nn-story--policy" aria-label="策略网络实验过程">
+        <div class="nn-story-heading"><span class="nn-story-kicker">Q4 / POLICY PRIOR</span><h3>策略网络：从棋局样本到搜索先验</h3>
+          <p>这条链路已经接通，但当前数据没有证明网络学到了稳定、可泛化的落子偏好。</p></div>
+        <div class="nn-pipeline">
+          <div class="nn-node"><span class="nn-node-index">01</span><strong>自我对弈棋局</strong><small>${train.samples || 0} 个局面快照</small></div>
+          <span class="nn-pipeline-arrow">→</span>
+          <div class="nn-node"><span class="nn-node-index">02</span><strong>小型 CNN</strong><small>3×9×9 · 8 通道</small></div>
+          <span class="nn-pipeline-arrow">→</span>
+          <div class="nn-node"><span class="nn-node-index">03</span><strong>策略先验 P(a)</strong><small>接入 PUCT 搜索</small></div>
+        </div>
+        <div class="nn-evidence-grid">
+          <div class="nn-evidence">
+            <span class="nn-evidence-label">训练交叉熵</span>
+            <strong>${initial.toFixed(3)} <span>→</span> ${final.toFixed(3)}</strong>
+            <small>${final > initial ? '训练损失略升，未呈现下降' : '训练损失下降'}；不应仅凭训练损失判断泛化</small>
+          </div>
+          <div class="nn-evidence">
+            <span class="nn-evidence-label">整局留出交叉熵</span>
+            <strong>${uniformCE.toFixed(3)} <span>→</span> ${cnnCE.toFixed(3)}</strong>
+            <div class="nn-compare-bars">
+              <div><small>均匀基线</small><i><b style="width:${(uniformCE/maxCE*100).toFixed(1)}%"></b></i></div>
+              <div><small>CNN</small><i><b style="width:${(cnnCE/maxCE*100).toFixed(1)}%"></b></i></div>
+            </div>
+            <small>越低越好；仅 2 局留出、48 个局面</small>
+          </div>
+          <div class="nn-evidence">
+            <span class="nn-evidence-label">留出局 Top-1 一致率</span>
+            <strong>${pct(holdout.holdout_top1_agreement)}</strong>
+            <small>48 个未见局面中，模型首选与参考首选一致的比例</small>
+          </div>
+        </div>
+        <p class="nn-story-verdict"><b>读数：</b>留出交叉熵比均匀基线略低，但 Top-1 一致率只有 8.3%；40 次模拟下的对局结果为 8/12，置信区间下限仍低。现阶段只能说“接入成功、证据混合”。</p>
+      </section>`;
+  }
+
   if (v) {
     const m = v.match, h = v.train?.holdout || {}, snr = v.snr?.points || {};
     const s30 = snr.rollout_30 || {}, s120 = snr.rollout_120 || {};
@@ -1508,6 +1551,36 @@ function fillNeuralResults(data) {
           <span class="ws-note">手工评估 vs 价值网络（rollout=30）；rollout=120 时为 ${num(s120.hand_snr)} → ${num(s120.value_net_snr)}</span>
         </div>
       </div>`;
+  }
+
+  if (v) {
+    const holdout = v.train?.holdout || {};
+    const snr = v.snr?.points || {};
+    const s30 = snr.rollout_30 || {}, s120 = snr.rollout_120 || {};
+    const rows = [
+      { label: '留出 MSE（越低越好）', a: Number(holdout.hand_eval_mse)||0, b: Number(holdout.value_net_mse)||0, suffix: '', better: 'lower' },
+      { label: '留出相关系数（越高越好）', a: Number(holdout.hand_eval_corr)||0, b: Number(holdout.value_net_corr)||0, suffix: '', better: 'higher' },
+      { label: 'SNR · rollout 30', a: Number(s30.hand_snr)||0, b: Number(s30.value_net_snr)||0, suffix: '', better: 'higher' },
+      { label: 'SNR · rollout 120', a: Number(s120.hand_snr)||0, b: Number(s120.value_net_snr)||0, suffix: '', better: 'higher' }
+    ];
+    html += `
+      <section class="nn-story nn-story--value" aria-label="价值网络实验结果">
+        <div class="nn-story-heading"><span class="nn-story-kicker">Q5 / VALUE ESTIMATION</span><h3>价值网络：它学会评估局面了吗？</h3>
+          <p>把网络输出与手工评估放在同一组留出局面上比较，避免只看训练过程。</p></div>
+        <div class="nn-value-comparison">
+          ${rows.map((r) => {
+            const max = Math.max(r.a, r.b, 0.001);
+            const aWidth = Math.max(2, r.a/max*100), bWidth = Math.max(2, r.b/max*100);
+            const win = r.better === 'lower' ? r.b < r.a : r.b > r.a;
+            return `<div class="nn-metric-row">
+              <div class="nn-metric-head"><strong>${r.label}</strong><span class="${win?'nn-better':'nn-weaker'}">${r.a.toFixed(3)} → ${r.b.toFixed(3)} · ${win?'CNN 较优':'手工评估较优'}</span></div>
+              <div class="nn-bar-line"><small>手工</small><i><b style="width:${aWidth.toFixed(1)}%"></b></i></div>
+              <div class="nn-bar-line"><small>CNN</small><i><b style="width:${bWidth.toFixed(1)}%"></b></i></div>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="nn-story-verdict"><b>读数：</b>rollout=30 时 CNN 的 SNR 较高，但留出 MSE 与相关系数略逊；rollout=120 时两者接近。12 局对局为 7 胜，样本不足以证明稳定优势。价值网络呈现的是局部指标改善，而不是全面胜出。</div>
+      </section>`;
   }
 
   html += `
