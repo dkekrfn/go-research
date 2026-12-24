@@ -2924,3 +2924,5 @@ html.lenis,html.lenis body{height:auto}
 .legacy-copy-grid article{padding:14px;border:1px solid var(--rule);border-radius:8px}
 .legacy-copy-grid p{margin:8px 0 0}
 @media(max-width:767px){.mcts-story{min-height:0}.legacy-copy-grid{grid-template-columns:1fr}}
+
+.story-heat{fill:rgba(127,227,208,.22);filter:drop-shadow(0 0 16px rgba(127,227,208,.18))}
