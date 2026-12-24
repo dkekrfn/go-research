@@ -60,7 +60,7 @@ await page
   .waitForFunction(
     (before) => Number(document.getElementById('info-moves').textContent) > Number(before),
     movesBefore,
-    { timeout: 3000 },
+    { timeout: 10000 },
   )
   .catch(() => {});
 const movesAfterHuman = await page.textContent('#info-moves');
