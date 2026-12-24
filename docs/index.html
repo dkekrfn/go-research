@@ -21,7 +21,7 @@
       <a href="#howsearch">它怎么想</a>
       <a href="#why-us">为什么是它</a>
       <a href="#play">你来下一子</a>
-      <a href="#takeaway">带它走</a>
+      <a href="#takeaway">带它走</a>\n      <a href="#lab">实验对比</a>
       <a href="#research-appendix">研究附录</a>
       <a href="https://github.com/dkekrfn/go-research" target="_blank" rel="noopener">GitHub ↗</a>
     </div>
@@ -36,6 +36,38 @@
 </div><a class="hero-scroll-cue" href="#howsearch" aria-label="向下滚动到它怎么想"><span></span><small>SCROLL TO EXPLORE</small></a></header>
 
 <main>
+<section class="lab-overview" id="lab" aria-labelledby="lab-title">
+  <div class="lab-inner">
+    <div class="lab-heading">
+      <div><span class="lab-kicker">GO RESEARCH / BENCHMARK EXPLORER</span><h2 id="lab-title">把研究结果放到同一张实验台上</h2><p>不是只展示一个胜率：每组结果都附带对手、样本量与实验入口。不同组的设置不同，不应直接当作同场排名。</p></div>
+      <a class="lab-all-link" href="#results">浏览全部实验 <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="lab-grid">
+      <a class="lab-card lab-card--featured" href="#results" data-lab-card="random">
+        <span class="lab-card-top"><span class="lab-index">01 / BASELINE</span><span class="lab-status">基线对照</span></span>
+        <span class="lab-card-title">MCTS vs 纯随机</span><span class="lab-card-desc">先确认搜索引擎能否稳定胜过随机落子。</span>
+        <span class="lab-metric" id="lab-random-rate">—</span><span class="lab-meter"><i id="lab-random-bar"></i></span><span class="lab-foot" id="lab-random-detail">等待实验数据</span>
+      </a>
+      <a class="lab-card" href="#results" data-lab-card="greedy">
+        <span class="lab-card-top"><span class="lab-index">02 / SEARCH</span><span class="lab-status">搜索收益</span></span>
+        <span class="lab-card-title">MCTS vs 贪心基线</span><span class="lab-card-desc">同一评估函数，只比较是否进行树搜索。</span>
+        <span class="lab-metric" id="lab-greedy-rate">—</span><span class="lab-meter"><i id="lab-greedy-bar"></i></span><span class="lab-foot" id="lab-greedy-detail">等待实验数据</span>
+      </a>
+      <a class="lab-card" href="#nn-results" data-lab-card="policy">
+        <span class="lab-card-top"><span class="lab-index">03 / POLICY</span><span class="lab-status">神经网络先验</span></span>
+        <span class="lab-card-title">CNN 策略先验</span><span class="lab-card-desc">将学习到的落子偏好接入 PUCT 搜索。</span>
+        <span class="lab-metric" id="lab-policy-rate">—</span><span class="lab-meter"><i id="lab-policy-bar"></i></span><span class="lab-foot" id="lab-policy-detail">等待实验数据</span>
+      </a>
+      <a class="lab-card" href="#nn-results" data-lab-card="value">
+        <span class="lab-card-top"><span class="lab-index">04 / VALUE</span><span class="lab-status">神经网络评估</span></span>
+        <span class="lab-card-title">CNN 价值网络</span><span class="lab-card-desc">用自对弈训练的价值估计替换手工评估。</span>
+        <span class="lab-metric" id="lab-value-rate">—</span><span class="lab-meter"><i id="lab-value-bar"></i></span><span class="lab-foot" id="lab-value-detail">等待实验数据</span>
+      </a>
+    </div>
+    <div class="lab-disclaimer"><span class="lab-disclaimer-mark">i</span><span>读数提示：胜率来自各自实验配置和对手，样本量有限；卡片用于定位研究证据，不代表跨实验的公平排行榜。</span><a href="#research-appendix">查看方法与局限 →</a></div>
+  </div>
+</section>
+
 
 
 
