@@ -100,6 +100,10 @@ check(
   stonesAfterAI >= 2,
   `AI 落了子（棋盘上 ${stonesAfterAI} 颗：人 1 + AI 1）`,
 );
+const ledgerAfterAI = Number(await page.textContent('#session-turns'));
+const ledgerSims = Number((await page.textContent('#session-sims')).replace(/,/g, ''));
+check(ledgerAfterAI >= 2, `搜索账本累计正式 AI 搜索（${ledgerAfterAI} 回合，含开局应手）`);
+check(ledgerSims > 0, `搜索账本累计模拟次数有效（${ledgerSims}）`);
 
 // --- 4. 回合应交回玩家 ---
 console.log('\n[4] 回合控制');
@@ -238,6 +242,10 @@ check(
   `悔棋生效（棋子 ${stonesBeforeUndo} → ${stonesAfterUndo}）`,
 );
 check(Number(movesAfterUndo) < stonesBeforeUndo, `悔棋后手数回退（${movesAfterUndo}）`);
+const turnAfterUndo = (await page.textContent('#turn-text'))?.trim();
+check(/轮到黑棋（你）|轮到白棋（你）/.test(turnAfterUndo), `悔棋后回到玩家回合（${turnAfterUndo}）`);
+const ledgerAfterUndo = Number(await page.textContent('#session-turns'));
+check(ledgerAfterUndo === 1, `悔棋同步回退最近一次 AI 搜索记录（剩余 ${ledgerAfterUndo} 回合）`);
 
 await page.click('#btn-new');
 await page.waitForTimeout(300);
@@ -245,6 +253,8 @@ const movesAfterNew = await page.textContent('#info-moves');
 check(Number(movesAfterNew) === 0, `新开一局已重置（手数 ${movesAfterNew}）`);
 const stonesAfterNew = await page.locator('#board .stone').count();
 check(stonesAfterNew === 0, `新开一局后棋盘已清空（${stonesAfterNew} 颗子）`);
+const ledgerAfterNew = Number(await page.textContent('#session-turns'));
+check(ledgerAfterNew === 0, `新开一局清空搜索账本（${ledgerAfterNew}）`);
 
 // --- 6. 图表必须真的画出来 ---
 // 这个项目栽过两次"静默失效"：容器在、样式对、内容是空的。
