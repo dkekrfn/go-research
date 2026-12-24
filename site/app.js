@@ -2099,6 +2099,9 @@ function initHeroPreview() {
   </svg>`;
   const stonesLayer = host.querySelector('.preview-stones');
   const heatLayer = host.querySelector('.preview-heat-layer');
+  const moveLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  moveLayer.setAttribute('class', 'preview-move-lines');
+  heatLayer.after(moveLayer);
   const render = (animateLast = false) => {
     let stones = '';
     for (let i = 0; i < board.n; i++) {
@@ -2113,7 +2116,10 @@ function initHeroPreview() {
     if (board.lastMove >= 0) {
       const x = pad + (board.lastMove % 9) * gap, y = pad + Math.floor(board.lastMove / 9) * gap;
       heatLayer.innerHTML = `<circle class="preview-heat" cx="${x}" cy="${y}" r="23"/>`;
-    } else heatLayer.innerHTML = '';
+      moveLayer.innerHTML = animateLast
+        ? `<path class="preview-move-line" d="M ${x-17} ${y} H ${x+17} M ${x} ${y-17} V ${y+17}"/>`
+        : '';
+    } else { heatLayer.innerHTML = ''; moveLayer.innerHTML = ''; }
     if (status) status.textContent = count ? `合法着法演示 · 第 ${count} 手` : '准备开始';
   };
   const reset = () => { board = new GoBoard(9); count = 0; render(false); };
