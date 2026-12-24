@@ -2078,7 +2078,7 @@ function initHeroPreview() {
     for(let i=0;i<board.n;i++){const v=board.cells[i];if(!v)continue;const x=pad+(i%9)*gap,y=pad+Math.floor(i/9)*gap;stones+=`<circle class="${v===BLACK?'preview-black':'preview-white'}" cx="${x}" cy="${y}" r="12"/>`;}
     let marker='';if(board.lastMove>=0){const x=pad+(board.lastMove%9)*gap,y=pad+Math.floor(board.lastMove/9)*gap;marker=`<circle class="preview-last" cx="${x}" cy="${y}" r="3"/>`;}
     let halo='';if(heat>=0){const x=pad+(heat%9)*gap,y=pad+Math.floor(heat/9)*gap;halo=`<circle class="preview-heat" cx="${x}" cy="${y}" r="24"/>`;}
-    host.innerHTML=`<svg viewBox="0 0 292 292" aria-hidden="true"><rect class="preview-board-bg" x="1" y="1" width="290" height="290" rx="8"/><g class="preview-grid">${lines}</g>${stars}${halo}${stones}${marker}</svg>`;
+    host.innerHTML=`<svg viewBox="0 0 292 292" aria-hidden="true"><defs><radialGradient id="previewHeatGradient"><stop offset="0%" stop-color="#a7fff0" stop-opacity=".9"/><stop offset="42%" stop-color="#35cbb4" stop-opacity=".42"/><stop offset="100%" stop-color="#087f78" stop-opacity="0"/></radialGradient></defs><rect class="preview-board-bg" x="1" y="1" width="290" height="290" rx="8"/><g class="preview-grid">${lines}</g>${stars}<g class="preview-heat-layer">${halo}</g><g class="preview-stones">${stones}${marker}</g></svg>`;
     if(status)status.textContent=count?`合法着法演示 · 第 ${count} 手`:'准备开始';
   };
   const reset=()=>{board=new GoBoard(9);count=0;heat=-1;render();};
@@ -2087,7 +2087,7 @@ function initHeroPreview() {
   const start=()=>{if(timer!==null||reduced)return;reset();timer=setInterval(play,1200);};
   reset();
   if(reduced){if(status)status.textContent='静态预览 · 已减少动效';return;}
-  if('IntersectionObserver'in window){observer=new IntersectionObserver(entries=>entries.forEach(e=>e.isIntersecting?start():stop()),{threshold:.15});observer.observe(host);}else start();
+  if('IntersectionObserver'in window){observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){host.classList.add('is-revealed');start();}else stop();}),{threshold:.15});observer.observe(host);}else{host.classList.add('is-revealed');start();}
   document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
 }
 
@@ -2188,36 +2188,34 @@ function initMotionReveals(){
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  initHeroPreview();
-  renderMCTSDiagram();
-  initMCTSNarrative();
-  initPlayFocus();
-  initMotionReveals();
-  fillChangelog();
-  new GameController();
-
   loadData().then((data) => {
     if (!data) {
       document.documentElement.dataset.experimentData = 'error';
-      document.querySelectorAll('[id$="-detail"]').forEach((el) => {
-        if (el.id.startsWith('lab-')) el.textContent = '数据暂不可读取，请刷新后重试';
+      document.querySelectorAll('[id$="-detail"]').forEach(el => {
+        if (el.textContent.includes('等待实验数据')) el.textContent = '数据暂时无法读取，请查看研究附录';
       });
       const note = document.getElementById('note-ladder');
-      if (note) note.textContent = '实验数据暂不可读取；请检查网络后刷新页面。';
-      console.error('[research-site] 未能读取内联实验数据或 data.json');
+      if (note) note.textContent = '实验数据读取失败；请查看研究附录中的数据文件与口径。';
       return;
     }
-    fillResearchOverview(data);
-    fillHeroStats(data);
-    fillThesisCards(data);
-    makeCharts(data);
-    fillGameTable(data);
-    fillNeuralResults(data);
-    document.documentElement.dataset.experimentData = 'ready';
-    document.querySelectorAll('[id$="-detail"]').forEach((el) => {
-      if (el.id.startsWith('lab-') && el.textContent.trim() === '等待实验数据') {
-        el.textContent = '数据已载入，详见下方实验记录';
-      }
-    });
+    try {
+      fillResearchOverview(data); fillHeroStats(data); fillThesisCards(data);
+      makeCharts(data); fillGameTable(data); fillNeuralResults(data);
+      document.documentElement.dataset.experimentData = 'ready';
+    } catch (error) {
+      document.documentElement.dataset.experimentData = 'partial';
+      console.error('[research-site] 实验数据渲染失败：', error);
+    }
+  }).catch(error => {
+    document.documentElement.dataset.experimentData = 'error';
+    console.error('[research-site] 实验数据启动失败：', error);
   });
+  const safely = (name, fn) => { try { fn(); } catch (error) { console.error('[research-site] '+name+' 初始化失败：', error); } };
+  safely('Hero preview', initHeroPreview);
+  safely('MCTS diagram', renderMCTSDiagram);
+  safely('MCTS narrative', initMCTSNarrative);
+  safely('Play focus', initPlayFocus);
+  safely('Motion reveals', initMotionReveals);
+  safely('Changelog', fillChangelog);
+  safely('Game controller', () => new GameController());
 });
