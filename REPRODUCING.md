@@ -1,0 +1,67 @@
+# 实验复现与数据核验
+
+本文说明如何从仓库中的实验脚本重建网站数据。实验计算量较大；完整重跑可能需要数小时，建议先阅读每个脚本顶部的实验口径和参数，再按需运行。
+
+## 环境
+
+- Python 3.11+（当前记录数据由 Python 3.13 运行）
+- 项目主要实验代码使用 Python 标准库；PDF 报告构建另需 `reportlab` 与 `markdown`
+- 不需要下载职业棋谱或外部模型权重
+
+## 实验入口
+
+从仓库根目录执行：
+
+```bash
+# 主实验：基线胜率、算力阶梯、叶子评估与搜索分布等
+python experiments.py
+
+# 神经网络两组独立实验
+python experiment_policy.py
+python experiment_value.py
+
+# 特征级信噪比分析
+python experiment_feature_snr.py
+
+# 汇总 data_parts、内联网站数据并同步 docs/
+python build_site.py
+
+# 检查数据分片、发布数据、战绩和技术报告是否一致
+python validate_results.py
+```
+
+`experiments.py` 写入主数据；策略网络、价值网络和特征 SNR 脚本会将结果写入 `data_parts/`，并保留原始日志到 `logs/`。最后运行 `build_site.py`，按现有分片合并顺序更新根目录 `data.json`、`site/data.json` 和页面内联数据。不要手工编辑生成后的 `site/data.json`。
+
+## 当前数据记录的关键配置
+
+| 实验 | 配置 / 采样规模 | 随机种子入口 |
+|---|---|---|
+| 主胜率 | 9×9、komi 7.5、MCTS 200 模拟；贪心 12 局、随机 6 局 | `experiments.py` 中 `experiment_win_rate` 默认 seed=2026；随机对照显式 seed=2027 |
+| CNN 策略先验 | 12 局自对弈、每局最多 24 个快照、标签搜索 80 模拟、40 模拟对照、留出 2 局 | `collect_policy_samples` 默认 base_seed=3000 |
+| CNN 价值网络 | 8 局自对弈、每局最多 16 个快照、40 模拟、留出 1 局 | `collect_value_samples` 默认 base_seed=6000 |
+| 特征级 SNR | 40 个局面、每局面 8 条 rollout 轨迹、重复测量 | `experiment_feature_snr.py` 中各采样函数的 seed 默认值；总配置写入 `data_parts/_part_featuresnr.json` |
+
+以上种子是脚本中的默认/显式种子入口。历史数据文件没有为每个子实验单独序列化完整 seed manifest，因此不能仅凭 `data.json` 证明每个历史随机流；严谨复现应同时固定 Git 提交、Python 版本和脚本参数。后续实验建议将每个 seed 与运行环境一并写入对应结果 JSON 的 `config` 或 `meta` 字段。
+
+## 如何判断是不是同一份数据
+
+- 页面底部的 data fingerprint 是合并后 JSON 内容的 SHA-256 短指纹。
+- `data.json` 与 `site/data.json` 应完全一致。
+- `data_parts/*.json` 是实验分片来源；构建脚本会把它们合并到发布数据。
+- `python validate_results.py` 会检查数据文件一致性、分片是否已合并、胜率是否与胜局/总局数吻合，以及技术报告中的关键结果是否同步。
+- 该检查只验证数据链条和文档一致性，不会重新跑对局，也不证明实验方法没有偏差。
+
+## 单元测试与网站发布
+
+```bash
+python -m unittest test_go_board test_mcts_correctness test_cnn -v
+node --input-type=module --check < site/go.js
+node --input-type=module --check < site/app.js
+node --check e2e_test.mjs
+```
+
+GitHub Actions 的 CI 会执行单元测试、JavaScript 语法检查和数据一致性检查。GitHub Pages 发布会从 `site/` 构建；技术报告 HTML/PDF 由 `TECHNICAL_REPORT.md` 自动生成。
+
+## 研究边界
+
+本项目使用 9×9 棋盘、区域法近似计分和有限局数的弱基线对照。复现相同代码和参数，只能重现本项目的实验口径；不能据此宣称复现 AlphaGo/AlphaZero，也不能把这些结果外推为标准 19×19 围棋棋力。
