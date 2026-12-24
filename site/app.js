@@ -423,7 +423,7 @@ class GameController {
     this.busy = false;
     // 悔棋按完整一轮处理：撤回玩家落子与 AI 应手；若 AI 仍在思考，
     // 同样撤回玩家刚下的一手，并让旧搜索结果失效。
-    const steps = Math.min(this.history.length, wasBusy ? 2 : (this.history.length > 1 ? 2 : 1));
+    const steps = Math.min(this.history.length, wasBusy ? 1 : (this.history.length > 1 ? 2 : 1));
     for (let n = 0; n < steps; n++) {
       const snapshot = this.history.pop();
       this.board = snapshot.board;
