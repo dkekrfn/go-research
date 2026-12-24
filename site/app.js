@@ -2069,26 +2069,77 @@ function initHeroPreview() {
   if (!host || host.dataset.ready) return;
   host.dataset.ready = '1';
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let board = new GoBoard(9), count = 0, timer = null, observer = null, heat = -1;
-  const render = () => {
-    const pad=18, gap=32, edge=pad+8*gap;
-    let lines='', stones='', stars='';
-    for(let n=0;n<9;n++){const p=pad+n*gap;lines+=`<line x1="${pad}" y1="${p}" x2="${edge}" y2="${p}"/><line x1="${p}" y1="${pad}" x2="${p}" y2="${edge}"/`;}
-    [2,4,6].forEach(r=>[2,4,6].forEach(c=>{if((r===4&&c===4)||(r!==4&&c!==4))stars+=`<circle class="preview-star" cx="${pad+c*gap}" cy="${pad+r*gap}" r="2"/>`;}));
-    for(let i=0;i<board.n;i++){const v=board.cells[i];if(!v)continue;const x=pad+(i%9)*gap,y=pad+Math.floor(i/9)*gap;stones+=`<circle class="${v===BLACK?'preview-black':'preview-white'}" cx="${x}" cy="${y}" r="12"/>`;}
-    let marker='';if(board.lastMove>=0){const x=pad+(board.lastMove%9)*gap,y=pad+Math.floor(board.lastMove/9)*gap;marker=`<circle class="preview-last" cx="${x}" cy="${y}" r="3"/>`;}
-    let halo='';if(heat>=0){const x=pad+(heat%9)*gap,y=pad+Math.floor(heat/9)*gap;halo=`<circle class="preview-heat" cx="${x}" cy="${y}" r="24"/>`;}
-    host.innerHTML=`<svg viewBox="0 0 292 292" aria-hidden="true"><defs><radialGradient id="previewHeatGradient"><stop offset="0%" stop-color="#a7fff0" stop-opacity=".9"/><stop offset="42%" stop-color="#35cbb4" stop-opacity=".42"/><stop offset="100%" stop-color="#087f78" stop-opacity="0"/></radialGradient></defs><rect class="preview-board-bg" x="1" y="1" width="290" height="290" rx="8"/><g class="preview-grid">${lines}</g>${stars}<g class="preview-heat-layer">${halo}</g><g class="preview-stones">${stones}${marker}</g></svg>`;
-    if(status)status.textContent=count?`合法着法演示 · 第 ${count} 手`:'准备开始';
+  let board = new GoBoard(9), count = 0, timer = null, observer = null;
+  const pad = 18, gap = 32, edge = pad + 8 * gap;
+  let lines = '', stars = '', grain = '';
+  for (let n = 0; n < 9; n++) {
+    const p = pad + n * gap;
+    lines += `<line x1="${pad}" y1="${p}" x2="${edge}" y2="${p}"/><line x1="${p}" y1="${pad}" x2="${p}" y2="${edge}"/>`;
+  }
+  [2,4,6].forEach(r => [2,4,6].forEach(c => {
+    if ((r === 4 && c === 4) || (r !== 4 && c !== 4))
+      stars += `<circle class="preview-star" cx="${pad+c*gap}" cy="${pad+r*gap}" r="2.2"/>`;
+  }));
+  for (let n = 0; n < 9; n++) {
+    const y = 28 + n * 29;
+    grain += `<path d="M 8 ${y} C 70 ${y-5}, 155 ${y+5}, 284 ${y-2}"/>`;
+  }
+  host.innerHTML = `<svg viewBox="0 0 292 292" aria-hidden="true">
+    <defs>
+      <radialGradient id="previewHeatGradient"><stop offset="0%" stop-color="#fff0b7" stop-opacity=".65"/><stop offset="48%" stop-color="#d08a35" stop-opacity=".28"/><stop offset="100%" stop-color="#9a5b20" stop-opacity="0"/></radialGradient>
+      <radialGradient id="previewBlackStone" cx="35%" cy="28%"><stop offset="0%" stop-color="#666"/><stop offset="35%" stop-color="#202020"/><stop offset="100%" stop-color="#050505"/></radialGradient>
+      <radialGradient id="previewWhiteStone" cx="32%" cy="25%"><stop offset="0%" stop-color="#fff"/><stop offset="65%" stop-color="#f3ead8"/><stop offset="100%" stop-color="#c9bda8"/></radialGradient>
+    </defs>
+    <rect class="preview-board-bg" x="1" y="1" width="290" height="290" rx="8"/>
+    <g class="preview-wood-grain">${grain}</g>
+    <g class="preview-grid">${lines}</g>
+    <g class="preview-stars">${stars}</g>
+    <g class="preview-heat-layer"></g>
+    <g class="preview-stones"></g>
+  </svg>`;
+  const stonesLayer = host.querySelector('.preview-stones');
+  const heatLayer = host.querySelector('.preview-heat-layer');
+  const render = (animateLast = false) => {
+    let stones = '';
+    for (let i = 0; i < board.n; i++) {
+      const v = board.cells[i];
+      if (!v) continue;
+      const x = pad + (i % 9) * gap, y = pad + Math.floor(i / 9) * gap;
+      const isLast = i === board.lastMove;
+      stones += `<circle class="${v === BLACK ? 'preview-black' : 'preview-white'}${animateLast && isLast ? ' preview-new-stone' : ''}" cx="${x}" cy="${y}" r="12"/>`;
+      if (isLast) stones += `<circle class="preview-last" cx="${x}" cy="${y}" r="3"/>`;
+    }
+    stonesLayer.innerHTML = stones;
+    if (board.lastMove >= 0) {
+      const x = pad + (board.lastMove % 9) * gap, y = pad + Math.floor(board.lastMove / 9) * gap;
+      heatLayer.innerHTML = `<circle class="preview-heat" cx="${x}" cy="${y}" r="23"/>`;
+    } else heatLayer.innerHTML = '';
+    if (status) status.textContent = count ? `合法着法演示 · 第 ${count} 手` : '准备开始';
   };
-  const reset=()=>{board=new GoBoard(9);count=0;heat=-1;render();};
-  const play=()=>{if(count>=4){reset();return;}const moves=board.legalMoves().filter(m=>m>=0);if(!moves.length){reset();return;}const move=moves[Math.floor(Math.random()*moves.length)];board=board.play(move);heat=move;count++;render();};
-  const stop=()=>{if(timer!==null){clearInterval(timer);timer=null;}};
-  const start=()=>{if(timer!==null||reduced)return;reset();timer=setInterval(play,1200);};
+  const reset = () => { board = new GoBoard(9); count = 0; render(false); };
+  const play = () => {
+    if (count >= 4) { reset(); return; }
+    const moves = board.legalMoves().filter(m => m >= 0);
+    if (!moves.length) { reset(); return; }
+    const move = moves[Math.floor(Math.random() * moves.length)];
+    board = board.play(move); count++; render(true);
+  };
+  const stop = () => { if (timer !== null) { clearInterval(timer); timer = null; } };
+  const start = () => { if (timer === null && !reduced) timer = setInterval(play, 1200); };
   reset();
-  if(reduced){if(status)status.textContent='静态预览 · 已减少动效';return;}
-  if('IntersectionObserver'in window){observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){host.classList.add('is-revealed');start();}else stop();}),{threshold:.15});observer.observe(host);}else{host.classList.add('is-revealed');start();}
-  document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+  if (reduced) {
+    host.classList.add('is-revealed');
+    if (status) status.textContent = '静态预览 · 已减少动效';
+    return;
+  }
+  if ('IntersectionObserver' in window) {
+    observer = new IntersectionObserver(entries => entries.forEach(e => {
+      if (e.isIntersecting) { host.classList.add('is-revealed'); start(); }
+      else stop();
+    }), { threshold: .15 });
+    observer.observe(host);
+  } else { host.classList.add('is-revealed'); start(); }
+  document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
 }
 
 
