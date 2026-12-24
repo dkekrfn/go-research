@@ -31,9 +31,10 @@
 
 <header class="hero hero--cinematic hero-intro" id="top">
 <div class="hero-opening-stone" aria-hidden="true"></div>
+<svg class="hero-opening-grid" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g><path style="--line-order:0" d="M450 450H800 M450 450H100"/><path style="--line-order:0" d="M450 450V800 M450 450V100"/><path style="--line-order:1" d="M450 362.5H800 M450 362.5H100"/><path style="--line-order:1" d="M362.5 450V800 M362.5 450V100"/><path style="--line-order:2" d="M450 537.5H800 M450 537.5H100"/><path style="--line-order:2" d="M537.5 450V800 M537.5 450V100"/><path style="--line-order:3" d="M450 275H800 M450 275H100"/><path style="--line-order:3" d="M275 450V800 M275 450V100"/><path style="--line-order:4" d="M450 625H800 M450 625H100"/><path style="--line-order:4" d="M625 450V800 M625 450V100"/><path style="--line-order:5" d="M450 187.5H800 M450 187.5H100"/><path style="--line-order:5" d="M187.5 450V800 M187.5 450V100"/><path style="--line-order:6" d="M450 712.5H800 M450 712.5H100"/><path style="--line-order:6" d="M712.5 450V800 M712.5 450V100"/><path style="--line-order:7" d="M450 100H800 M450 100H100"/><path style="--line-order:7" d="M100 450V800 M100 450V100"/><path style="--line-order:8" d="M450 800H800 M450 800H100"/><path style="--line-order:8" d="M800 450V800 M800 450V100"/></g></svg>
 <div class="hero-inner hero-inner--cinematic">
 <div class="hero-copy"><p class="eyebrow">人工智能概论 · 大作业 · 第三篇 32</p><h1>看得见 AI 思考过程的围棋人机</h1><p class="lede">别再只看 AI 落子。打开网页就能下，它每一步在权衡什么，全画给你看。</p><div class="hero-actions"><a class="btn btn--primary" href="#play">开一局</a><a class="hero-secondary" href="#howsearch">向下滚动，先看它怎么想</a></div><div class="hero-note"><span class="pill">先体验，再看证据</span><p>无需安装。先亲手下一局；完整实验、数据口径与研究结论统一收录在页面末尾的 PDF 报告中。</p></div></div>
-<div class="hero-preview-wrap"><div class="hero-preview-heading"><span class="live-dot"></span>落子过程预览 <span class="hero-preview-label">9 × 9 · 只读演示</span></div><div class="hero-preview-board" id="hero-preview-board" role="img" aria-label="AI 自动对弈预览棋盘"></div><div class="hero-preview-foot"><span id="hero-preview-status">准备开始</span><span>独立棋盘 · 随机合法着法演示</span></div></div>
+<div class="hero-preview-wrap"><div class="hero-preview-heading"><span class="live-dot"></span>AI 思考预览 <span class="hero-preview-label">9 × 9 · 只读演示</span></div><div class="hero-preview-board" id="hero-preview-board" role="img" aria-label="AI 自动对弈预览棋盘"></div><div class="hero-preview-foot"><span id="hero-preview-status">准备开始</span><span>独立棋盘 · 随机合法着法动画</span></div></div>
 <div class="hero-stats" aria-label="研究数据概览"><div class="stat"><div class="stat-value" id="stat-winrate">—</div><div class="stat-label">MCTS 对纯随机对手胜率</div></div><div class="stat"><div class="stat-value" id="stat-snr">—</div><div class="stat-label">叶子值信噪比：rollout 10 → 120</div></div><div class="stat"><div class="stat-value" id="stat-tests">33</div><div class="stat-label">单元测试通过（规则 20 + 引擎 13）</div></div><div class="stat"><div class="stat-value" id="stat-branches">—</div><div class="stat-label">开局根节点候选分支</div></div></div>
 </div><a class="hero-scroll-cue" href="#howsearch" aria-label="向下滚动到它怎么想"><span></span><small>SCROLL TO EXPLORE</small></a></header>
 
@@ -142,11 +143,11 @@
 <div class="act-divider act-divider--four"><span>第四幕</span><h2>带它走</h2><p>把一次对弈带回课堂、棋桌与自己的探索。</p></div>
 <section class="section section--alt" id="takeaway">
   <div class="section-inner">
-    <div class="section-head"><span class="section-num">04</span><h2>谁适合用它</h2></div>
+    <div class="section-head"><span class="section-num">04</span><h2>谁在用它</h2></div>
     <div class="takeaway-grid">
-      <div><h3>课程教师与学生</h3><p>把 MCTS 从课本变成可操作实验：调模拟次数、看搜索分布、比较结果。</p></div>
-      <div><h3>棋类产品与教具团队</h3><p>复用搜索与可视化思路，快速验证五子棋等规则相近的教学原型。</p></div>
-      <div><h3>游戏 AI / 决策研发者</h3><p>参考算力预算、候选动作解释和实验评估方式；不是开箱即用的商业引擎。</p></div>
+      <div><h3>AI 课的学生</h3><p>学完“围棋国手”那一节，来这里亲手验证。</p></div>
+      <div><h3>围棋爱好者</h3><p>想知道 AI 为什么这样下，来开一局看热力图。</p></div>
+      <div><h3>科普受众</h3><p>把 AlphaGo 纪录片里没演的部分，亲眼看到。</p></div>
     </div>
     <div class="application-heading"><span class="eyebrow">WHERE THE METHOD CAN GO</span><h3>从棋类同族，到游戏决策，再到真实世界</h3><p>每次迁移都要说清：哪些方法可以继承，哪些模型必须重做。</p></div>
     <div class="application-grid">
