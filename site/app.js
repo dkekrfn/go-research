@@ -499,10 +499,9 @@ class GameController {
     const myId = this._analysisId;
     const boardAtStart = this.board;
 
-    // 每手的模拟次数：80 个候选点分 400 次，平均每点 5 次，
-    // 前 3 名的分布才有区分度（120 次时全是 1.8% 这种没意义的数）。
-    // 推演 3 手共 3×400=1200 次，分批跑不会卡住页面。
-    const sims = Math.max(400, this.simulations * 3);
+    // 预测面板使用独立、封顶的分析预算，避免高难度档把 3 层预测放大成数万次模拟。
+    // 正式 AI 落子仍严格使用上方选择的 200 / 600 / 2000 次。
+    const sims = Math.min(800, Math.max(400, this.simulations));
     const PLY = 3;
 
     const t0 = performance.now();
