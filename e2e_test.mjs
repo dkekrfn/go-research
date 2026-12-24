@@ -352,13 +352,18 @@ check(actVisibility.reportPdf.endsWith('reports/go-research-technical-report.pdf
 
 const disclosureState = await page.evaluate(() => ({
   candidateClosed: !document.querySelector('.mcts-demo-disclosure')?.open,
+  explanationClosed: !document.querySelector('.mcts-explanation-disclosure')?.open,
   actTwoClosed: !document.querySelector('.act-disclosure')?.open,
 }));
-check(disclosureState.candidateClosed && disclosureState.actTwoClosed, '候选演示与第二幕默认收起');
+check(disclosureState.candidateClosed && disclosureState.explanationClosed && disclosureState.actTwoClosed, '算法详解、候选演示与第二幕默认收起');
+await page.locator('.algorithm-jump').click();
+check(await page.locator('.mcts-explanation-disclosure').evaluate(el => el.open), '点击算法跳转入口会展开详解');
 await page.locator('.mcts-demo-disclosure > summary').click();
-check(await page.locator('.mcts-demo-disclosure').evaluate(el => el.open), '点击一句话可展开实时候选演示');
+check(await page.locator('.mcts-demo-disclosure').evaluate(el => el.open), '详解内点击一句话可展开实时候选演示');
 await page.locator('.mcts-demo-disclosure > summary').click();
 check(!(await page.locator('.mcts-demo-disclosure').evaluate(el => el.open)), '再次点击可收起实时候选演示');
+await page.locator('.mcts-explanation-disclosure > summary').click();
+check(!(await page.locator('.mcts-explanation-disclosure').evaluate(el => el.open)), '再次点击可收起算法详解');
 await page.locator('.act-disclosure > summary').click();
 check(await page.locator('.act-disclosure').evaluate(el => el.open), '点击第二幕简介可展开内容');
 await page.locator('.act-disclosure > summary').click();
