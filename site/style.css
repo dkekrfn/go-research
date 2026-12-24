@@ -3814,3 +3814,6 @@ main > #technical-report { order: 100; }
   .research-appendix>summary small { grid-column: 1 / 3; grid-row: 2; line-height: 1.6; }
   .research-appendix-action { grid-column: 1 / 3; grid-row: 3; justify-self: start; margin-top: 5px; }
 }
+
+/* Keep the always-visible second act after the first-act MCTS section. */
+main > .act-two-block { order: 15; }
