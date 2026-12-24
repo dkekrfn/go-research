@@ -38,3 +38,20 @@ jobs:
           node --input-type=module --check < site/go.js
           node --input-type=module --check < site/app.js
           node --check e2e_test.mjs
+
+      - name: Install Playwright
+        run: npm install --no-save playwright
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser end-to-end tests
+        run: |
+          python -m http.server 8765 --directory site > /tmp/go-research-site.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID' EXIT
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/index.html > /dev/null; then break; fi
+            sleep 1
+          done
+          SITE_URL=http://127.0.0.1:8765/index.html node e2e_test.mjs
