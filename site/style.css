@@ -3101,3 +3101,52 @@ main > #technical-report{order:59}
 @media (prefers-reduced-motion: reduce) {
   .nn-story *, .nn-story *::before, .nn-story *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+
+/* ---------- 本局搜索账本：只记录正式 AI 应手 ---------- */
+.session-ledger {
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid var(--rule, rgba(255,255,255,.12));
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(127,227,208,.07), rgba(255,255,255,.018));
+}
+.session-ledger-head { margin-bottom: 14px; }
+.session-ledger-head .lab-kicker { margin-bottom: 5px; }
+.session-ledger-head h3 { margin: 0 0 6px; font-size: 17px; }
+.session-ledger-head p, .session-ledger-foot {
+  margin: 0;
+  color: var(--ink-soft, #a8b1c0);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.session-ledger-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 8px;
+}
+.session-ledger-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 11px;
+  border-radius: 7px;
+  background: rgba(0,0,0,.16);
+}
+.session-ledger-grid span {
+  color: var(--ink-soft, #a8b1c0);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.session-ledger-grid strong {
+  font-size: clamp(18px, 2vw, 23px);
+  font-variant-numeric: tabular-nums;
+}
+.session-ledger-foot { margin-top: 12px; }
+.session-ledger-foot b { color: var(--accent, #7fe3d0); font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) {
+  .session-ledger { padding: 13px; }
+  .session-ledger-grid { gap: 6px; }
+  .session-ledger-grid > div { padding: 9px; }
+}
