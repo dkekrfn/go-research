@@ -3408,3 +3408,83 @@ main > .legacy-copy { display:none !important; }
 .hero-preview-board .preview-grid{opacity:1}
 @media(max-width:767px){.hero-preview-board .preview-grid line{animation:hero-board-grid-in .3s ease .2s forwards}}
 @media(prefers-reduced-motion:reduce){.hero-preview-board .preview-grid line{animation:none;stroke-dashoffset:0}.takeaway-data{animation:none}}
+
+
+/* Four-act presentation: keep research detail in the report, not in the scroll story. */
+main > .legacy-copy,
+main > .part-divider,
+main > #lab,
+main > #thesis,
+main > #lineage,
+main > #whysearch,
+main > #leaf,
+main > #results,
+main > #limits,
+main > #roadmap,
+main > #changelog,
+main > #refs,
+main > #alphachip,
+main > .act-divider--appendix {
+  display: none !important;
+}
+main > #technical-report { order: 100; }
+#takeaway .application-heading,
+#takeaway .application-grid,
+#takeaway .alphachip-bridge,
+#takeaway .takeaway-quote {
+  display: none !important;
+}
+.hero-stats { display: none !important; }
+
+/* Opening shot: one stone, ink ripple, then 9×9 lines drawn out from the center. */
+.hero-intro:before { display: none !important; }
+.hero-opening-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: .2;
+}
+.hero-opening-grid path {
+  fill: none;
+  stroke: rgba(127,227,208,.82);
+  stroke-width: 1.25;
+  stroke-dasharray: 350;
+  stroke-dashoffset: 350;
+  animation: hero-grid-line .6s cubic-bezier(.2,.7,.2,1) forwards;
+  animation-delay: calc(.65s + var(--line-order) * .035s);
+}
+@keyframes hero-grid-line { to { stroke-dashoffset: 0; } }
+.hero-opening-stone {
+  z-index: 3;
+  animation: opening-drop .5s 0s cubic-bezier(.2,.75,.2,1) forwards;
+}
+.hero-opening-stone:after {
+  animation: opening-ripple .95s .5s ease-out forwards;
+}
+.hero-inner--cinematic { position: relative; z-index: 2; }
+.hero-copy { animation: hero-rise .65s 1.95s both; }
+.hero-preview-wrap { animation: hero-rise .65s 2.1s both; }
+.hero-intro h1 { animation: hero-title-in .65s 1.68s both; }
+.hero-scroll-cue { animation: hero-rise .5s 2.45s both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-opening-stone,
+  .hero-opening-stone:after,
+  .hero-opening-grid path,
+  .hero-copy,
+  .hero-preview-wrap,
+  .hero-intro h1,
+  .hero-scroll-cue {
+    animation: none !important;
+  }
+  .hero-opening-stone { transform: translate(-50%,0); }
+  .hero-opening-grid path { stroke-dashoffset: 0; }
+  .hero-copy, .hero-preview-wrap { opacity: 1; transform: none; }
+}
+@media (max-width: 767px) {
+  .hero-opening-grid { opacity: .12; }
+  #takeaway .takeaway-grid { grid-template-columns: 1fr; }
+}
