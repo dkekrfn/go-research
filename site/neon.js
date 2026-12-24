@@ -67,6 +67,7 @@
      顶部统计数字（100%、4.70→0.80）加载后轻微发光呼吸，
      提示它们是"活"的指标。 */
   function initStatGlow() {
+    if (REDUCED) return;
     const stats = document.querySelectorAll('.stat-value');
     if (!stats.length) return;
     stats.forEach((el, i) => {
