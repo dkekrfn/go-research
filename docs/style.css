@@ -2767,3 +2767,20 @@ main > .act-divider--appendix { order: 45; }
 }
 
 .anchor-alias { display:block; position:relative; top:-84px; height:0; visibility:hidden; }
+
+
+/* Phase 2: cinematic Hero, isolated from the playable board and MCTS. */
+.hero--cinematic{position:relative;min-height:calc(100svh - 64px);padding:76px 32px 72px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse 70% 55% at 76% 38%,rgba(127,227,208,.11),transparent 68%),linear-gradient(145deg,#080b10,#0b1117 58%,#0a0c10)}
+.hero--cinematic:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.22;background-image:linear-gradient(rgba(127,227,208,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(127,227,208,.07) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(90deg,transparent,black 45%,black)}
+.hero-inner--cinematic{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr);gap:32px 6%;align-items:center}
+.hero-copy{animation:hero-rise .85s .2s both}.hero-copy .lede{max-width:620px;margin-bottom:28px}.hero-copy .hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:20px;margin-bottom:26px}
+.hero-preview-wrap{padding:18px;border:1px solid rgba(127,227,208,.22);border-radius:14px;background:linear-gradient(145deg,rgba(20,30,37,.94),rgba(9,14,19,.94));box-shadow:0 24px 80px rgba(0,0,0,.45),0 0 55px rgba(127,227,208,.08);animation:hero-rise .9s .4s both}
+.hero-preview-heading,.hero-preview-foot{display:flex;align-items:center;gap:9px;color:var(--ink-soft);font-size:12px;letter-spacing:.04em}.hero-preview-label{margin-left:auto;color:var(--ink-faint)}.live-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.hero-preview-board{max-width:390px;margin:12px auto 8px}.hero-preview-board svg{display:block;width:100%;height:auto}
+.preview-board-bg{fill:#17232a;stroke:rgba(127,227,208,.18)}.preview-grid line{stroke:rgba(199,220,216,.62);stroke-width:1}.preview-star{fill:rgba(199,220,216,.8)}.preview-black{fill:#10161c;stroke:#52616a;stroke-width:.8;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}.preview-white{fill:#e9f0ed;stroke:#a9b7b2;stroke-width:.8;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}.preview-heat{fill:rgba(127,227,208,.17);stroke:rgba(127,227,208,.65);stroke-width:1;animation:preview-pulse .9s ease-out both}.preview-last{fill:var(--accent);stroke:#10211f;stroke-width:1}
+.hero-preview-foot{justify-content:space-between;padding-top:10px;border-top:1px solid var(--rule);font-variant-numeric:tabular-nums}.hero-stats{grid-column:1/-1;margin:8px 0 0}
+.hero-scroll-cue{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--ink-faint);text-decoration:none;font-size:9px;letter-spacing:.18em}.hero-scroll-cue span{width:16px;height:16px;border-right:1px solid var(--accent);border-bottom:1px solid var(--accent);transform:rotate(45deg);animation:hero-cue 2s ease-in-out infinite}
+@keyframes hero-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}@keyframes preview-pulse{from{opacity:.9;r:8px}to{opacity:0;r:25px}}@keyframes hero-cue{0%,100%{transform:translateY(-3px) rotate(45deg);opacity:.5}50%{transform:translateY(4px) rotate(45deg);opacity:1}}
+@media(max-width:800px){.hero--cinematic{min-height:auto;padding:60px 22px 74px}.hero-inner--cinematic{grid-template-columns:1fr;gap:26px}.hero-preview-wrap{max-width:520px;width:100%;margin:auto}.hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.hero--cinematic{padding:48px 18px 70px}.hero-copy .hero-actions{align-items:flex-start;flex-direction:column;gap:14px}.hero--cinematic h1{font-size:clamp(30px,9vw,40px)}.hero-stats .stat{padding:15px 13px}.hero-stats .stat-value{font-size:24px}.hero-preview-wrap{padding:12px}.hero-preview-label{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.hero-copy,.hero-preview-wrap,.hero-scroll-cue span,.preview-heat{animation:none!important;transition:none!important}.hero-copy,.hero-preview-wrap{opacity:1;transform:none}.hero-scroll-cue span{opacity:.7}}
