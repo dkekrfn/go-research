@@ -102,14 +102,15 @@
           </svg>
           <span class="story-board-caption">MCTS 搜索路径示意 · 非真实棋局</span>
         </div>
+        
+        </div>
+      </div>
+      <div class="mcts-story-track">
         <div class="mcts-story-copy" aria-live="polite">
           <span class="story-step-kicker">SEARCH / LIVE</span>
           <h3>滚动，观察搜索循环</h3>
           <p>示意动画解释四步流程；真实访问百分比会在第三幕实际对弈后同步到这里。</p>
           <div class="mcts-story-stats" aria-live="polite">等待真实对弈搜索数据…</div>
-        </div>
-      </div>
-      <div class="mcts-story-track">
         <article class="mcts-story-step" data-story-step="1"><span>① 选</span><h3>挑一个值得研究的方向</h3><p>沿搜索树选择值得继续探索的分支。</p></article>
         <article class="mcts-story-step" data-story-step="2"><span>② 展</span><h3>落子，推演新局面</h3><p>扩展叶节点，把新局面加入搜索树。</p></article>
         <article class="mcts-story-step" data-story-step="3"><span>③ 模</span><h3>快速模拟到终局</h3><p>从新局面进行模拟，并评估结果。</p></article>
