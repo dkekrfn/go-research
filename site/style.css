@@ -2926,3 +2926,7 @@ html.lenis,html.lenis body{height:auto}
 @media(max-width:767px){.mcts-story{min-height:0}.legacy-copy-grid{grid-template-columns:1fr}}
 
 .story-heat{fill:rgba(127,227,208,.22);filter:drop-shadow(0 0 16px rgba(127,227,208,.18))}
+
+/* 附录专属内容跟随附录分隔页，不参与主幕排序。 */
+main > #lab{order:46}
+main > .legacy-copy{order:47}
