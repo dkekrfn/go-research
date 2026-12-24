@@ -354,6 +354,7 @@ class GameController {
     this._gameEpoch++;
     this._analysisId++;
     this.busy = false;
+    this.el.board.dataset.aiBusy = 'false';
     this.board = new GoBoard(SIZE);
     this.history = [];
     this.moveNumbers = new Map();
@@ -421,6 +422,7 @@ class GameController {
     this._gameEpoch++;
     this._analysisId++;
     this.busy = false;
+    this.el.board.dataset.aiBusy = 'false';
     // 悔棋按完整一轮处理：撤回玩家落子与 AI 应手；若 AI 仍在思考，
     // 同样撤回玩家刚下的一手，并让旧搜索结果失效。
     const steps = Math.min(this.history.length, wasBusy ? 1 : (this.history.length > 1 ? 2 : 1));
@@ -450,6 +452,7 @@ class GameController {
     const gameEpoch = this._gameEpoch;
     const boardAtStart = this.board;
     this.busy = true;
+    this.el.board.dataset.aiBusy = 'true';
     this.el.hint.textContent = 'AI 正在搜索…';
 
     // 分批搜索：每批之间把主线程让出去，页面在 AI 思考时照样能响应。
@@ -479,6 +482,7 @@ class GameController {
     this.board = this.board.play(idx);
     if (idx >= 0) this.moveNumbers.set(idx, this.board.moveNumber);
     this.busy = false;
+    this.el.board.dataset.aiBusy = 'false';
     this.render();
 
     if (this.board.isTerminal()) {
