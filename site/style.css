@@ -3338,3 +3338,24 @@ main > #research-appendix { order: 45; }
   .value-grid--four { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 #play.is-focused { min-height:100svh; }
+
+
+/* Application section: make transfer paths readable without turning them into a logo wall. */
+.application-heading{margin:42px 0 18px;max-width:760px}
+.application-heading h3{font-size:clamp(22px,3vw,32px);letter-spacing:-.035em;margin:10px 0}
+.application-heading p{color:var(--ink-soft);line-height:1.8;margin:0}
+.application-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.application-card{min-width:0;padding:22px;border:1px solid var(--rule);border-radius:14px;background:linear-gradient(160deg,rgba(255,255,255,.035),rgba(255,255,255,.012))}
+.application-index{display:block;color:var(--accent);font-size:10px;font-weight:700;letter-spacing:.14em}
+.application-card h4{font-size:19px;margin:13px 0 14px}
+.application-card p{font-size:13px;line-height:1.85;color:var(--ink-soft);margin:10px 0}
+.application-card p b{color:var(--ink);font-weight:650}
+.application-card .application-proof{padding-bottom:12px;border-bottom:1px solid var(--rule)}
+.application-card .application-fit{margin-top:16px;padding-top:13px;border-top:1px solid var(--rule);color:var(--ink)}
+.alphachip-bridge{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:18px;padding:24px;border:1px solid rgba(127,227,208,.28);border-radius:14px;background:rgba(127,227,208,.045)}
+.alphachip-bridge h3{font-size:21px;margin:8px 0}
+.alphachip-bridge p{max-width:820px;color:var(--ink-soft);font-size:14px;line-height:1.9;margin:0}
+.alphachip-bridge a{flex:none;color:var(--accent);font-size:13px;text-decoration:none;font-weight:700}
+.alphachip-bridge a:hover{text-decoration:underline}
+@media(max-width:900px){.application-grid{grid-template-columns:1fr}.alphachip-bridge{align-items:flex-start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.application-card,.alphachip-bridge{transition:none!important}}
