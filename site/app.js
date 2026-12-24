@@ -275,6 +275,8 @@ class GameController {
     this.probsAi = new Map();
     this.forecast = [];
     this.searchLog = [];
+    this._gameEpoch = 0;
+    this._analysisId = 0;
     this.engine = null;
     this.busy = false;
     this.humanColor = BLACK;
@@ -349,6 +351,9 @@ class GameController {
   }
 
   reset() {
+    this._gameEpoch++;
+    this._analysisId++;
+    this.busy = false;
     this.board = new GoBoard(SIZE);
     this.history = [];
     this.moveNumbers = new Map();
@@ -381,13 +386,17 @@ class GameController {
     this.el.infoSims.textContent = this.simulations;
   }
 
+  saveHistory() {
+    this.history.push({ board: this.board, moveNumbers: new Map(this.moveNumbers) });
+  }
+
   humanMove(i) {
     if (!this.board.isLegal(i)) {
       this.el.hint.textContent = '这里不能下：请注意禁自杀点与劫争禁止点。';
       return;
     }
     this.el.hint.textContent = '点击交叉点落子。';
-    this.history.push(this.board);
+    this.saveHistory();
     this.board = this.board.play(i);
     this.moveNumbers.set(i, this.board.moveNumber);
     // 局面变了，旧的推演立刻作废，别留在棋盘上误导
@@ -400,7 +409,7 @@ class GameController {
 
   pass() {
     if (this.board.toPlay !== this.humanColor || this.busy) return;
-    this.history.push(this.board);
+    this.saveHistory();
     this.board = this.board.play(-1);
     this.render();
     this.aiMove();
@@ -408,15 +417,29 @@ class GameController {
 
   undo() {
     if (!this.history.length) return;
-    this.board = this.history.pop();
-    // 撤销的那一手编号也要撤掉
-    this.moveNumbers.delete(this.board.lastMove);
+    const wasBusy = this.busy;
+    this._gameEpoch++;
+    this._analysisId++;
+    this.busy = false;
+    // 悔棋按完整一轮处理：撤回玩家落子与 AI 应手；若 AI 仍在思考，
+    // 同样撤回玩家刚下的一手，并让旧搜索结果失效。
+    const steps = Math.min(this.history.length, wasBusy ? 2 : (this.history.length > 1 ? 2 : 1));
+    for (let n = 0; n < steps; n++) {
+      const snapshot = this.history.pop();
+      this.board = snapshot.board;
+      this.moveNumbers = new Map(snapshot.moveNumbers);
+    }
+    if (!wasBusy && this.searchLog.length) this.searchLog.pop();
+    this.forecast = [];
+    this.probs = new Map();
+    this.probsAi = new Map();
+    this.el.probNote.textContent = '局面已回退，等待重新分析。';
     this.el.overlay.hidden = true;
     this.el.heatNote.textContent = '等待 AI 落子后显示。';
-    this.searchLog.pop();
     this.updateSessionLedger();
     this.el.infoEval.textContent = '—';
     this.el.infoTime.textContent = '—';
+    this.el.hint.textContent = '已悔回上一轮，可以继续落子。';
     this.render();
   }
 
@@ -424,6 +447,8 @@ class GameController {
     if (this.board.toPlay === this.humanColor) return;
     if (this.board.isTerminal()) { this.showResult(); return; }
 
+    const gameEpoch = this._gameEpoch;
+    const boardAtStart = this.board;
     this.busy = true;
     this.el.hint.textContent = 'AI 正在搜索…';
 
@@ -434,7 +459,8 @@ class GameController {
     // searchAsync 把模拟切成小批，批与批之间用 requestAnimationFrame 让出主线程。
     this.engine = new MCTSEngine(1.5, this.simulations, Math.floor(Math.random() * 1e9));
     const t0 = performance.now();
-    const { move, stats } = await this.engine.searchAsync(this.board);
+    const { move, stats } = await this.engine.searchAsync(boardAtStart);
+    if (gameEpoch !== this._gameEpoch || boardAtStart !== this.board) return;
     const elapsed = performance.now() - t0;
 
     this.el.infoTime.textContent = `${(elapsed / 1000).toFixed(2)} 秒`;
@@ -449,7 +475,7 @@ class GameController {
       this.renderHeat(stats);
     }
 
-    this.history.push(this.board);
+    this.saveHistory();
     this.board = this.board.play(idx);
     if (idx >= 0) this.moveNumbers.set(idx, this.board.moveNumber);
     this.busy = false;
