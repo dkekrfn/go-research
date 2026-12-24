@@ -286,7 +286,7 @@ await page.waitForFunction(() => {
   return ids.every((id) => {
     const el = document.getElementById(id);
     const chart = el && window.Chart?.getChart?.(el);
-    return !el || !chart || (chart.chartArea && chart.chartArea.width > 0 && chart.chartArea.height > 0);
+    return !!el && !!chart && !!chart.chartArea && chart.chartArea.width > 0 && chart.chartArea.height > 0;
   });
 }, null, { timeout: 10000 });
 
