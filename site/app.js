@@ -2179,14 +2179,12 @@ function initPlayFocus(){
   io.observe(play);
 }
 function initMotionReveals(){
-  document.querySelectorAll('img').forEach((img)=>{img.loading='lazy';img.decoding='async';});
-  const selectors='.pain-card,.value-card,.takeaway-grid>div,.takeaway-quote,.takeaway-faq,.feature-compare,.chart-card';
-  const nodes=[...document.querySelectorAll(selectors)];
-  nodes.forEach((node,i)=>{node.classList.add('motion-reveal');node.style.transitionDelay=(i%4)*.15+'s';});
-  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const mobile=window.matchMedia('(max-width: 767px)').matches;
-  const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('is-visible');io.unobserve(e.target);}}),{threshold:.12});
-  nodes.forEach(node=>{if(reduced||mobile)io.observe(node);else io.observe(node);});
+  // Media assets should not delay the first view; all other entrance motion
+  // is handled once per chapter by motion.js, never card-by-card.
+  document.querySelectorAll('img').forEach((img)=>{
+    img.loading='lazy';
+    img.decoding='async';
+  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -2200,8 +2198,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   loadData().then((data) => {
     if (!data) {
+      document.documentElement.dataset.experimentData = 'error';
+      document.querySelectorAll('[id$="-detail"]').forEach((el) => {
+        if (el.id.startsWith('lab-')) el.textContent = '数据暂不可读取，请刷新后重试';
+      });
       const note = document.getElementById('note-ladder');
-      if (note) note.textContent = '实验数据尚未生成，请先运行 experiments.py。';
+      if (note) note.textContent = '实验数据暂不可读取；请检查网络后刷新页面。';
+      console.error('[research-site] 未能读取内联实验数据或 data.json');
       return;
     }
     fillResearchOverview(data);
@@ -2211,5 +2214,10 @@ document.addEventListener('DOMContentLoaded', () => {
     fillGameTable(data);
     fillNeuralResults(data);
     document.documentElement.dataset.experimentData = 'ready';
+    document.querySelectorAll('[id$="-detail"]').forEach((el) => {
+      if (el.id.startsWith('lab-') && el.textContent.trim() === '等待实验数据') {
+        el.textContent = '数据已载入，详见下方实验记录';
+      }
+    });
   });
 });
