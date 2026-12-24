@@ -274,6 +274,7 @@ class GameController {
     this.probs = new Map();
     this.probsAi = new Map();
     this.forecast = [];
+    this.searchLog = [];
     this.engine = null;
     this.busy = false;
     this.humanColor = BLACK;
@@ -354,6 +355,8 @@ class GameController {
     this.probs = new Map();
     this.probsAi = new Map();
     this.forecast = [];
+    this.searchLog = [];
+    this.updateSessionLedger();
     this.engine = new MCTSEngine(1.5, this.simulations, Math.floor(Math.random() * 1e9));
     this.el.overlay.hidden = true;
     this.el.heatNote.textContent = '等待 AI 落子后显示。';
@@ -410,6 +413,8 @@ class GameController {
     this.moveNumbers.delete(this.board.lastMove);
     this.el.overlay.hidden = true;
     this.el.heatNote.textContent = '等待 AI 落子后显示。';
+    this.searchLog.pop();
+    this.updateSessionLedger();
     this.el.infoEval.textContent = '—';
     this.el.infoTime.textContent = '—';
     this.render();
@@ -602,7 +607,29 @@ class GameController {
       return `(${r + 1},${c + 1}) ${((v / stats.total) * 100).toFixed(2)}%`;
     }).join('　');
     this.el.heatNote.textContent = `AI 把算力集中在：${desc}`;
-    window.dispatchEvent(new CustomEvent('go:mcts-stats',{detail:{visits:stats.visits,total:stats.total}}));
+    const total = Number(stats.total) || 0;
+    const branchCount = Object.entries(stats.visits).filter(([k,v]) => Number(k) >= 0 && Number(v) > 0).length;
+    const topShare = total > 0 && top.length ? Number(top[0][1]) / total : 0;
+    this.searchLog.push({ total, branchCount, topShare });
+    this.updateSessionLedger();
+    window.dispatchEvent(new CustomEvent('go:mcts-stats',{detail:{visits:stats.visits,total:stats.total,topShare,branchCount,turn:this.searchLog.length}}));
+  }
+
+  updateSessionLedger() {
+    const host = document.getElementById('session-ledger');
+    if (!host) return;
+    const turns = this.searchLog.length;
+    const simulations = this.searchLog.reduce((sum, row) => sum + row.total, 0);
+    const avgTop = turns ? this.searchLog.reduce((sum, row) => sum + row.topShare, 0) / turns : 0;
+    const avgBranches = turns ? this.searchLog.reduce((sum, row) => sum + row.branchCount, 0) / turns : 0;
+    const peak = turns ? Math.max(...this.searchLog.map(row => row.topShare)) : 0;
+    const put = (id, value) => { const el = host.querySelector('#' + id); if (el) el.textContent = value; };
+    put('session-turns', String(turns));
+    put('session-sims', simulations.toLocaleString('zh-TW'));
+    put('session-top-share', turns ? (avgTop * 100).toFixed(1) + '%' : '—');
+    put('session-branches', turns ? avgBranches.toFixed(1) : '—');
+    put('session-peak', turns ? (peak * 100).toFixed(1) + '%' : '—');
+    host.classList.toggle('has-data', turns > 0);
   }
 
   showResult() {
