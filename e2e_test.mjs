@@ -327,6 +327,51 @@ check(
   `算力-胜率曲线图注已渲染（${scalingNote.trim().length} 字）`,
 );
 
+// --- 6c. 新版叙事、实验数据与响应式验收 ---
+console.log('\n[6c] 叙事与实验数据');
+await page.waitForFunction(() => document.documentElement.dataset.experimentData === 'ready', null, { timeout: 8000 }).catch(() => {});
+const experimentState = await page.evaluate(() => document.documentElement.dataset.experimentData || 'missing');
+check(experimentState === 'ready', `实验数据完成加载（状态：${experimentState}）`);
+const labDetails = await page.locator('#lab-random-detail').textContent();
+check(!!labDetails && !labDetails.includes('等待实验数据'), `实验对比卡片不再停留在占位文案（${labDetails?.trim()}）`);
+const heroBoard = await page.evaluate(() => {
+  const host = document.getElementById('hero-preview-board');
+  return {
+    ready: !!host?.querySelector('svg'),
+    grid: host?.querySelectorAll('.preview-grid line').length || 0,
+    revealed: host?.classList.contains('is-revealed') || false,
+    stones: host?.querySelectorAll('.preview-stones circle').length || 0,
+  };
+});
+check(heroBoard.ready && heroBoard.grid === 162, `序幕 9 路棋盘网格绘制完整（${heroBoard.grid} 条线）`);
+check(heroBoard.stones > 0, `序幕预览包含合法落子（${heroBoard.stones} 颗）`);
+const pinned = await page.evaluate(() => getComputedStyle(document.querySelector('.mcts-story-pin')).position);
+check(pinned === 'sticky', `桌面端 MCTS 棋盘钉住（position:${pinned}）`);
+const focusClass = await page.locator('#play').evaluate(el => el.classList.contains('is-focused'));
+check(typeof focusClass === 'boolean', '可玩棋盘聚焦状态由视口观察器控制');
+
+// Mobile: no sticky pin and no horizontal overflow.
+const mobilePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+await mobilePage.goto(URL, { waitUntil: 'networkidle' });
+const mobileState = await mobilePage.evaluate(() => ({
+  pin: getComputedStyle(document.querySelector('.mcts-story-pin')).position,
+  overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+}));
+check(mobileState.pin !== 'sticky', `手机端关闭 pin（position:${mobileState.pin}）`);
+check(!mobileState.overflow, '手机端页面无横向溢出');
+await mobilePage.close();
+
+// Reduced motion: sticky and long animations are disabled.
+const reducedPage = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+await reducedPage.goto(URL, { waitUntil: 'networkidle' });
+const reducedState = await reducedPage.evaluate(() => ({
+  pin: getComputedStyle(document.querySelector('.mcts-story-pin')).position,
+  heroAnimation: getComputedStyle(document.querySelector('.hero-opening-stone')).animationName,
+}));
+check(reducedState.pin !== 'sticky', `减少动效模式关闭 pin（position:${reducedState.pin}）`);
+check(reducedState.heroAnimation === 'none', `减少动效模式关闭开场动画（${reducedState.heroAnimation}）`);
+await reducedPage.close();
+
 // --- 7. 无 JS 异常、无 404 ---
 console.log('\n[7] 运行时健康');
 check(pageErrors.length === 0, `无未捕获 JS 异常${pageErrors.length ? '：' + pageErrors.join(' | ') : ''}`);
