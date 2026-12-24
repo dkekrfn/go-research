@@ -1887,7 +1887,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (note) note.textContent = '实验数据尚未生成，请先运行 experiments.py。';
       return;
     }
-    fillResearchOverview(data);\n    fillHeroStats(data);
+    fillResearchOverview(data);
+    fillHeroStats(data);
     fillThesisCards(data);
     makeCharts(data);
     fillGameTable(data);
