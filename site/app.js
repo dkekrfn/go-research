@@ -1864,7 +1864,7 @@ function initLenisScroll() {
     try {
       const module = await import('https://cdn.jsdelivr.net/npm/lenis@1.3.32/+esm');
       if (!desktop.matches || reduced.matches || disposed) return;
-      const Lenis = module.default;
+      const Lenis = module.default || module.Lenis;
       lenis = new Lenis({ duration: 1.05, smoothWheel: true, syncTouch: false });
       const frame = (time) => {
         if (!lenis) return;
@@ -1970,6 +1970,7 @@ function initPlayFocus(){
   io.observe(play);
 }
 function initMotionReveals(){
+  document.querySelectorAll('img').forEach((img)=>{img.loading='lazy';img.decoding='async';});
   const selectors='.pain-card,.value-card,.takeaway-grid>div,.takeaway-quote,.takeaway-faq,.feature-compare,.chart-card';
   const nodes=[...document.querySelectorAll(selectors)];
   nodes.forEach((node,i)=>{node.classList.add('motion-reveal');node.style.transitionDelay=(i%4)*.12+'s';});
