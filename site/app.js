@@ -1636,7 +1636,7 @@ function fillNeuralResults(data) {
             </div>`;
           }).join('')}
         </div>
-        <div class="nn-story-verdict"><b>读数：</b>rollout=30 时 CNN 的 SNR 较高，但留出 MSE 与相关系数略逊；rollout=120 时两者接近。${m?.games || 0} 局对局为 ${m?.value_net_wins || 0} 胜，样本不足以证明稳定优势。价值网络呈现的是局部指标改善，而不是全面胜出。</div>
+        <div class="nn-story-verdict"><b>读数：</b>rollout=30 时 CNN 的 SNR 较高，但留出 MSE 与相关系数略逊；rollout=120 时两者接近。${v.match?.games || 0} 局对局为 ${v.match?.value_net_wins || 0} 胜，样本不足以证明稳定优势。价值网络呈现的是局部指标改善，而不是全面胜出。</div>
       </section>`;
   }
 
