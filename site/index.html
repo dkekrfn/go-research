@@ -541,6 +541,21 @@
             等待 AI 落子后显示。
           </p>
         </div>
+
+        <section class="session-ledger" id="session-ledger" aria-live="polite" aria-label="本局搜索账本">
+          <div class="session-ledger-head">
+            <span class="lab-kicker">LIVE / THIS MATCH</span>
+            <h3>这一局的搜索账本</h3>
+            <p>只统计当前对局中 AI 实际完成的正式搜索，不包含预测面板的额外分析预算。</p>
+          </div>
+          <div class="session-ledger-grid">
+            <div><span>AI 搜索回合</span><strong id="session-turns">0</strong></div>
+            <div><span>累计模拟</span><strong id="session-sims">0</strong></div>
+            <div><span>平均 Top-1 算力占比</span><strong id="session-top-share">—</strong></div>
+            <div><span>平均访问分支</span><strong id="session-branches">—</strong></div>
+          </div>
+          <p class="session-ledger-foot">本局最高 Top-1 占比：<b id="session-peak">—</b>。占比表示搜索访问集中程度，不是落子概率或胜率。新开一局会清零；悔棋会回退最近一次搜索记录。</p>
+        </section>
       </aside>
     </div>
   </div>
