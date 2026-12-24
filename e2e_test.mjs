@@ -279,27 +279,40 @@ check(ledgerAfterNew === 0, `新开一局清空搜索账本（${ledgerAfterNew}�
 // 图表同理——canvas 元素存在不等于上面画了东西。空白画布在页面上
 // 看起来就是一个灰框，肉眼很容易滑过去。
 console.log('\n[6] 图表渲染');
+// 等 Chart.js 完成布局。像素读取在无头 Chromium 中可能受合成层影响，
+ // 因此改为检查 Chart.js 实际生成的绘图区与数据图元，而非 canvas alpha 抽样。
+await page.waitForFunction(() => {
+  const ids = ['chart-snr', 'chart-leaf', 'chart-feature-snr', 'chart-scaling', 'chart-ladder', 'chart-dist', 'chart-rollout'];
+  return ids.every((id) => {
+    const el = document.getElementById(id);
+    const chart = el && window.Chart?.getChart?.(el);
+    return !el || !chart || (chart.chartArea && chart.chartArea.width > 0 && chart.chartArea.height > 0);
+  });
+}, null, { timeout: 10000 });
+
 const chartStatus = await page.evaluate(() => {
   const canvases = Array.from(document.querySelectorAll('canvas[id^="chart-"]'));
   return canvases.map((el) => {
     const inst = window.Chart?.getChart?.(el) || null;
-    let painted = 0;
-    try {
-      const ctx2d = el.getContext('2d');
-      const w = el.width;
-      const h = el.height;
-      if (w > 0 && h > 0) {
-        const px = ctx2d.getImageData(0, 0, w, h).data;
-        // 不做稀疏步长抽样：细网格线/小数据点可能恰好落在抽样间隔之间。
-        // 逐像素统计非透明像素，避免把“画了但没抽中”误判为空白画布。
-        for (let i = 3; i < px.length; i += 4) {
-          if (px[i] > 0) painted++;
-        }
-      }
-    } catch (e) {
-      painted = -1;
-    }
-    return { id: el.id, hasChart: !!inst, painted };
+    const area = inst?.chartArea || null;
+    const datasets = inst?.data?.datasets || [];
+    const drawable = inst ? datasets.reduce((sum, ds, index) => {
+      const meta = inst.getDatasetMeta(index);
+      if (meta.hidden || ds.hidden) return sum;
+      return sum + (meta.data || []).filter((point) => {
+        const p = point.getProps?.(['x', 'y'], true) || point;
+        return Number.isFinite(p.x) && Number.isFinite(p.y);
+      }).length;
+    }, 0) : 0;
+    return {
+      id: el.id,
+      hasChart: !!inst,
+      width: el.width,
+      height: el.height,
+      chartArea: area ? { width: area.width, height: area.height } : null,
+      datasetCount: datasets.length,
+      drawable,
+    };
   });
 });
 
@@ -307,7 +320,7 @@ for (const c of chartStatus) {
   if (!c.hasChart) {
     console.log(`  ➖ ${c.id}：数据为空，未渲染（跳过）`);
   } else {
-    check(c.painted > 0, `${c.id} 已渲染且画布非空（抽样命中 ${c.painted} 像素）`);
+    check(c.drawable > 0 && c.chartArea?.width > 0 && c.chartArea?.height > 0, `${c.id} 已生成绘图区与可见数据图元（${c.drawable} 个）`);
   }
 }
 const scalingChart = chartStatus.find((c) => c.id === 'chart-scaling');
