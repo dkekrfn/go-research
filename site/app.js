@@ -869,6 +869,32 @@ function makeCharts(data) {
     }
   }
 
+  /* --- 第四幕：简洁的数据证据卡，复用同一份真实 scaling 数据 --- */
+  const takeawayCanvas = document.getElementById('chart-takeaway-scaling');
+  if (takeawayCanvas && scaling.length) {
+    const ci = (wins, games) => {
+      const n = Math.max(1, Number(games) || 1), p = Math.max(0, Math.min(1, Number(wins) / n)), z = 1.96;
+      const den = 1 + z*z/n, center = (p + z*z/(2*n))/den;
+      const half = z*Math.sqrt((p*(1-p)/n)+(z*z/(4*n*n)))/den;
+      return {low:Math.max(0,(center-half)*100), high:Math.min(100,(center+half)*100)};
+    };
+    new Chart(takeawayCanvas, {
+      type:'line',
+      data:{labels:scaling.map(p=>String(p.simulations)),datasets:[{
+        label:'对贪心基线胜率',data:scaling.map(p=>Math.round(p.win_rate*100)),
+        borderColor:CHART_COLORS.accent,backgroundColor:'rgba(127,227,208,.12)',
+        borderWidth:3,pointRadius:5,pointHoverRadius:7,fill:true,tension:.28,
+        segment:{borderColor:ctx=>ctx.p1.parsed.y>=ctx.p0.parsed.y?CHART_COLORS.accent:CHART_COLORS.wood}
+      }]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>{const p=scaling[ctx.dataIndex], b=ci(p.wins,p.games);return ` ${p.win_rate*100}%（${p.wins}/${p.games} 局；95% CI ${b.low.toFixed(1)}–${b.high.toFixed(1)}%）`;}}}},
+        scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%'},grid:{color:CHART_COLORS.rule}},
+        x:{title:{display:true,text:'每步模拟次数'},grid:{display:false}}}}
+    });
+    const note=document.getElementById('takeaway-data-note');
+    if(note) note.textContent=`40 / 100 / 200 / 400 次模拟；每档 ${scaling[0].games} 局。胜率为 ${scaling.map(p=>Math.round(p.win_rate*100)+'%').join(' → ')}。小样本结果，仅代表当前 9 路实验设置。`;
+  }
+
   /* --- 算力-胜率曲线 --- */
   // 这组数据一直在采，但一直没画出来。补上：它是 AlphaGo 论文里
   // "更多计算带来更强棋力"这一核心主张的最小复现版本。
@@ -2252,7 +2278,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (el.textContent.includes('等待实验数据')) el.textContent = '数据暂时无法读取，请查看研究附录';
       });
       const note = document.getElementById('note-ladder');
-      if (note) note.textContent = '实验数据读取失败；请查看研究附录中的数据文件与口径。';
+      if (note) note.textContent = '实验数据读取失败；请查看页面末尾的完整实验报告。';
       return;
     }
     try {
