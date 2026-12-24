@@ -1892,7 +1892,7 @@ function initMCTSNarrative() {
   ];
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mobile=window.matchMedia('(max-width: 767px)').matches;
-  let active=-1, raf=0;
+  let active=-1, raf=0, liveSummary='等待真实对弈搜索数据…';
   const paint=()=>{
     raf=0;
     const rect=story.getBoundingClientRect();
@@ -1905,7 +1905,7 @@ function initMCTSNarrative() {
     steps.forEach((el,i)=>el.classList.toggle('is-active',i===step-1));
     if(copy){
       const item=step?content[step-1]:['SEARCH / LIVE','滚动，观察搜索循环','示意动画解释四步流程；真实访问百分比会在第三幕实际对弈后同步到这里。'];
-      copy.innerHTML='<span class="story-step-kicker">'+item[0]+'</span><h3>'+item[1]+'</h3><p>'+item[2]+'</p><div class="mcts-story-stats" aria-live="polite">等待真实对弈搜索数据…</div>';
+      copy.innerHTML='<span class="story-step-kicker">'+item[0]+'</span><h3>'+item[1]+'</h3><p>'+item[2]+'</p><div class="mcts-story-stats" aria-live="polite">'+liveSummary+'</div>';
     }
   };
   const updateLiveStats=(event)=>{
@@ -1913,7 +1913,8 @@ function initMCTSNarrative() {
     const circles=board.querySelectorAll('.story-candidates circle');
     entries.forEach(([key],i)=>{const idx=Number(key),row=Math.floor(idx/9),col=idx%9;const x=42+col*34.5,y=42+row*34.5;if(circles[i]){circles[i].setAttribute('cx',x);circles[i].setAttribute('cy',y);}});
     if(entries[0]){const idx=Number(entries[0][0]),x=42+(idx%9)*34.5,y=42+Math.floor(idx/9)*34.5;board.querySelector('.story-heat').setAttribute('cx',x);board.querySelector('.story-heat').setAttribute('cy',y);board.querySelector('.story-main-stone').setAttribute('cx',x);board.querySelector('.story-main-stone').setAttribute('cy',y);}
-    const panel=copy&&copy.querySelector('.mcts-story-stats');if(panel)panel.textContent=entries.length?entries.map(([k,v])=>{const idx=Number(k);return '('+(Math.floor(idx/9)+1)+','+((idx%9)+1)+') '+(100*v/(stats.total||1)).toFixed(1)+'%';}).join('　')+' · 真实 MCTS 访问分布':'暂无有效候选点';
+    liveSummary=entries.length?entries.map(([k,v])=>{const idx=Number(k);return '('+(Math.floor(idx/9)+1)+','+((idx%9)+1)+') '+(100*v/(stats.total||1)).toFixed(1)+'%';}).join('　')+' · 真实 MCTS 访问分布':'暂无有效候选点';
+    const panel=copy&&copy.querySelector('.mcts-story-stats');if(panel)panel.textContent=liveSummary;
   };
   window.addEventListener('go:mcts-stats',updateLiveStats);
   if(reduced||mobile){
