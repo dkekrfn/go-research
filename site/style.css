@@ -3008,3 +3008,8 @@ main > .legacy-copy{order:47}
 @media(prefers-reduced-motion:reduce){
  .hero-copy .eyebrow,.hero-intro h1,.hero-copy .lede,.hero-copy .hero-actions,.hero-copy .hero-note{animation:none!important;opacity:1!important;clip-path:none!important;transform:none!important}
 }
+
+main > #technical-report{order:59}
+.pain-card{position:relative;padding-left:72px}
+.pain-card:before{content:"";position:absolute;left:23px;top:25px;width:24px;height:24px;border-radius:50%;background:#66727a;opacity:.58}
+.pain-card:after{content:"";position:absolute;left:17px;top:53px;width:36px;height:22px;border-radius:20px 20px 7px 7px;background:#66727a;opacity:.42}
