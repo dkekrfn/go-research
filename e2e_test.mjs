@@ -24,7 +24,7 @@ const check = (cond, msg) => {
 
 console.log(`\n[浏览器端到端] ${URL}\n`);
 
-const browser = await chromium.launch({ channel: 'msedge', headless: HEADLESS });
+const browser = await chromium.launch({ headless: HEADLESS });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 
 const pageErrors = [];
@@ -251,10 +251,11 @@ check(ledgerAfterUndo === 1, `悔棋同步回退最近一次 AI 搜索记录（�
 await page.locator('#sim-slider').selectOption('2000');
 const movesBeforePendingUndo = Number(await page.textContent('#info-moves'));
 await page.locator('.hit-target').first().click({ force: true });
+// 明确等到 AI 搜索已启动，而不是只等手数变化（人落子后手数会同步更新）。
 await page.waitForFunction(
-  (before) => Number(document.getElementById('info-moves').textContent) > before,
-  movesBeforePendingUndo,
-  { timeout: 3000 },
+  () => document.getElementById('board')?.dataset.aiBusy === 'true',
+  null,
+  { timeout: 10000 },
 );
 await page.click('#btn-undo');
 const movesAfterPendingUndo = Number(await page.textContent('#info-moves'));
