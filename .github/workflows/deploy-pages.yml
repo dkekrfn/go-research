@@ -25,6 +25,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Build technical report (HTML + PDF)
+        run: |
+          python -m pip install --disable-pip-version-check reportlab markdown
+          python build_report.py
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
