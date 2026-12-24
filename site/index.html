@@ -78,13 +78,30 @@
     </div>
 
     <p class="section-lede">
-      围棋 AI 干的活就四步：<strong>选一个分支 → 展开它 → 模拟一盘棋 → 把结果统计回去</strong>。
-      这个循环叫蒙特卡洛树搜索（MCTS），从 2016 年的 AlphaGo 一直用到今天的 KataGo，
-      围棋 AI 的骨架基本没变过。
+      围棋 AI 会先比较几个可能落点，再反复推演、记录结果，最后选择更值得走的一手。
+      这套“边搜索、边评估”的方法叫蒙特卡洛树搜索（MCTS）。
     </p>
 
+    <a class="algorithm-jump" href="#mcts-detail">
+      <span class="algorithm-jump-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none">
+          <path d="M24 8v9M24 17L11 29M24 17l13 12M11 29v8M37 29v8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="24" cy="7" r="4" fill="currentColor"/>
+          <circle cx="11" cy="30" r="4" fill="currentColor"/>
+          <circle cx="37" cy="30" r="4" fill="currentColor"/>
+          <path d="M4 42h40" stroke="currentColor" stroke-width="1" opacity=".35"/>
+          <circle cx="24" cy="42" r="2.5" fill="currentColor" opacity=".7"/>
+        </svg>
+      </span>
+      <span class="algorithm-jump-copy"><strong>想看到它具体怎么工作？点这里</strong><small>展开 MCTS 的搜索流程与真实候选演示</small></span>
+      <span class="algorithm-jump-arrow" aria-hidden="true">↗</span>
+    </a>
+
     <span id="search" class="anchor-alias" aria-hidden="true"></span>
-    <div class="mcts-diagram" id="mcts-diagram"></div>
+    <details class="mcts-explanation-disclosure" id="mcts-detail">
+      <summary>展开看看 MCTS 的四步搜索流程</summary>
+      <div class="mcts-explanation-content">
+        <div class="mcts-diagram" id="mcts-diagram"></div>
     <details class="mcts-demo-disclosure">
       <summary>展开实时候选演示，看看 AI 如何分配搜索算力。</summary>
       <div class="mcts-story" id="mcts-story" aria-label="MCTS 四步搜索滚动叙事">
@@ -141,6 +158,8 @@
         <p class="explain-key">本项目用均匀先验 + 手工评估替代这两者。</p>
       </div>
     </div>
+      </div>
+    </details>
   </div>
 </section>
 <div class="act-divider act-divider--four"><span>第四幕</span><h2>带它走</h2><p>把一次对弈带回课堂、棋桌与自己的探索。</p></div>
