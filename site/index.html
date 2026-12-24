@@ -34,7 +34,7 @@
 <div class="hero-opening-stone" aria-hidden="true"></div>
 <div class="hero-inner hero-inner--cinematic">
 <div class="hero-copy"><p class="eyebrow">人工智能概论 · 大作业 · 第三篇 32</p><h1>看得见 AI 思考过程的围棋人机</h1><p class="lede">别再只看 AI 落子。打开网页就能下，它每一步在权衡什么，全画给你看。</p><div class="hero-actions"><a class="btn btn--primary" href="#play">开一局</a><a class="hero-secondary" href="#howsearch">向下滚动，先看它怎么想</a></div><div class="hero-note"><span class="pill">可复现</span><p>全部代码、单元测试与实验脚本公开在仓库；文中数字均有采集口径。</p></div></div>
-<div class="hero-preview-wrap"><div class="hero-preview-heading"><span class="live-dot"></span>AI 对弈过程预览 <span class="hero-preview-label">9 × 9 · 只读演示</span></div><div class="hero-preview-board" id="hero-preview-board" role="img" aria-label="AI 自动对弈预览棋盘"></div><div class="hero-preview-foot"><span id="hero-preview-status">准备开始</span><span>独立棋盘 · 随机合法着法演示</span></div></div>
+<div class="hero-preview-wrap"><div class="hero-preview-heading"><span class="live-dot"></span>落子过程预览 <span class="hero-preview-label">9 × 9 · 只读演示</span></div><div class="hero-preview-board" id="hero-preview-board" role="img" aria-label="AI 自动对弈预览棋盘"></div><div class="hero-preview-foot"><span id="hero-preview-status">准备开始</span><span>独立棋盘 · 随机合法着法演示</span></div></div>
 <div class="hero-stats" aria-label="研究数据概览"><div class="stat"><div class="stat-value" id="stat-winrate">—</div><div class="stat-label">MCTS 对纯随机对手胜率</div></div><div class="stat"><div class="stat-value" id="stat-snr">—</div><div class="stat-label">叶子值信噪比：rollout 10 → 120</div></div><div class="stat"><div class="stat-value" id="stat-tests">33</div><div class="stat-label">单元测试通过（规则 20 + 引擎 13）</div></div><div class="stat"><div class="stat-value" id="stat-branches">—</div><div class="stat-label">开局根节点候选分支</div></div></div>
 </div><a class="hero-scroll-cue" href="#howsearch" aria-label="向下滚动到它怎么想"><span></span><small>SCROLL TO EXPLORE</small></a></header>
 
@@ -89,9 +89,10 @@
           <span class="story-board-caption">MCTS 搜索路径示意 · 非真实棋局</span>
         </div>
         <div class="mcts-story-copy" aria-live="polite">
-          <span class="story-step-kicker">SEARCH / 01</span>
-          <h3>选：挑一个值得研究的方向</h3>
-          <p>从已有分支中选择当前最值得继续探索的方向。</p>
+          <span class="story-step-kicker">SEARCH / LIVE</span>
+          <h3>滚动，观察搜索循环</h3>
+          <p>示意动画解释四步流程；真实访问百分比会在第三幕实际对弈后同步到这里。</p>
+          <div class="mcts-story-stats" aria-live="polite">等待真实对弈搜索数据…</div>
         </div>
       </div>
       <div class="mcts-story-track">
@@ -2957,6 +2958,7 @@
     "elapsed": 284.1
   }
 }</script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.11/dist/lenis.min.js"></script>
 <script src="gsap.min.js"></script>
 <script src="ScrollTrigger.min.js"></script>
 <script src="motion.js"></script>
