@@ -338,7 +338,7 @@ const actVisibility = await page.evaluate(() => {
     return !!el && getComputedStyle(el).display !== 'none';
   };
   return {
-    acts: ['.act-divider--one','.act-divider--two','.act-divider--three','.act-divider--four'].every(visible),
+    acts: ['.act-divider--one','.act-two-block','.act-divider--three','.act-divider--four'].every(visible),
     report: visible('#technical-report'),
     appendixClosed: !document.querySelector('#research-appendix')?.open,
     researchContained: ['#lab','#thesis','#lineage','#whysearch','#leaf','#results','#limits','#roadmap','#changelog','#refs','#alphachip','.legacy-copy']
