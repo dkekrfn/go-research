@@ -55,9 +55,9 @@
 
 | 路径 | 用途 |
 |---|---|
-| go_project/ | 围棋规则、MCTS/PUCT、实验脚本与 CNN 原型 |
+| `go_board.py`、`mcts.py`、`experiments*.py` | 根目录中的围棋规则、MCTS/PUCT、实验脚本与 CNN 原型 |
 | site/ | 网站页面、浏览器端引擎、交互与实验可视化 |
-| data_parts/、site/data.json | 实验分片与网站使用的数据 |
+| `data_parts/`、`data.json`、`site/data.json` | 实验分片、汇总数据与网站使用的数据 |
 | 研究地图.md | 16 个教材主题的学习地图、研究设计、实验记录与反思 |
 | TECHNICAL_REPORT.md、REPRODUCING.md | 技术报告与复现实验说明 |
 | e2e_test.mjs | Playwright 浏览器端到端测试 |
