@@ -3673,3 +3673,16 @@ main > #technical-report { order: 100; }
 @media (prefers-reduced-motion: reduce) {
   .algorithm-jump, .mcts-explanation-disclosure > summary::after { transition: none; }
 }
+
+
+/* 四幕之后的研究附录：默认收起，展开后恢复完整研究资料。 */
+.research-appendix{margin:clamp(34px,5vw,64px) auto 48px;max-width:1180px;padding:0 24px;border-top:1px solid rgba(127,227,208,.2);border-bottom:1px solid rgba(127,227,208,.2)}
+.research-appendix>summary{display:flex;align-items:center;gap:14px;min-height:76px;cursor:pointer;list-style:none;color:var(--ink);font-size:16px;font-weight:650}
+.research-appendix>summary::-webkit-details-marker{display:none}
+.research-appendix>summary:after{content:"＋";margin-left:auto;color:var(--mint,#7fe3d0);font-size:20px;font-weight:400;transition:transform .2s}
+.research-appendix[open]>summary:after{content:"−"}
+.research-appendix>summary small{color:var(--ink-faint);font-size:12px;font-weight:400}
+.research-appendix-content{padding:8px 0 28px}
+.research-appendix-content>.part-divider{margin:34px 0}
+.research-appendix-content>.legacy-copy{margin:24px 0}
+@media(max-width:640px){.research-appendix{padding:0 18px}.research-appendix>summary{align-items:flex-start;flex-direction:column;justify-content:center;gap:4px;padding:14px 0}.research-appendix>summary:after{position:absolute;right:24px}}
