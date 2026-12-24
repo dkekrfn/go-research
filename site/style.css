@@ -3269,10 +3269,10 @@ main > #research-appendix { order: 45; }
 
 /* First act: a single pinned board; each scroll quarter advances one MCTS step. */
 @media (min-width:768px) {
-  .mcts-story { min-height:calc(100svh + 1800px); }
+  .mcts-story { min-height:500svh; }
   .mcts-story-pin { position:sticky;top:84px;height:calc(100svh - 108px); }
   .mcts-story-track { padding:0; }
-  .mcts-story-step { min-height:45vh; opacity:.22; transform:translateY(10px); }
+  .mcts-story-step { min-height:100svh; opacity:.22; transform:translateY(10px); }
   .mcts-story-step.is-active { opacity:1;transform:translateY(0); }
 }
 .mcts-story-board { transform-origin:center; }
@@ -3333,3 +3333,8 @@ main > #research-appendix { order: 45; }
   #play.is-focused .board-container { transform:none !important; }
   .motion-reveal,.motion-reveal.is-visible { opacity:1 !important;transform:none !important;transition:opacity .3s ease !important; }
 }
+
+@media (min-width:901px) {
+  .value-grid--four { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+#play.is-focused { min-height:100svh; }
