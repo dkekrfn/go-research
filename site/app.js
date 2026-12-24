@@ -427,6 +427,7 @@ class GameController {
     // 之前是同步 search()，一次 600 次模拟要跑近 0.6 秒，
     // 期间整个页面没反应 —— 这就是"下棋有点卡"的手感来源。
     // searchAsync 把模拟切成小批，批与批之间用 requestAnimationFrame 让出主线程。
+    this.engine = new MCTSEngine(1.5, this.simulations, Math.floor(Math.random() * 1e9));
     const t0 = performance.now();
     const { move, stats } = await this.engine.searchAsync(this.board);
     const elapsed = performance.now() - t0;
@@ -602,6 +603,7 @@ class GameController {
       return `(${r + 1},${c + 1}) ${((v / stats.total) * 100).toFixed(2)}%`;
     }).join('　');
     this.el.heatNote.textContent = `AI 把算力集中在：${desc}`;
+    window.dispatchEvent(new CustomEvent('go:mcts-stats',{detail:{visits:stats.visits,total:stats.total}}));
   }
 
   showResult() {
@@ -1897,15 +1899,24 @@ function initMCTSNarrative() {
     const rect=story.getBoundingClientRect();
     const range=Math.max(1,story.offsetHeight-window.innerHeight);
     const progress=Math.max(0,Math.min(1,-rect.top/range));
-    const step=Math.max(0,Math.min(4,Math.floor(progress*4)+1));
+    const step=progress<.25?0:progress<.5?1:progress<.75?2:progress<1?3:4;
     if(step===active)return;
     active=step;
     board.dataset.step=String(step);
     steps.forEach((el,i)=>el.classList.toggle('is-active',i===step-1));
     if(copy){
-      copy.innerHTML='<span class="story-step-kicker">'+content[step-1][0]+'</span><h3>'+content[step-1][1]+'</h3><p>'+content[step-1][2]+'</p>';
+      const item=step?content[step-1]:['SEARCH / LIVE','滚动，观察搜索循环','示意动画解释四步流程；真实访问百分比会在第三幕实际对弈后同步到这里。'];
+      copy.innerHTML='<span class="story-step-kicker">'+item[0]+'</span><h3>'+item[1]+'</h3><p>'+item[2]+'</p><div class="mcts-story-stats" aria-live="polite">等待真实对弈搜索数据…</div>';
     }
   };
+  const updateLiveStats=(event)=>{
+    const stats=event.detail||{};const entries=Object.entries(stats.visits||{}).filter(([k,v])=>Number(k)>=0&&v>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    const circles=board.querySelectorAll('.story-candidates circle');
+    entries.forEach(([key],i)=>{const idx=Number(key),row=Math.floor(idx/9),col=idx%9;const x=42+col*34.5,y=42+row*34.5;if(circles[i]){circles[i].setAttribute('cx',x);circles[i].setAttribute('cy',y);}});
+    if(entries[0]){const idx=Number(entries[0][0]),x=42+(idx%9)*34.5,y=42+Math.floor(idx/9)*34.5;board.querySelector('.story-heat').setAttribute('cx',x);board.querySelector('.story-heat').setAttribute('cy',y);board.querySelector('.story-main-stone').setAttribute('cx',x);board.querySelector('.story-main-stone').setAttribute('cy',y);}
+    const panel=copy&&copy.querySelector('.mcts-story-stats');if(panel)panel.textContent=entries.length?entries.map(([k,v])=>{const idx=Number(k);return '('+(Math.floor(idx/9)+1)+','+((idx%9)+1)+') '+(100*v/(stats.total||1)).toFixed(1)+'%';}).join('　')+' · 真实 MCTS 访问分布':'暂无有效候选点';
+  };
+  window.addEventListener('go:mcts-stats',updateLiveStats);
   if(reduced||mobile){
     const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('is-visible');}),{threshold:.15});
     steps.forEach(el=>io.observe(el));
