@@ -3192,3 +3192,24 @@ main > #technical-report{order:59}
   .board-wrap { padding: 12px; }
   .board-container { width: 100%; }
 }
+
+/* ---------- 五幕叙事的真实显示顺序 ---------- */
+/* 研究实验统一进入第四幕之后的附录；报告是全站最后的证据出口。 */
+main > #lab { order: 46; }
+main > #technical-report { order: 59; }
+main > #research-appendix { order: 45; }
+
+/* ---------- 镜头语言：每章只保留一种入场动作 ---------- */
+.cinematic-reveal { opacity: 0; transform: translateY(14px); transition: opacity .45s ease, transform .45s ease; }
+.cinematic-reveal.is-visible { opacity: 1; transform: none; }
+@media (max-width: 767px) {
+  .mcts-story { min-height: 0 !important; }
+  .mcts-story-pin { position: static !important; top: auto !important; height: auto !important; min-height: 0 !important; }
+  .mcts-story-track { padding: 0; }
+  .mcts-story-step { min-height: 0; padding: 22px 0; }
+  .hero-inner--cinematic { padding-bottom: 76px; }
+  .board-container { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinematic-reveal, .cinematic-reveal.is-visible { opacity: 1; transform: none; transition: opacity .3s ease; }
+}
