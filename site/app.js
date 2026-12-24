@@ -340,7 +340,7 @@ class GameController {
     document.getElementById('btn-pass').addEventListener('click', () => this.pass());
     document.getElementById('btn-undo').addEventListener('click', () => this.undo());
 
-    this.el.slider.addEventListener('input', () => {
+    this.el.slider.addEventListener(this.el.slider.tagName === 'SELECT' ? 'change' : 'input', () => {
       this.simulations = parseInt(this.el.slider.value, 10);
       this.el.simOutput.textContent = this.simulations;
       this.el.infoSims.textContent = this.simulations;
@@ -1876,9 +1876,69 @@ function initHeroPreview() {
   document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
 }
 
+
+function initMCTSNarrative() {
+  const story=document.getElementById('mcts-story');
+  if(!story)return;
+  const board=story.querySelector('.mcts-story-board');
+  const steps=[...story.querySelectorAll('.mcts-story-step')];
+  const copy=story.querySelector('.mcts-story-copy');
+  const content=[
+    ['SEARCH / 01','选：挑一个值得研究的方向','沿搜索树选择当前最值得继续探索的分支。'],
+    ['SEARCH / 02','展：落子，推演新局面','扩展叶节点，把新局面加入搜索树。'],
+    ['SEARCH / 03','模：快速模拟到终局','从新局面进行模拟，并评估结果。'],
+    ['SEARCH / 04','传：胜负结果回传，好的方向下次多看','沿路径更新访问次数与价值统计。']
+  ];
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mobile=window.matchMedia('(max-width: 767px)').matches;
+  let active=-1, raf=0;
+  const paint=()=>{
+    raf=0;
+    const rect=story.getBoundingClientRect();
+    const range=Math.max(1,story.offsetHeight-window.innerHeight);
+    const progress=Math.max(0,Math.min(1,-rect.top/range));
+    const step=Math.max(0,Math.min(4,Math.floor(progress*4)+1));
+    if(step===active)return;
+    active=step;
+    board.dataset.step=String(step);
+    steps.forEach((el,i)=>el.classList.toggle('is-active',i===step-1));
+    if(copy){
+      copy.innerHTML='<span class="story-step-kicker">'+content[step-1][0]+'</span><h3>'+content[step-1][1]+'</h3><p>'+content[step-1][2]+'</p>';
+    }
+  };
+  if(reduced||mobile){
+    const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('is-visible');}),{threshold:.15});
+    steps.forEach(el=>io.observe(el));
+    board.dataset.step='0';
+    return;
+  }
+  const onScroll=()=>{if(!raf)raf=requestAnimationFrame(paint);};
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',onScroll,{passive:true});
+  paint();
+}
+function initPlayFocus(){
+  const play=document.getElementById('play');
+  if(!play)return;
+  const io=new IntersectionObserver(entries=>entries.forEach(e=>play.classList.toggle('is-focused',e.isIntersecting)),{threshold:.28});
+  io.observe(play);
+}
+function initMotionReveals(){
+  const selectors='.pain-card,.value-card,.takeaway-grid>div,.takeaway-quote,.takeaway-faq,.feature-compare,.chart-card';
+  const nodes=[...document.querySelectorAll(selectors)];
+  nodes.forEach((node,i)=>{node.classList.add('motion-reveal');node.style.transitionDelay=(i%4)*.12+'s';});
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mobile=window.matchMedia('(max-width: 767px)').matches;
+  const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('is-visible');io.unobserve(e.target);}}),{threshold:.12});
+  nodes.forEach(node=>{if(reduced||mobile)io.observe(node);else io.observe(node);});
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initHeroPreview();
   renderMCTSDiagram();
+  initMCTSNarrative();
+  initPlayFocus();
+  initMotionReveals();
   fillChangelog();
   new GameController();
 
