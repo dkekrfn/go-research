@@ -1583,7 +1583,7 @@ function fillNeuralResults(data) {
             <small>48 个未见局面中，模型首选与参考首选一致的比例</small>
           </div>
         </div>
-        <p class="nn-story-verdict"><b>读数：</b>留出交叉熵比均匀基线略低，但 Top-1 一致率只有 ${pct(holdout.holdout_top1_agreement)}；40 次模拟下的对局结果为 ${m?.cnn_wins || 0}/${m?.games || 0}，置信区间下限仍低。现阶段只能说“接入成功、证据混合”。</p>
+        <p class="nn-story-verdict"><b>读数：</b>留出交叉熵比均匀基线略低，但 Top-1 一致率只有 ${pct(holdout.holdout_top1_agreement)}；40 次模拟下的对局结果为 ${p.match?.cnn_wins || 0}/${p.match?.games || 0}，置信区间下限仍低。现阶段只能说“接入成功、证据混合”。</p>
       </section>`;
   }
 
