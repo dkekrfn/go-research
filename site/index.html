@@ -497,7 +497,7 @@
               <li>棋盘上带圈的数字是<b>推演到第几手</b>，金色是黑棋、红色是白棋——那是 AI 认为接下来会下的位置。</li>
               <li><b>百分比在上面的面板里看</b>：每一行是那一手搜索内部的前三名候选（①②③ 是排名）。棋盘上不重复标数字，免得挤在一起看不清。</li>
               <li>百分比 = 这一手里，<b>这个点分到的模拟次数占比</b>。它不是策略网络的输出概率，也不是这一手的胜率。</li>
-              <li>每手用 <code>400</code> 次模拟，而开局有 <code>81</code> 个合法落点——平均每个点只能分到 <code>5</code> 次。所以单个点能拿到 <b>10% ~ 20%</b>，已经接近集中度的上限了。</li>
+              <li>预测面板使用独立的 <code>400–800</code> 次分析预算；正式对弈则按你选择的 <code>200 / 600 / 2000</code> 档执行。开局有 <code>81</code> 个合法落点，搜索分布会随局面变化。所以单个点能拿到 <b>10% ~ 20%</b>，已经接近集中度的上限了。</li>
               <li>推演往下走，局面开始分化，各个点的价值拉开差距，算力会向真正要紧的点倾斜，百分比随之升高。</li>
               <li>如果看到某个点占了 <code>90%</code> 以上，那才是异常——修 bug 之前引擎确实会这样（51 个合法点里，480 次模拟有 474 次压死在一个点上）。</li>
             </ul>
@@ -508,17 +508,17 @@
           <h3>对局信息</h3>
           <dl class="stat-list">
             <div><dt>手数</dt><dd id="info-moves">0</dd></div>
-            <div><dt>AI 模拟次数</dt><dd id="info-sims">120</dd></div>
+            <div><dt>AI 模拟次数</dt><dd id="info-sims">600</dd></div>
             <div><dt>AI 思考耗时</dt><dd id="info-time">—</dd></div>
             <div><dt>AI 评估胜率</dt><dd id="info-eval">—</dd></div>
           </dl>
           <label class="slider-row">
             <span>AI 算力（模拟次数）</span>
             <select id="sim-slider" aria-label="选择每手模拟次数"><option value="200">新手 · 200</option><option value="600" selected>进阶 · 600</option><option value="2000">强 · 2000</option></select>
-            <output id="sim-output">120</output>
+            <output id="sim-output">600</output>
           </label>
           <p class="side-note">
-            拖动滑块改变 AI 的算力，然后重新观察它的表现——
+            选择新手、进阶或强档位改变每手模拟次数，然后重新观察它的表现——
             这是 Q1 实验的交互式版本。
           </p>
         </div>
