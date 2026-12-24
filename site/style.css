@@ -3213,3 +3213,123 @@ main > #research-appendix { order: 45; }
 @media (prefers-reduced-motion: reduce) {
   .cinematic-reveal, .cinematic-reveal.is-visible { opacity: 1; transform: none; transition: opacity .3s ease; }
 }
+
+
+/* ============================================================
+   Scrollytelling pass · one visual action per chapter
+   ============================================================ */
+
+/* Prologue: a black stage, one falling stone, then the board draws itself. */
+.hero-intro { background:#030506; }
+.hero-intro:before { opacity:0; }
+.hero-opening-stone {
+  width:20px;height:20px;top:43%;
+  background:radial-gradient(circle at 35% 30%,#283238 0%,#080c0f 48%,#010203 100%);
+  box-shadow:0 0 0 1px rgba(195,230,222,.28),0 8px 22px rgba(0,0,0,.9),0 0 26px rgba(127,227,208,.12);
+}
+.hero-opening-stone:after {
+  inset:-7px;border:1px solid rgba(127,227,208,.85);
+  box-shadow:0 0 24px rgba(24,183,160,.24);
+}
+.hero-intro:before { animation:hero-grid-form 1.35s 1.08s ease-out forwards; }
+.hero-copy { animation:hero-rise .72s 1.52s both; }
+.hero-preview-wrap { animation:hero-rise .72s 1.72s both; }
+.hero-intro h1 { animation:hero-title-in .72s 1.52s both; }
+.hero-stats { animation:hero-rise .6s 1.9s both; }
+.hero-scroll-cue { animation:hero-rise .5s 2.1s both; }
+
+/* The 9x9 board draws its grid before any stone appears. */
+.hero-preview-board .preview-grid { opacity:0; }
+.hero-preview-board .preview-stones,
+.hero-preview-board .preview-heat-layer,
+.hero-preview-board .preview-star { opacity:0; }
+.hero-preview-board.is-revealed .preview-grid {
+  animation:preview-grid-draw .72s .05s ease-out forwards;
+}
+.hero-preview-board.is-revealed .preview-star {
+  animation:preview-stones-in .42s .56s ease-out forwards;
+}
+.hero-preview-board.is-revealed .preview-stones {
+  animation:preview-stones-in .62s .72s ease-out forwards;
+}
+.hero-preview-board.is-revealed .preview-heat-layer {
+  opacity:1;
+}
+.preview-heat {
+  fill:url(#previewHeatGradient);
+  stroke:rgba(127,227,208,.7);
+  stroke-width:1;
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:preview-heat-bloom 1.15s ease-out both;
+}
+@keyframes preview-grid-draw { from{opacity:0;clip-path:inset(50% 50%)} to{opacity:1;clip-path:inset(0)} }
+@keyframes preview-stones-in { from{opacity:0} to{opacity:1} }
+@keyframes preview-heat-bloom { from{opacity:0;transform:scale(.12)} 45%{opacity:1} to{opacity:.72;transform:scale(2.8)} }
+
+/* First act: a single pinned board; each scroll quarter advances one MCTS step. */
+@media (min-width:768px) {
+  .mcts-story { min-height:calc(100svh + 1800px); }
+  .mcts-story-pin { position:sticky;top:84px;height:calc(100svh - 108px); }
+  .mcts-story-track { padding:0; }
+  .mcts-story-step { min-height:45vh; opacity:.22; transform:translateY(10px); }
+  .mcts-story-step.is-active { opacity:1;transform:translateY(0); }
+}
+.mcts-story-board { transform-origin:center; }
+.mcts-story-board[data-step="1"] .story-candidates circle,
+.mcts-story-board[data-step="2"] .story-candidates circle,
+.mcts-story-board[data-step="3"] .story-candidates circle,
+.mcts-story-board[data-step="4"] .story-candidates circle { stroke:rgba(127,227,208,.88); }
+
+/* Second act: cards rise in a restrained 150ms cadence; evidence table enters as one shot. */
+.value-card.motion-reveal { transition-delay:0s; }
+.value-grid--four .value-card:nth-child(1) { transition-delay:0s; }
+.value-grid--four .value-card:nth-child(2) { transition-delay:.15s; }
+.value-grid--four .value-card:nth-child(3) { transition-delay:.30s; }
+.value-grid--four .value-card:nth-child(4) { transition-delay:.45s; }
+.feature-compare.motion-reveal { transform:translateY(18px); }
+.feature-compare.motion-reveal.is-visible { transform:translateY(0); }
+.feature-compare .compare-project {
+  outline:1px solid rgba(127,227,208,.72);
+  outline-offset:-1px;
+  box-shadow:inset 3px 0 0 rgba(127,227,208,.75);
+}
+
+/* Third act: the playable board takes focus without changing the game engine. */
+#play { transition:background-color .55s ease; }
+#play.is-focused {
+  background:radial-gradient(ellipse at 48% 42%,rgba(27,65,65,.32),#070b0f 68%);
+}
+#play.is-focused .section-inner { max-width:1440px; }
+#play.is-focused .board-container {
+  transform:scale(1.025);
+  border-color:rgba(127,227,208,.68);
+  box-shadow:0 0 0 1px rgba(127,227,208,.1),0 24px 90px rgba(0,0,0,.58),0 0 50px rgba(127,227,208,.08);
+}
+#play .board-container { transition:transform .55s ease,border-color .4s,box-shadow .4s; }
+
+/* Small screens and reduced-motion users: no pin, parallax or zoom; fades only. */
+@media (max-width:767px) {
+  .mcts-story { display:block;min-height:0 !important;height:auto !important; }
+  .mcts-story-pin { position:relative !important;top:auto !important;height:auto !important;min-height:0 !important;max-height:none !important; }
+  .mcts-story-track { padding:0; }
+  .mcts-story-step { min-height:0;padding:28px 0;opacity:1;transform:none; }
+  #play.is-focused .board-container { transform:none; }
+  .hero-intro { min-height:auto; }
+  .hero-opening-stone { top:34%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto !important; }
+  .hero-opening-stone,.hero-opening-stone:after,
+  .hero-copy,.hero-preview-wrap,.hero-intro h1,.hero-stats,.hero-scroll-cue,
+  .hero-intro:before,.hero-preview-board .preview-grid,
+  .hero-preview-board .preview-stones,.hero-preview-board .preview-star {
+    animation:none !important;opacity:1 !important;transform:none !important;
+  }
+  .mcts-story { min-height:0 !important;height:auto !important; }
+  .mcts-story-pin { position:relative !important;top:auto !important;height:auto !important; }
+  .mcts-story-step { opacity:1 !important;transform:none !important; }
+  #play,#play .board-container { transition:none !important; }
+  #play.is-focused .board-container { transform:none !important; }
+  .motion-reveal,.motion-reveal.is-visible { opacity:1 !important;transform:none !important;transition:opacity .3s ease !important; }
+}
