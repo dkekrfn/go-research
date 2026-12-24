@@ -297,13 +297,13 @@ const chartStatus = await page.evaluate(() => {
       hasChart: !!chart,
       datasetCount: datasets.length,
       dataPoints,
-      sectionHidden: !!section && getComputedStyle(section).display === 'none',
+      insideAppendix: !!el?.closest('#research-appendix'),
     };
   });
 });
 for (const c of chartStatus) {
   check(c.hasChart && c.datasetCount > 0 && c.dataPoints > 0, `${c.id} 附录图表实例与数据集已装载（${c.dataPoints} 个数据点）`);
-  check(c.sectionHidden, `${c.id} 所在研究附录已从网页主流程隐藏`);
+  check(c.insideAppendix, `${c.id} 已归入文末研究附录`);
 }
 const scalingChart = chartStatus.find((c) => c.id === 'chart-scaling');
 check(scalingChart?.hasChart === true, '算力-胜率曲线（chart-scaling）数据已装载');
@@ -340,14 +340,15 @@ const actVisibility = await page.evaluate(() => {
   return {
     acts: ['.act-divider--one','.act-divider--two','.act-divider--three','.act-divider--four'].every(visible),
     report: visible('#technical-report'),
-    researchHidden: ['#lab','#thesis','#lineage','#whysearch','#leaf','#results','#limits','#roadmap','#changelog','#refs','#alphachip','.legacy-copy']
-      .every(selector => !visible(selector)),
+    appendixClosed: !document.querySelector('#research-appendix')?.open,
+    researchContained: ['#lab','#thesis','#lineage','#whysearch','#leaf','#results','#limits','#roadmap','#changelog','#refs','#alphachip','.legacy-copy']
+      .every(selector => !!document.querySelector(selector)?.closest('#research-appendix')),
     reportPdf: document.querySelector('#technical-report a[download]')?.getAttribute('href') || '',
   };
 });
 check(actVisibility.acts, '网页只保留四幕叙事章节');
 check(actVisibility.report, '页面末尾完整报告入口可见');
-check(actVisibility.researchHidden, '实验章节与研究附录不出现在正常展示流程');
+check(actVisibility.appendixClosed && actVisibility.researchContained, '旧研究章节已统一收进默认收起的文末附录');
 check(actVisibility.reportPdf.endsWith('reports/go-research-technical-report.pdf'), '完整 PDF 下载入口指向报告文件');
 
 const disclosureState = await page.evaluate(() => ({
@@ -356,6 +357,11 @@ const disclosureState = await page.evaluate(() => ({
   actTwoClosed: !document.querySelector('.act-disclosure')?.open,
 }));
 check(disclosureState.candidateClosed && disclosureState.explanationClosed && disclosureState.actTwoClosed, '算法详解、候选演示与第二幕默认收起');
+await page.locator('#research-appendix > summary').click();
+await page.waitForTimeout(500);
+const appendixCanvasVisible = await page.locator('#chart-snr').evaluate(el => el.getBoundingClientRect().width > 0);
+check(appendixCanvasVisible, '展开研究附录后图表获得可见绘图区');
+await page.locator('#research-appendix > summary').click();
 await page.locator('.algorithm-jump').click();
 check(await page.locator('.mcts-explanation-disclosure').evaluate(el => el.open), '点击算法跳转入口会展开详解');
 await page.locator('.mcts-demo-disclosure > summary').click();
