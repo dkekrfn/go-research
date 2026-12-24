@@ -1944,12 +1944,39 @@ function initMCTSNarrative() {
     }
   };
   const updateLiveStats=(event)=>{
-    const stats=event.detail||{};const entries=Object.entries(stats.visits||{}).filter(([k,v])=>Number(k)>=0&&v>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    const stats=event.detail||{};
+    const entries=Object.entries(stats.visits||{})
+      .filter(([k,v])=>Number(k)>=0&&v>0)
+      .sort((a,b)=>b[1]-a[1]).slice(0,3);
     const circles=board.querySelectorAll('.story-candidates circle');
-    entries.forEach(([key],i)=>{const idx=Number(key),row=Math.floor(idx/9),col=idx%9;const x=42+col*34.5,y=42+row*34.5;if(circles[i]){circles[i].setAttribute('cx',x);circles[i].setAttribute('cy',y);}});
-    if(entries[0]){const idx=Number(entries[0][0]),x=42+(idx%9)*34.5,y=42+Math.floor(idx/9)*34.5;board.querySelector('.story-heat').setAttribute('cx',x);board.querySelector('.story-heat').setAttribute('cy',y);board.querySelector('.story-main-stone').setAttribute('cx',x);board.querySelector('.story-main-stone').setAttribute('cy',y);}
-    liveSummary=entries.length?entries.map(([k,v])=>{const idx=Number(k);return '('+(Math.floor(idx/9)+1)+','+((idx%9)+1)+') '+v+' 次 · '+(100*v/(stats.total||1)).toFixed(1)+'%';}).join('　')+' · 真实 MCTS 访问分布':'暂无有效候选点';
-    const panel=copy&&copy.querySelector('.mcts-story-stats');if(panel)panel.textContent=liveSummary;
+    const lines=board.querySelectorAll('.story-lines path');
+    const point=(key)=>({x:42+(Number(key)%9)*34.5,y:42+Math.floor(Number(key)/9)*34.5});
+    entries.forEach(([key],i)=>{
+      const p=point(key);
+      if(circles[i]){circles[i].setAttribute('cx',p.x);circles[i].setAttribute('cy',p.y);}
+      if(lines[i])lines[i].setAttribute('d',`M180 180L${p.x} ${p.y}`);
+    });
+    circles.forEach((circle,i)=>{if(i>=entries.length)circle.style.opacity='0.12';else circle.style.opacity='1';});
+    lines.forEach((line,i)=>{if(i>=entries.length)line.style.opacity='0.12';else line.style.opacity='1';});
+    if(entries[0]){
+      const p=point(entries[0][0]);
+      board.querySelector('.story-heat').setAttribute('cx',p.x);
+      board.querySelector('.story-heat').setAttribute('cy',p.y);
+      board.querySelector('.story-main-stone').setAttribute('cx',p.x);
+      board.querySelector('.story-main-stone').setAttribute('cy',p.y);
+    }
+    const total=Number(stats.total)||0;
+    const branchCount=Object.values(stats.visits||{}).filter(v=>v>0).length;
+    const topShare=entries.length&&total?(100*Number(entries[0][1])/total).toFixed(1):'0.0';
+    const ranked=entries.map(([k,v],i)=>{
+      const p=point(k);
+      return `${['①','②','③'][i]} (${Math.floor(Number(k)/9)+1},${(Number(k)%9)+1}) · ${v} 次 / ${(100*v/Math.max(total,1)).toFixed(1)}%`;
+    }).join('　');
+    liveSummary=entries.length
+      ? `本次 ${total} 次模拟 · ${branchCount} 个访问分支 · Top1 占比 ${topShare}%\n${ranked} · 数据来自真实 MCTS 搜索`
+      : '暂无有效候选点';
+    const panel=copy&&copy.querySelector('.mcts-story-stats');
+    if(panel)panel.textContent=liveSummary;
   };
   window.addEventListener('go:mcts-stats',updateLiveStats);
   if(reduced||mobile){
