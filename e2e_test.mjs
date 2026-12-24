@@ -247,6 +247,23 @@ check(/轮到黑棋（你）|轮到白棋（你）/.test(turnAfterUndo), `悔棋
 const ledgerAfterUndo = Number(await page.textContent('#session-turns'));
 check(ledgerAfterUndo === 1, `悔棋同步回退最近一次 AI 搜索记录（剩余 ${ledgerAfterUndo} 回合）`);
 
+// AI 正在思考时悔棋：只撤回刚才的玩家落子，不误撤上一轮 AI 的开局手。
+await page.locator('#sim-slider').selectOption('2000');
+const movesBeforePendingUndo = Number(await page.textContent('#info-moves'));
+await page.locator('.hit-target').first().click({ force: true });
+await page.waitForFunction(
+  (before) => Number(document.getElementById('info-moves').textContent) > before,
+  movesBeforePendingUndo,
+  { timeout: 3000 },
+);
+await page.click('#btn-undo');
+const movesAfterPendingUndo = Number(await page.textContent('#info-moves'));
+const ledgerAfterPendingUndo = Number(await page.textContent('#session-turns'));
+const turnAfterPendingUndo = (await page.textContent('#turn-text'))?.trim();
+check(movesAfterPendingUndo === movesBeforePendingUndo, `AI 思考中悔棋恢复原手数（${movesAfterPendingUndo}）`);
+check(ledgerAfterPendingUndo === 1, `AI 未完成时不误删此前搜索记录（${ledgerAfterPendingUndo}）`);
+check(/轮到黑棋（你）|轮到白棋（你）/.test(turnAfterPendingUndo), `AI 未完成时悔棋仍回到玩家回合（${turnAfterPendingUndo}）`);
+
 await page.click('#btn-new');
 await page.waitForTimeout(300);
 const movesAfterNew = await page.textContent('#info-moves');
