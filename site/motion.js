@@ -25,6 +25,7 @@
   'use strict';
 
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const MOBILE = window.matchMedia('(max-width: 767px)').matches;
 
   // ---- 统一的节奏常量：整站所有动效共享这套参数 ----
   const RHYTHM = {
@@ -48,10 +49,24 @@
     }
     gsap.registerPlugin(ScrollTrigger);
 
-    if (REDUCED) {
-      console.info('[motion] 用户偏好减少动效，已跳过全部动画');
+    if (REDUCED || MOBILE) {
       document.documentElement.classList.add('no-motion');
+      const reveal = document.querySelectorAll('.section-head,.section-lede,.q-card,.chart-card,.takeaway-grid>div');
+      const io = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (entry.isIntersecting) { entry.target.classList.add('motion-fade-in'); io.unobserve(entry.target); }
+      }), { threshold: 0.12 });
+      reveal.forEach(el => io.observe(el));
+      console.info('[motion] reduced/mobile: simple once-only fades; pin and parallax disabled');
       return;
+    }
+
+    // Lenis 与 GSAP 共用同一帧时钟，避免双重平滑滚动。
+    if (window.Lenis) {
+      const lenis = new window.Lenis({ duration: 1.05, smoothWheel: true, anchors: { offset: -72 } });
+      window.__goResearchLenis = lenis;
+      lenis.on('scroll', ScrollTrigger.update);
+      gsap.ticker.add((time) => lenis.raf(time * 1000));
+      gsap.ticker.lagSmoothing(0);
     }
 
     // ⚠️ 关键：只有 JS 确认跑起来之后，才加上 motion-ready 类。
@@ -62,8 +77,7 @@
 
     buildSectionTransitions();
     buildElementEntrances();
-    buildParallax();
-    buildTimelineSequence();
+    // 叙事滚动由专用轻量逻辑处理；禁用全站 scrub 视差与长时间轴。
     buildCounters();
     buildSectionNavHighlight();
 
