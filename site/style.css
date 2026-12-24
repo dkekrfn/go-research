@@ -3377,3 +3377,17 @@ main > #research-appendix { order: 45; }
 .hero-preview-board .preview-move-line{fill:none;stroke:#fff0c9;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:34;stroke-dashoffset:34;opacity:0;filter:drop-shadow(0 0 3px rgba(120,65,24,.8));animation:preview-move-draw .42s ease-out forwards}
 @keyframes preview-move-draw{0%{stroke-dashoffset:34;opacity:0}35%{opacity:.95}100%{stroke-dashoffset:0;opacity:0}}
 @media(prefers-reduced-motion:reduce){.hero-preview-board .preview-move-line{animation:none!important;opacity:0!important}}
+
+/* Research appendix lives in the downloadable report, not the public page flow. */
+main > .act-divider--appendix,
+main > #lab,
+main > #thesis,
+main > #lineage,
+main > #leaf,
+main > #results,
+main > #limits,
+main > #roadmap,
+main > #changelog,
+main > #alphachip,
+main > #refs,
+main > .legacy-copy { display:none !important; }
