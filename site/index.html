@@ -23,6 +23,7 @@
       <a href="#why-us">为什么是它</a>
       <a href="#play">你来下一子</a>
       <a href="#takeaway">带它走</a>
+      <a href="#technical-report">完整报告</a>
       <a href="https://github.com/dkekrfn/go-research" target="_blank" rel="noopener">GitHub ↗</a>
     </div>
   </div>
@@ -31,7 +32,7 @@
 <header class="hero hero--cinematic hero-intro" id="top">
 <div class="hero-opening-stone" aria-hidden="true"></div>
 <div class="hero-inner hero-inner--cinematic">
-<div class="hero-copy"><p class="eyebrow">人工智能概论 · 大作业 · 第三篇 32</p><h1>AI 为什么下这一步？这次您能亲眼看见。</h1><p class="lede">看过 AI 落子，却不知道它为什么这样选？您可以直接下一局，看见候选点、搜索热力与每一步算力分配。</p><div class="hero-actions"><a class="btn btn--primary" href="#play">开一局</a><a class="hero-secondary" href="#howsearch">向下滚动，先看它怎么想</a></div><div class="hero-note"><span class="pill">先体验，再看证据</span><p>无需安装。先亲手下一局；实验口径、局限与完整研究附录收录在页面末尾的 PDF 报告中。</p></div></div>
+<div class="hero-copy"><p class="eyebrow">人工智能概论 · 大作业 · 第三篇 32</p><h1>看得见 AI 思考过程的围棋人机</h1><p class="lede">别再只看 AI 落子。打开网页就能下，它每一步在权衡什么，全画给你看。</p><div class="hero-actions"><a class="btn btn--primary" href="#play">开一局</a><a class="hero-secondary" href="#howsearch">向下滚动，先看它怎么想</a></div><div class="hero-note"><span class="pill">先体验，再看证据</span><p>无需安装。先亲手下一局；完整实验、数据口径与研究结论统一收录在页面末尾的 PDF 报告中。</p></div></div>
 <div class="hero-preview-wrap"><div class="hero-preview-heading"><span class="live-dot"></span>落子过程预览 <span class="hero-preview-label">9 × 9 · 只读演示</span></div><div class="hero-preview-board" id="hero-preview-board" role="img" aria-label="AI 自动对弈预览棋盘"></div><div class="hero-preview-foot"><span id="hero-preview-status">准备开始</span><span>独立棋盘 · 随机合法着法演示</span></div></div>
 <div class="hero-stats" aria-label="研究数据概览"><div class="stat"><div class="stat-value" id="stat-winrate">—</div><div class="stat-label">MCTS 对纯随机对手胜率</div></div><div class="stat"><div class="stat-value" id="stat-snr">—</div><div class="stat-label">叶子值信噪比：rollout 10 → 120</div></div><div class="stat"><div class="stat-value" id="stat-tests">33</div><div class="stat-label">单元测试通过（规则 20 + 引擎 13）</div></div><div class="stat"><div class="stat-value" id="stat-branches">—</div><div class="stat-label">开局根节点候选分支</div></div></div>
 </div><a class="hero-scroll-cue" href="#howsearch" aria-label="向下滚动到它怎么想"><span></span><small>SCROLL TO EXPLORE</small></a></header>
@@ -138,7 +139,7 @@
     </div>
   </div>
 </section>
-<div class="act-divider act-divider--four"><span>第四幕</span><h2>带它走</h2><p>把一次对弈延伸成一套可以复现、讨论和继续探索的研究。</p></div>
+<div class="act-divider act-divider--four"><span>第四幕</span><h2>带它走</h2><p>把一次对弈带回课堂、棋桌与自己的探索。</p></div>
 <section class="section section--alt" id="takeaway">
   <div class="section-inner">
     <div class="section-head"><span class="section-num">04</span><h2>谁适合用它</h2></div>
@@ -170,12 +171,17 @@
     </div>
     <div class="alphachip-bridge"><div><span class="application-index">INDUSTRIAL EVIDENCE</span><h3>AlphaChip：方法走出棋盘的真实案例</h3><p>芯片布局被建模为逐步放置的决策任务，结合强化学习与图神经网络学习布局策略。它不是把本项目的 MCTS 原样搬进芯片，而是证明“把复杂任务建模为状态—动作—反馈，并用学习方法优化决策”能够进入真实工程流程。</p></div><a href="#alphachip">查看 AlphaChip 案例 ↗</a></div>
     <p class="takeaway-quote">本项目当前交付的是一个可运行、可测量、可解释的围棋搜索原型；上面的迁移方向是技术路线，不是已经完成的商业部署。</p>
+    <section class="takeaway-data" aria-labelledby="takeaway-data-title">
+      <div class="takeaway-data-head"><span class="eyebrow">MEASURED ON THIS PROJECT</span><h3 id="takeaway-data-title">算力增加，表现如何变化？</h3><p>同一套 MCTS 引擎，对照单步贪心基线。数据来自仓库实验记录；完整口径与样本说明见 PDF。</p></div>
+      <div class="takeaway-chart-wrap"><canvas id="chart-takeaway-scaling" role="img" aria-label="折线图：40、100、200、400 次模拟下，对贪心基线的胜率"></canvas></div>
+      <p class="takeaway-data-note" id="takeaway-data-note">正在读取项目实验数据…</p>
+    </section>
     <div class="takeaway-faq"><h3>常见问题</h3>
       <details><summary>9 路能代表真实棋力吗？</summary><p>不能，这正是我们如实写进局限声明的。</p></details>
       <details><summary>和野狐比谁强？</summary><p>棋力它赢。但你想看懂 AI，这里没有对手。</p></details>
-      <details><summary>能部署到课堂吗？</summary><p>可以，无需安装，浏览器即开即用。</p></details>
+      <details><summary>能部署到课堂吗？</summary><p>可以，无需安装，浏览器即开即用。课堂展示与复现实验的完整材料见 PDF 报告。</p></details>
     </div>
-    <div class="takeaway-actions"><a class="btn btn--primary" href="#play">现在就开一局</a><a href="#technical-report">查看完整研究报告</a></div>
+    <div class="takeaway-actions"><a class="btn btn--primary" href="#play">现在就开一局</a><a href="#technical-report">查看完整实验报告</a></div>
   </div>
 </section>
 <section class="lab-overview" id="lab" aria-labelledby="lab-title">
@@ -1470,12 +1476,12 @@
 
 <section class="technical-report" id="technical-report" aria-labelledby="technical-report-title">
 <div class="technical-report-inner"><div class="report-eyebrow">GO RESEARCH LAB / FIELD NOTES 2026</div>
-<div class="report-layout"><div class="report-copy"><p class="report-kicker">研究终章 · 完整技术文档</p>
+<div class="report-layout"><div class="report-copy"><p class="report-kicker">研究与实验 · 完整报告</p>
 <h2 id="technical-report-title">从搜索树，到可验证的结论。</h2>
-<p class="report-lede">把交互体验背后的研究问题、系统实现、实验口径、结果与局限收束成一份可阅读、可下载、可复现的技术报告。</p>
-<div class="report-actions"><a class="report-button report-button--primary" href="technical-report.html">阅读完整技术报告 <span aria-hidden="true">↗</span></a><a class="report-button report-button--secondary" href="reports/go-research-technical-report.pdf" download>下载 PDF <span aria-hidden="true">↓</span></a></div>
-<p class="report-note">报告数据来自仓库实验记录。样本量、配置差异与统计局限均在正文中明确说明。</p></div>
-<aside class="report-index" aria-label="报告目录"><span>IN THIS REPORT</span><ol>
+<p class="report-lede">实验方法、完整数据、结果分析、局限与参考资料已整合去重，统一收录在这一份报告中；展示网站不重复铺陈研究正文。</p>
+<div class="report-actions"><a class="report-button report-button--primary" href="technical-report.html">阅读完整实验报告 <span aria-hidden="true">↗</span></a><a class="report-button report-button--secondary" href="reports/go-research-technical-report.pdf" download>下载 PDF <span aria-hidden="true">↓</span></a></div>
+<p class="report-note">完整研究内容统一以这份报告为准；网页只保留一张核心数据概览。</p></div>
+<aside class="report-index" aria-label="报告目录"><span>报告目录</span><ol>
 <li><b>01</b> 研究问题与系统设计</li><li><b>02</b> 实验设置与测量口径</li><li><b>03</b> 搜索、策略与价值网络结果</li><li><b>04</b> 讨论、局限与后续工作</li><li><b>05</b> 参考资料与复现边界</li></ol>
 <a href="https://github.com/dkekrfn/go-research/blob/main/TECHNICAL_REPORT.md" target="_blank" rel="noopener">查看 Markdown 源文档 ↗</a></aside></div></div></section>
 
