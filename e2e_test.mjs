@@ -343,7 +343,7 @@ const heroBoard = await page.evaluate(() => {
     stones: host?.querySelectorAll('.preview-stones circle').length || 0,
   };
 });
-check(heroBoard.ready && heroBoard.grid === 162, `序幕 9 路棋盘网格绘制完整（${heroBoard.grid} 条线）`);
+check(heroBoard.ready && heroBoard.grid === 18, `序幕 9 路棋盘网格绘制完整（${heroBoard.grid} 条线）`);
 check(heroBoard.stones > 0, `序幕预览包含合法落子（${heroBoard.stones} 颗）`);
 const pinned = await page.evaluate(() => getComputedStyle(document.querySelector('.mcts-story-pin')).position);
 check(pinned === 'sticky', `桌面端 MCTS 棋盘钉住（position:${pinned}）`);
