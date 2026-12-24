@@ -2912,3 +2912,8 @@ html{scroll-behavior:auto!important}
  .motion-fade-in{animation:simple-motion-fade .3s ease both!important;animation-duration:.3s!important}
  .motion-reveal{opacity:1!important;transform:none!important}
 }
+
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-stopped{overflow:hidden}
+.lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}
