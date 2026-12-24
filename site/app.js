@@ -2003,7 +2003,7 @@ function initMotionReveals(){
   document.querySelectorAll('img').forEach((img)=>{img.loading='lazy';img.decoding='async';});
   const selectors='.pain-card,.value-card,.takeaway-grid>div,.takeaway-quote,.takeaway-faq,.feature-compare,.chart-card';
   const nodes=[...document.querySelectorAll(selectors)];
-  nodes.forEach((node,i)=>{node.classList.add('motion-reveal');node.style.transitionDelay=(i%4)*.12+'s';});
+  nodes.forEach((node,i)=>{node.classList.add('motion-reveal');node.style.transitionDelay=(i%4)*.15+'s';});
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mobile=window.matchMedia('(max-width: 767px)').matches;
   const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('is-visible');io.unobserve(e.target);}}),{threshold:.12});
