@@ -350,6 +350,21 @@ check(actVisibility.report, '页面末尾完整报告入口可见');
 check(actVisibility.researchHidden, '实验章节与研究附录不出现在正常展示流程');
 check(actVisibility.reportPdf.endsWith('reports/go-research-technical-report.pdf'), '完整 PDF 下载入口指向报告文件');
 
+const disclosureState = await page.evaluate(() => ({
+  candidateClosed: !document.querySelector('.mcts-demo-disclosure')?.open,
+  actTwoClosed: !document.querySelector('.act-disclosure')?.open,
+}));
+check(disclosureState.candidateClosed && disclosureState.actTwoClosed, '候选演示与第二幕默认收起');
+await page.locator('.mcts-demo-disclosure > summary').click();
+check(await page.locator('.mcts-demo-disclosure').evaluate(el => el.open), '点击一句话可展开实时候选演示');
+await page.locator('.mcts-demo-disclosure > summary').click();
+check(!(await page.locator('.mcts-demo-disclosure').evaluate(el => el.open)), '再次点击可收起实时候选演示');
+await page.locator('.act-disclosure > summary').click();
+check(await page.locator('.act-disclosure').evaluate(el => el.open), '点击第二幕简介可展开内容');
+await page.locator('.act-disclosure > summary').click();
+check(!(await page.locator('.act-disclosure').evaluate(el => el.open)), '再次点击可收起第二幕内容');
+
+
 const presentationData = await page.evaluate(() => {
   const canvas = document.getElementById('chart-takeaway-scaling');
   const chart = canvas && window.Chart?.getChart?.(canvas);
