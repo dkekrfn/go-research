@@ -1526,7 +1526,7 @@ function fillNeuralResults(data) {
             <small>48 个未见局面中，模型首选与参考首选一致的比例</small>
           </div>
         </div>
-        <p class="nn-story-verdict"><b>读数：</b>留出交叉熵比均匀基线略低，但 Top-1 一致率只有 8.3%；40 次模拟下的对局结果为 8/12，置信区间下限仍低。现阶段只能说“接入成功、证据混合”。</p>
+        <p class="nn-story-verdict"><b>读数：</b>留出交叉熵比均匀基线略低，但 Top-1 一致率只有 ${pct(holdout.holdout_top1_agreement)}；40 次模拟下的对局结果为 ${m?.cnn_wins || 0}/${m?.games || 0}，置信区间下限仍低。现阶段只能说“接入成功、证据混合”。</p>
       </section>`;
   }
 
@@ -1579,7 +1579,7 @@ function fillNeuralResults(data) {
             </div>`;
           }).join('')}
         </div>
-        <div class="nn-story-verdict"><b>读数：</b>rollout=30 时 CNN 的 SNR 较高，但留出 MSE 与相关系数略逊；rollout=120 时两者接近。12 局对局为 7 胜，样本不足以证明稳定优势。价值网络呈现的是局部指标改善，而不是全面胜出。</div>
+        <div class="nn-story-verdict"><b>读数：</b>rollout=30 时 CNN 的 SNR 较高，但留出 MSE 与相关系数略逊；rollout=120 时两者接近。${m?.games || 0} 局对局为 ${m?.value_net_wins || 0} 胜，样本不足以证明稳定优势。价值网络呈现的是局部指标改善，而不是全面胜出。</div>
       </section>`;
   }
 
