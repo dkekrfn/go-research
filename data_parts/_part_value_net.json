@@ -1,0 +1,185 @@
+{
+  "value_net": {
+    "config": {
+      "board_size": 9,
+      "komi": 7.5,
+      "rollout": 30,
+      "c_puct": 1.5,
+      "simulations": 40,
+      "train_games": 8,
+      "snapshots_per_game": 16,
+      "epochs": 35,
+      "lr": 0.015,
+      "cnn": "3x9x9 -> conv3x3(8,tanh) -> 1x1(1) -> global-avg -> tanh",
+      "label": "终局净胜目归一化到 [-1,1]，从局面行棋方视角；同局快照共享标签"
+    },
+    "train": {
+      "samples": 128,
+      "independent_games": 7,
+      "initial_loss": 0.28124817617245446,
+      "final_loss": 0.16465133477250876,
+      "holdout": {
+        "test_games": 1,
+        "test_positions": 16,
+        "label_mean": 0.19598765432098766,
+        "label_sd": 0.7590569212474413,
+        "value_net_mse": 0.351943562440344,
+        "hand_eval_mse": 0.2849289182765585,
+        "value_net_corr": 0.717005394522303,
+        "hand_eval_corr": 0.7227219251821865
+      }
+    },
+    "match": {
+      "simulations": 40,
+      "games": 12,
+      "value_net_wins": 7,
+      "win_rate": 0.5833333333333334,
+      "ci95_lower": 0.27666968568210576,
+      "detail": [
+        {
+          "game": 1,
+          "value_net_color": "black",
+          "winner": "white",
+          "value_net_win": false,
+          "black_score": 20.0,
+          "white_score": 55.5,
+          "moves": 200,
+          "seconds": 18.78
+        },
+        {
+          "game": 2,
+          "value_net_color": "white",
+          "winner": "white",
+          "value_net_win": true,
+          "black_score": 10.0,
+          "white_score": 76.5,
+          "moves": 180,
+          "seconds": 14.72
+        },
+        {
+          "game": 3,
+          "value_net_color": "black",
+          "winner": "black",
+          "value_net_win": true,
+          "black_score": 79.0,
+          "white_score": 7.5,
+          "moves": 179,
+          "seconds": 14.59
+        },
+        {
+          "game": 4,
+          "value_net_color": "white",
+          "winner": "white",
+          "value_net_win": true,
+          "black_score": 31.0,
+          "white_score": 55.5,
+          "moves": 102,
+          "seconds": 8.73
+        },
+        {
+          "game": 5,
+          "value_net_color": "black",
+          "winner": "white",
+          "value_net_win": false,
+          "black_score": 39.0,
+          "white_score": 43.5,
+          "moves": 200,
+          "seconds": 17.64
+        },
+        {
+          "game": 6,
+          "value_net_color": "white",
+          "winner": "white",
+          "value_net_win": true,
+          "black_score": 0.0,
+          "white_score": 87.5,
+          "moves": 180,
+          "seconds": 15.32
+        },
+        {
+          "game": 7,
+          "value_net_color": "black",
+          "winner": "white",
+          "value_net_win": false,
+          "black_score": 11.0,
+          "white_score": 75.5,
+          "moves": 148,
+          "seconds": 13.09
+        },
+        {
+          "game": 8,
+          "value_net_color": "white",
+          "winner": "black",
+          "value_net_win": false,
+          "black_score": 79.0,
+          "white_score": 7.5,
+          "moves": 187,
+          "seconds": 15.54
+        },
+        {
+          "game": 9,
+          "value_net_color": "black",
+          "winner": "black",
+          "value_net_win": true,
+          "black_score": 67.0,
+          "white_score": 19.5,
+          "moves": 143,
+          "seconds": 12.14
+        },
+        {
+          "game": 10,
+          "value_net_color": "white",
+          "winner": "white",
+          "value_net_win": true,
+          "black_score": 11.0,
+          "white_score": 52.5,
+          "moves": 200,
+          "seconds": 16.66
+        },
+        {
+          "game": 11,
+          "value_net_color": "black",
+          "winner": "white",
+          "value_net_win": false,
+          "black_score": 0.0,
+          "white_score": 88.5,
+          "moves": 170,
+          "seconds": 12.52
+        },
+        {
+          "game": 12,
+          "value_net_color": "white",
+          "winner": "white",
+          "value_net_win": true,
+          "black_score": 2.0,
+          "white_score": 84.5,
+          "moves": 195,
+          "seconds": 15.06
+        }
+      ]
+    },
+    "snr": {
+      "positions": 24,
+      "rollouts_per": 8,
+      "points": {
+        "rollout_30": {
+          "hand_snr": 0.4831,
+          "value_net_snr": 0.6916,
+          "hand_sigma_mu": 0.0664,
+          "hand_sigma_within": 0.1375,
+          "value_net_sigma_mu": 0.0736,
+          "value_net_sigma_within": 0.1064
+        },
+        "rollout_120": {
+          "hand_snr": 0.547,
+          "value_net_snr": 0.566,
+          "hand_sigma_mu": 0.4284,
+          "hand_sigma_within": 0.7832,
+          "value_net_sigma_mu": 0.3995,
+          "value_net_sigma_within": 0.7059
+        }
+      }
+    },
+    "elapsed": 284.1
+  }
+}

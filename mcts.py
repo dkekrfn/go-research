@@ -372,6 +372,7 @@ def rollout(
     rng: random.Random,
     max_moves: int = 200,
     leaf_eval: str = "score",
+    value_fn=None,
 ) -> float:
     """
     从给定局面随机下到终局，返回终局局面价值（从 board.to_play 视角，[-1,1]）。
@@ -399,6 +400,13 @@ def rollout(
         # 直接用启发式评估当前局面（不关心随机走子的结果）
         return evaluate_for(sim_board, color_at_start)
 
+    if leaf_eval == "value":
+        # 与 "heuristic" 严格对称：同一条随机轨迹、同一评估时点，
+        # 唯一变量是把手工评估换成学习到的价值网络。
+        if value_fn is None:
+            raise ValueError('leaf_eval="value" 必须提供 value_fn(board, color)')
+        return value_fn(sim_board, color_at_start)
+
     # 默认：用终局计分
     if sim_board.consecutive_passes >= 2:
         return score_terminal(sim_board, color_at_start)
@@ -420,12 +428,19 @@ class MCTSEngine:
         seed: int | None = None,
         max_rollout_moves: int = 120,
         leaf_eval: str = "heuristic",
+        prior_fn=None,
+        value_fn=None,
     ):
         self.c_puct = c_puct
         self.simulations = simulations
         self.max_rollout_moves = max_rollout_moves
-        # leaf_eval: 'heuristic' 用启发式评估叶子；'score' 用随机终局计分
+        # leaf_eval: 'heuristic' 手工评估；'score' 随机终局计分；'value' 价值网络
         self.leaf_eval = leaf_eval
+        # 可插拔的神经网络接口；默认 None 时与原来的纯 MCTS 逐位一致。
+        # prior_fn(board, moves) -> dict[move, prior]
+        # value_fn(board, color) -> float（从 color 视角的 [-1,1]）
+        self.prior_fn = prior_fn
+        self.value_fn = value_fn
         self.rng = random.Random(seed)
         # 统计信息，用于网站上的"搜索过程可视化"
         self.last_search_stats: dict = {}
@@ -449,11 +464,21 @@ class MCTSEngine:
         n = len(moves)
         if n == 0:
             return
-        prior = 1.0 / n
+        if self.prior_fn is not None:
+            priors = self.prior_fn(node.board, moves)
+            # 先验漏掉任何合法着法都会让该分支的探索项变成 0，搜索直接塌缩。
+            # 与"能跑但很笨"的静默 bug 同性质，必须显式拦住。
+            if set(priors) != set(moves):
+                raise ValueError("prior_fn 必须为每个合法着法（含 pass）提供先验")
+        else:
+            priors = {
+                m: (1.0 / n) * (0.05 if m is None else 1.0)
+                for m in moves
+            }
         for move in moves:
             child_board = node.board.play(node.board.rowcol(move) if move is not None else None)
-            # pass 的先验压到普通着法的 1/20
-            move_prior = prior * (0.05 if move is None else 1.0)
+            # 未指定神经网络先验时，pass 的先验压到普通着法的 1/20
+            move_prior = priors.get(move, 0.0)
             child = Node(
                 move=move,
                 board=child_board,
@@ -504,7 +529,9 @@ class MCTSEngine:
                 node = node.best_child(self.c_puct, self.rng)
 
             # --- 3. 模拟 Simulation ---
-            value = rollout(node.board, self.rng, self.max_rollout_moves, self.leaf_eval)
+            value = rollout(
+                node.board, self.rng, self.max_rollout_moves, self.leaf_eval, self.value_fn
+            )
 
             # --- 4. 回传 Backpropagation ---
             while node is not None:

@@ -53,7 +53,7 @@ echo
 # -----------------------------------------------------------------------------
 if [[ $DRY_RUN -eq 0 ]]; then
   echo "[1/5] 跑测试…"
-  python -m unittest test_go_board test_mcts_correctness 2>&1 | tail -3
+  python -m unittest test_go_board test_mcts_correctness test_cnn 2>&1 | tail -3
   node parity_test.mjs 2>&1 | tail -2
   node parity_rollout_test.mjs 2>&1 | tail -2
   # JSON 合法性：Infinity / NaN 会让浏览器 JSON.parse 失败，

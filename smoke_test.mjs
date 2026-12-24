@@ -32,6 +32,7 @@ function makeEl(id = '') {
     children: [],
     classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
     appendChild(c) { this.children.push(c); return c; },
+    insertAdjacentHTML() {},
     addEventListener() {},
     querySelector: () => makeEl(),
     querySelectorAll: () => [],

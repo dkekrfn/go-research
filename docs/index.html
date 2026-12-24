@@ -133,7 +133,7 @@
 
     <p class="section-lede">
       "研究"和"科普"的分界线是：有没有<strong>自己跑出来的数字</strong>。
-      下面六个问题，前三个已用自己产生的实验数据回答，后三个是接下来三周要做的。
+      下面六个问题，前五个已用自己产生的实验数据回答，最后一个是第 4 周要做的。
     </p>
 
     <div class="q-grid">
@@ -170,24 +170,26 @@
         <a class="q-link" href="#search">查看可视化 ↓</a>
       </article>
 
-      <article class="q-card q-card--future">
-        <div class="q-tag">Q4 · 迭代中</div>
-        <h3>神经网络能替代这个手工评估函数吗？</h3>
-        <p>训练小型 CNN 价值网络，输出落子概率作为 PUCT 的先验项 P(a)，并直接给出局面胜率替代启发式评估。</p>
+      <article class="q-card">
+        <div class="q-tag">Q4 · 已完成</div>
+        <h3>策略网络作为 PUCT 的先验项 P(a)，能带来多少增益？</h3>
+        <p>用自对弈棋谱训练小型 CNN 策略网络，输出非均匀先验接进 PUCT，与均匀先验做同算力对照。</p>
         <details class="q-detail">
-          <summary class="q-detail-summary">查看计划</summary>
-          <p class="q-answer"><span class="q-label">计划</span>本项目已证明"评估函数决定棋力"。下一步用神经网络替代它，直接量化 AlphaGo 中价值网络与策略网络的贡献。</p>
+          <summary class="q-detail-summary">查看解读</summary>
+          <p class="q-answer" id="q-answer-4"><span class="q-label">结论</span>正在从实验数据生成…</p>
         </details>
+        <a class="q-link" href="#nn-results">查看数据 ↓</a>
       </article>
 
-      <article class="q-card q-card--future">
-        <div class="q-tag">Q5 · 计划中</div>
-        <h3>引擎能不能自己变强？</h3>
-        <p>用当前 MCTS 自我对弈产生棋谱，训练价值网络替换手工评估，再跑同样的胜率实验。</p>
+      <article class="q-card">
+        <div class="q-tag">Q5 · 已完成</div>
+        <h3>自对弈训练的价值网络，能替换手工评估吗？</h3>
+        <p>只用规则和自我对弈产生棋谱与胜负标签，训练 CNN 价值网络替换启发式叶子评估，再跑同口径胜率对照。</p>
         <details class="q-detail">
-          <summary class="q-detail-summary">查看计划</summary>
-          <p class="q-answer"><span class="q-label">计划</span>复现 AlphaGo Zero 的核心机制——只用规则和自我对弈，不依赖任何人类棋谱，棋力却持续上升。</p>
+          <summary class="q-detail-summary">查看解读</summary>
+          <p class="q-answer" id="q-answer-5"><span class="q-label">结论</span>正在从实验数据生成…</p>
         </details>
+        <a class="q-link" href="#nn-results">查看数据 ↓</a>
       </article>
 
       <article class="q-card q-card--future">
@@ -770,6 +772,8 @@
         <tbody id="game-rows"></tbody>
       </table>
     </div>
+
+    <div id="nn-results" class="nn-results"></div>
   </div>
 </section>
 <!-- ============ 第 III 部分 ============ -->
@@ -825,8 +829,8 @@
         <p>领地/气/中心三项权重来自直觉，未经优化。它同时充当了"对照组"和"被改进对象"两种角色。</p>
       </div>
       <div class="limit-card">
-        <h3>未实现的部分</h3>
-        <p>策略网络、价值网络、自我对弈训练均未实现。Q4、Q5、Q6 仍是计划而非结果。</p>
+        <h3>神经网络只是最小复现</h3>
+        <p>第 2、3 周接入的 CNN 策略网络与价值网络均为零依赖纯标准库实现（1 个 3×3 卷积层 + 8 通道），训练样本只有 6–8 局自对弈，且同局快照共享终局标签。它证明的是"替换评估与先验这条链路能跑通并给出可测数据"，不是大规模训练下的棋力结论。Q6（13 路扩盘）仍是计划。</p>
       </div>
       <div class="limit-card">
         <h3>rollout 是隐藏变量</h3>
@@ -932,7 +936,7 @@
         </div>
       </article>
 
-      <article class="rm-item">
+      <article class="rm-item rm-item--done">
         <div class="rm-week">
           <span class="rm-num">第 2 周</span>
           <span class="rm-date">12 / 17</span>
@@ -950,7 +954,7 @@
         </div>
       </article>
 
-      <article class="rm-item">
+      <article class="rm-item rm-item--done">
         <div class="rm-week">
           <span class="rm-num">第 3 周</span>
           <span class="rm-date">12 / 24</span>
@@ -1337,7 +1341,7 @@
   <div class="footer-inner">
     <p>人工智能概论大作业 · 第三篇「人工智能应用」· 32 · 围棋国手</p>
     <p class="footer-sub">代码、单元测试与实验脚本全部公开 · 数据由本地实验产出 · 每周四迭代更新</p>
-    <p class="build-info" id="build-info">版本 v1.6 · 构建于 2026-12-18 17:53 · 提交 <a href="https://github.com/dkekrfn/go-research/commit/c409def">c409def</a>（2026-12-18） · 数据 <code>52c74743</code> · <a href="https://github.com/dkekrfn/go-research/commits">更新日志</a></p>
+    <p class="build-info" id="build-info">版本 v1.6 · 构建于 2026-12-24 10:40 · 数据 <code>2c799832</code> · <a href="https://github.com/dkekrfn/go-research/commits">更新日志</a></p>
   </div>
 </footer>
 
@@ -2496,6 +2500,365 @@
       "center": 3
     },
     "elapsed": 1123.2
+  },
+  "policy_prior": {
+    "config": {
+      "board_size": 9,
+      "komi": 7.5,
+      "rollout": 30,
+      "c_puct": 1.5,
+      "simulations": 40,
+      "label_simulations": 80,
+      "holdout_games": 2,
+      "train_games": 12,
+      "snapshots_per_game": 24,
+      "epochs": 60,
+      "lr": 0.02,
+      "cnn": "3x9x9 -> conv3x3(8,tanh) -> 1x1(1) -> masked softmax",
+      "pass_prior_discount": 0.05
+    },
+    "train": {
+      "samples": 288,
+      "initial_loss": 2.9714382124790313,
+      "final_loss": 2.984287124322065,
+      "holdout": {
+        "test_games": 2,
+        "test_positions": 48,
+        "uniform_baseline_ce": 2.9178959049290927,
+        "holdout_top1_agreement": 0.08333333333333333,
+        "holdout_cross_entropy": 2.884108690043627
+      }
+    },
+    "match": {
+      "simulations": 40,
+      "games": 12,
+      "cnn_wins": 8,
+      "win_rate": 0.6666666666666666,
+      "ci95_lower": 0.34887550641881404,
+      "detail": [
+        {
+          "game": 1,
+          "cnn_color": "black",
+          "winner": "black",
+          "cnn_win": true,
+          "black_score": 81.0,
+          "white_score": 7.5,
+          "moves": 169,
+          "seconds": 13.52
+        },
+        {
+          "game": 2,
+          "cnn_color": "white",
+          "winner": "white",
+          "cnn_win": true,
+          "black_score": 6.0,
+          "white_score": 81.5,
+          "moves": 166,
+          "seconds": 13.12
+        },
+        {
+          "game": 3,
+          "cnn_color": "black",
+          "winner": "white",
+          "cnn_win": false,
+          "black_score": 0.0,
+          "white_score": 87.5,
+          "moves": 182,
+          "seconds": 14.25
+        },
+        {
+          "game": 4,
+          "cnn_color": "white",
+          "winner": "white",
+          "cnn_win": true,
+          "black_score": 13.0,
+          "white_score": 70.5,
+          "moves": 200,
+          "seconds": 16.86
+        },
+        {
+          "game": 5,
+          "cnn_color": "black",
+          "winner": "white",
+          "cnn_win": false,
+          "black_score": 5.0,
+          "white_score": 81.5,
+          "moves": 162,
+          "seconds": 13.2
+        },
+        {
+          "game": 6,
+          "cnn_color": "white",
+          "winner": "white",
+          "cnn_win": true,
+          "black_score": 12.0,
+          "white_score": 72.5,
+          "moves": 200,
+          "seconds": 16.86
+        },
+        {
+          "game": 7,
+          "cnn_color": "black",
+          "winner": "white",
+          "cnn_win": false,
+          "black_score": 31.0,
+          "white_score": 56.5,
+          "moves": 105,
+          "seconds": 8.68
+        },
+        {
+          "game": 8,
+          "cnn_color": "white",
+          "winner": "white",
+          "cnn_win": true,
+          "black_score": 0.0,
+          "white_score": 87.5,
+          "moves": 174,
+          "seconds": 15.33
+        },
+        {
+          "game": 9,
+          "cnn_color": "black",
+          "winner": "black",
+          "cnn_win": true,
+          "black_score": 81.0,
+          "white_score": 7.5,
+          "moves": 193,
+          "seconds": 18.14
+        },
+        {
+          "game": 10,
+          "cnn_color": "white",
+          "winner": "black",
+          "cnn_win": false,
+          "black_score": 63.0,
+          "white_score": 23.5,
+          "moves": 144,
+          "seconds": 13.85
+        },
+        {
+          "game": 11,
+          "cnn_color": "black",
+          "winner": "black",
+          "cnn_win": true,
+          "black_score": 58.0,
+          "white_score": 28.5,
+          "moves": 137,
+          "seconds": 13.46
+        },
+        {
+          "game": 12,
+          "cnn_color": "white",
+          "winner": "white",
+          "cnn_win": true,
+          "black_score": 0.0,
+          "white_score": 88.5,
+          "moves": 180,
+          "seconds": 16.76
+        }
+      ]
+    },
+    "efficiency": {
+      "positions": 8,
+      "simulations": 40,
+      "ref_simulations": 200,
+      "ref_top1_match_rate": {
+        "uniform": 0.0,
+        "cnn_prior": 0.0
+      },
+      "l1_distance_to_ref": {
+        "uniform": 0.6806249999999999,
+        "cnn_prior": 0.7825
+      },
+      "effective_branches": {
+        "uniform": 18.22481866687299,
+        "cnn_prior": 12.871078023249622
+      }
+    },
+    "elapsed": 490.1
+  },
+  "value_net": {
+    "config": {
+      "board_size": 9,
+      "komi": 7.5,
+      "rollout": 30,
+      "c_puct": 1.5,
+      "simulations": 40,
+      "train_games": 8,
+      "snapshots_per_game": 16,
+      "epochs": 35,
+      "lr": 0.015,
+      "cnn": "3x9x9 -> conv3x3(8,tanh) -> 1x1(1) -> global-avg -> tanh",
+      "label": "终局净胜目归一化到 [-1,1]，从局面行棋方视角；同局快照共享标签"
+    },
+    "train": {
+      "samples": 128,
+      "independent_games": 7,
+      "initial_loss": 0.28124817617245446,
+      "final_loss": 0.16465133477250876,
+      "holdout": {
+        "test_games": 1,
+        "test_positions": 16,
+        "label_mean": 0.19598765432098766,
+        "label_sd": 0.7590569212474413,
+        "value_net_mse": 0.351943562440344,
+        "hand_eval_mse": 0.2849289182765585,
+        "value_net_corr": 0.717005394522303,
+        "hand_eval_corr": 0.7227219251821865
+      }
+    },
+    "match": {
+      "simulations": 40,
+      "games": 12,
+      "value_net_wins": 7,
+      "win_rate": 0.5833333333333334,
+      "ci95_lower": 0.27666968568210576,
+      "detail": [
+        {
+          "game": 1,
+          "value_net_color": "black",
+          "winner": "white",
+          "value_net_win": false,
+          "black_score": 20.0,
+          "white_score": 55.5,
+          "moves": 200,
+          "seconds": 18.78
+        },
+        {
+          "game": 2,
+          "value_net_color": "white",
+          "winner": "white",
+          "value_net_win": true,
+          "black_score": 10.0,
+          "white_score": 76.5,
+          "moves": 180,
+          "seconds": 14.72
+        },
+        {
+          "game": 3,
+          "value_net_color": "black",
+          "winner": "black",
+          "value_net_win": true,
+          "black_score": 79.0,
+          "white_score": 7.5,
+          "moves": 179,
+          "seconds": 14.59
+        },
+        {
+          "game": 4,
+          "value_net_color": "white",
+          "winner": "white",
+          "value_net_win": true,
+          "black_score": 31.0,
+          "white_score": 55.5,
+          "moves": 102,
+          "seconds": 8.73
+        },
+        {
+          "game": 5,
+          "value_net_color": "black",
+          "winner": "white",
+          "value_net_win": false,
+          "black_score": 39.0,
+          "white_score": 43.5,
+          "moves": 200,
+          "seconds": 17.64
+        },
+        {
+          "game": 6,
+          "value_net_color": "white",
+          "winner": "white",
+          "value_net_win": true,
+          "black_score": 0.0,
+          "white_score": 87.5,
+          "moves": 180,
+          "seconds": 15.32
+        },
+        {
+          "game": 7,
+          "value_net_color": "black",
+          "winner": "white",
+          "value_net_win": false,
+          "black_score": 11.0,
+          "white_score": 75.5,
+          "moves": 148,
+          "seconds": 13.09
+        },
+        {
+          "game": 8,
+          "value_net_color": "white",
+          "winner": "black",
+          "value_net_win": false,
+          "black_score": 79.0,
+          "white_score": 7.5,
+          "moves": 187,
+          "seconds": 15.54
+        },
+        {
+          "game": 9,
+          "value_net_color": "black",
+          "winner": "black",
+          "value_net_win": true,
+          "black_score": 67.0,
+          "white_score": 19.5,
+          "moves": 143,
+          "seconds": 12.14
+        },
+        {
+          "game": 10,
+          "value_net_color": "white",
+          "winner": "white",
+          "value_net_win": true,
+          "black_score": 11.0,
+          "white_score": 52.5,
+          "moves": 200,
+          "seconds": 16.66
+        },
+        {
+          "game": 11,
+          "value_net_color": "black",
+          "winner": "white",
+          "value_net_win": false,
+          "black_score": 0.0,
+          "white_score": 88.5,
+          "moves": 170,
+          "seconds": 12.52
+        },
+        {
+          "game": 12,
+          "value_net_color": "white",
+          "winner": "white",
+          "value_net_win": true,
+          "black_score": 2.0,
+          "white_score": 84.5,
+          "moves": 195,
+          "seconds": 15.06
+        }
+      ]
+    },
+    "snr": {
+      "positions": 24,
+      "rollouts_per": 8,
+      "points": {
+        "rollout_30": {
+          "hand_snr": 0.4831,
+          "value_net_snr": 0.6916,
+          "hand_sigma_mu": 0.0664,
+          "hand_sigma_within": 0.1375,
+          "value_net_sigma_mu": 0.0736,
+          "value_net_sigma_within": 0.1064
+        },
+        "rollout_120": {
+          "hand_snr": 0.547,
+          "value_net_snr": 0.566,
+          "hand_sigma_mu": 0.4284,
+          "hand_sigma_within": 0.7832,
+          "value_net_sigma_mu": 0.3995,
+          "value_net_sigma_within": 0.7059
+        }
+      }
+    },
+    "elapsed": 284.1
   }
 }</script>
 <script src="gsap.min.js"></script>
