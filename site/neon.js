@@ -14,6 +14,7 @@
   'use strict';
 
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const MOBILE = window.matchMedia('(max-width: 767px)').matches;
 
   /* ---------- 1. 标题流光 ----------
      一道薄荷色的高光从左到右扫过主标题，
@@ -80,7 +81,7 @@
      每个 section 的编号在进入视口时短暂亮起一次，
      强调"这里是新的一节"。 */
   function initSectionFlash() {
-    if (REDUCED || !window.gsap || !window.ScrollTrigger) return;
+    if (REDUCED || MOBILE || !window.gsap || !window.ScrollTrigger) return;
 
     document.querySelectorAll('.section-num').forEach((el) => {
       gsap.fromTo(
