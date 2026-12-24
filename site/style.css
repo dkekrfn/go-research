@@ -2930,3 +2930,26 @@ html.lenis,html.lenis body{height:auto}
 /* 附录专属内容跟随附录分隔页，不参与主幕排序。 */
 main > #lab{order:46}
 main > .legacy-copy{order:47}
+
+
+/* G3/G4 hardening: reduced motion and mobile never use pinned/scroll-scrub effects. */
+@media (prefers-reduced-motion: reduce) {
+  .motion-reveal,
+  .mcts-story-step,
+  .mcts-story-board,
+  #play .section-inner,
+  #play .play-title,
+  #play .play-guide {
+    animation: simple-motion-fade .3s ease both !important;
+    transition: none !important;
+    transform: none !important;
+  }
+  .motion-reveal { opacity: 1 !important; }
+  .hero-opening-stone, .hero-intro:before, .hero-scroll-cue span { animation: none !important; }
+  .mcts-story { min-height: 0 !important; }
+}
+@media (max-width: 767px) {
+  .mcts-story { min-height: 0 !important; }
+  .mcts-story-pin { position: relative !important; top: auto !important; }
+  #play .section-inner { transform: none !important; }
+}
