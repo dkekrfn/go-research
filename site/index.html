@@ -144,12 +144,33 @@
   <div class="section-inner">
     <div class="section-head"><span class="section-num">04</span><h2>谁适合用它</h2></div>
     <div class="takeaway-grid">
-      <div><h3>AI 课的学生</h3><p>学完「围棋国手」那一节，来这里亲手验证。</p></div>
-      <div><h3>围棋爱好者</h3><p>想知道 AI 为什么这样下，来开一局看热力图。</p></div>
-      <div><h3>科普受众</h3><p>把 AlphaGo 纪录片里没演的部分亲眼看到。</p></div>
+      <div><h3>课程教师与学生</h3><p>把 MCTS 从课本变成可操作实验：调模拟次数、看搜索分布、比较结果。</p></div>
+      <div><h3>棋类产品与教具团队</h3><p>复用搜索与可视化思路，快速验证五子棋等规则相近的教学原型。</p></div>
+      <div><h3>游戏 AI / 决策研发者</h3><p>参考算力预算、候选动作解释和实验评估方式；不是开箱即用的商业引擎。</p></div>
     </div>
-    <div class="takeaway-quote">这套骨架不止会下围棋：换掉规则内核是五子棋教具，换掉动作空间是棋牌人机 SDK，换掉状态建模就是芯片布局与 LLM 推理搜索——AlphaChip 章节就是实证。</div>
-    <div class="takeaway-quote">本站所有数字由本仓库代码本地运行产生，附采集口径与误差棒。我们如实报告每一个不显著的结论。</div>
+    <div class="application-heading"><span class="eyebrow">WHERE THE METHOD CAN GO</span><h3>从棋类同族，到游戏决策，再到真实世界</h3><p>每次迁移都要说清：哪些方法可以继承，哪些模型必须重做。</p></div>
+    <div class="application-grid">
+      <article class="application-card">
+        <span class="application-index">01 / NEAR TRANSFER</span><h4>其他棋类与 AI 教具</h4>
+        <p class="application-proof"><b>真实案例：</b>AlphaZero 用同一套自我对弈与搜索框架处理围棋、国际象棋和将棋。</p>
+        <p><b>继承：</b>MCTS 搜索、算力预算、候选分支可视化。</p><p><b>必须替换：</b>规则内核、合法着法生成、终局与计分逻辑。</p>
+        <p class="application-fit">项目关系：当前 go_board.py 与搜索层分离，适合做五子棋等规则迁移原型；新棋种仍需重新测试与调参。</p>
+      </article>
+      <article class="application-card">
+        <span class="application-index">02 / GAME DECISION</span><h4>棋牌游戏与电子游戏 AI</h4>
+        <p class="application-proof"><b>真实案例：</b>微软 Suphx（麻将）、DouZero（斗地主）、AlphaStar（星际争霸 II）、OpenAI Five（Dota 2）。</p>
+        <p><b>继承：</b>搜索预算管理、自我对弈评估、候选动作解释与对照实验。</p><p><b>必须替换：</b>状态表示、动作空间、奖励设计；部分场景还需要强化学习或专用策略网络。</p>
+        <p class="application-fit">项目关系：模拟次数可作为本项目的搜索强度旋钮；但它只是可控预算，不代表所有游戏都能靠增加模拟次数变强。</p>
+      </article>
+      <article class="application-card">
+        <span class="application-index">03 / BEYOND GAMES</span><h4>语言推理与复杂决策</h4>
+        <p class="application-proof"><b>真实案例：</b>Tree of Thoughts 展示了语言模型的多路径生成、评估与回溯；o1 类推理模型也体现了测试时增加计算的方向。</p>
+        <p><b>继承：</b>把多个候选路径展开、比较、分配额外计算，并把过程可视化。</p><p><b>必须替换：</b>文本状态、步骤生成器、评价器与停止条件。它们不等同于围棋 MCTS。</p>
+        <p class="application-fit">项目关系：棋盘热力图可迁移为推理路径/候选步骤的资源分配图，帮助用户看见“算力花在哪里”。</p>
+      </article>
+    </div>
+    <div class="alphachip-bridge"><div><span class="application-index">INDUSTRIAL EVIDENCE</span><h3>AlphaChip：方法走出棋盘的真实案例</h3><p>芯片布局被建模为逐步放置的决策任务，结合强化学习与图神经网络学习布局策略。它不是把本项目的 MCTS 原样搬进芯片，而是证明“把复杂任务建模为状态—动作—反馈，并用学习方法优化决策”能够进入真实工程流程。</p></div><a href="#alphachip">查看 AlphaChip 案例 ↗</a></div>
+    <p class="takeaway-quote">本项目当前交付的是一个可运行、可测量、可解释的围棋搜索原型；上面的迁移方向是技术路线，不是已经完成的商业部署。</p>
     <div class="takeaway-faq"><h3>常见问题</h3>
       <details><summary>9 路能代表真实棋力吗？</summary><p>不能，这正是我们如实写进局限声明的。</p></details>
       <details><summary>和野狐比谁强？</summary><p>棋力它赢。但你想看懂 AI，这里没有对手。</p></details>
