@@ -85,7 +85,9 @@
 
     <span id="search" class="anchor-alias" aria-hidden="true"></span>
     <div class="mcts-diagram" id="mcts-diagram"></div>
-    <div class="mcts-story" id="mcts-story" aria-label="MCTS 四步搜索滚动叙事">
+    <details class="mcts-demo-disclosure">
+      <summary>实时候选演示：看 AI 如何把搜索算力分配到不同落点</summary>
+      <div class="mcts-story" id="mcts-story" aria-label="MCTS 四步搜索滚动叙事">
       <div class="mcts-story-pin">
         <div class="mcts-story-board" data-step="0">
           <svg viewBox="0 0 360 360" role="img" aria-label="用于解释 MCTS 搜索路径的示意棋盘">
@@ -116,7 +118,8 @@
         <article class="mcts-story-step" data-story-step="4"><span>④ 传</span><h3>胜负结果回传，好的方向下次多看</h3><p>沿路径更新访问次数与价值统计。</p></article>
         <p class="mcts-story-close">我们把这套循环整个摊开——搜索算力分配成什么样，热力图上看得一清二楚。</p>
       </div>
-    </div>
+      </div>
+    </details>
 
     <p class="section-lede" style="margin-top:2rem">
       <strong>这张流程图就是围棋 AI 干活的顺序，没有例外。</strong>
@@ -443,8 +446,9 @@
     </div>
   </div>
 </section>
-<div class="act-divider act-divider--two"><span>第二幕</span><h2>为什么是它</h2><p>不是棋力竞赛，而是把搜索、评估与算力分配变成可观察、可验证的体验。</p></div>
-<section class="section section--alt" id="why-us">
+<details class="act-disclosure act-divider act-divider--two">
+  <summary><span>第二幕</span><strong>为什么是它</strong><em>展开看这个项目解决什么问题，以及它的独特价值。</em></summary>
+  <section class="section section--alt" id="why-us">
   <div class="section-inner">
     <div class="section-head"><span class="section-num">02</span><h2>把 AI 的决策过程摊开给你看</h2></div>
     <div class="pain-grid">
@@ -470,7 +474,8 @@
       <p class="compare-note">棋力我们诚实认输。但在「看得懂」这个战场，没有对手。</p>
     </div>
   </div>
-</section>
+  </section>
+</details>
 <div class="act-divider act-divider--three"><span>第三幕</span><h2>你来下一子</h2><p>亲自落子，调节算力，观察搜索如何回应你的选择。</p></div>
 <!-- ============ 可玩棋盘 ============ -->
 <section class="section section--alt" id="play">
