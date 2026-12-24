@@ -3359,3 +3359,16 @@ main > #research-appendix { order: 45; }
 .alphachip-bridge a:hover{text-decoration:underline}
 @media(max-width:900px){.application-grid{grid-template-columns:1fr}.alphachip-bridge{align-items:flex-start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.application-card,.alphachip-bridge{transition:none!important}}
+
+
+/* Hero preview: warm wooden board; grid stays mounted while stones change. */
+.hero-preview-board .preview-board-bg{fill:#d7ad6c;stroke:#8c5a2c;stroke-width:2}
+.hero-preview-board .preview-wood-grain{fill:none;stroke:rgba(111,66,27,.16);stroke-width:1.15}
+.hero-preview-board .preview-grid line{stroke:#674522;stroke-width:1.35;opacity:.88}
+.hero-preview-board .preview-star{fill:#674522}
+.hero-preview-board .preview-black{fill:url(#previewBlackStone);stroke:#101010;stroke-width:.8;filter:drop-shadow(0 2px 2px rgba(50,28,10,.55))}
+.hero-preview-board .preview-white{fill:url(#previewWhiteStone);stroke:#8b806e;stroke-width:.8;filter:drop-shadow(0 2px 2px rgba(50,28,10,.32))}
+.hero-preview-board .preview-last{fill:#b84b2f;stroke:#fff0d6;stroke-width:.8}
+.hero-preview-board .preview-heat{fill:url(#previewHeatGradient);stroke:rgba(154,91,32,.5);stroke-width:.8;animation:preview-heat-bloom .8s ease-out both}
+.hero-preview-board .preview-new-stone{transform-box:fill-box;transform-origin:center;animation:preview-stone-drop .28s cubic-bezier(.2,.8,.25,1) both}
+@keyframes preview-stone-drop{from{opacity:0;transform:scale(.35) translateY(-7px)}to{opacity:1;transform:scale(1) translateY(0)}}
