@@ -1919,6 +1919,7 @@ function initMCTSNarrative() {
   const board=story.querySelector('.mcts-story-board');
   const steps=[...story.querySelectorAll('.mcts-story-step')];
   const copy=story.querySelector('.mcts-story-copy');
+  const close=story.querySelector('.mcts-story-close');
   const content=[
     ['SEARCH / 01','选：挑一个值得研究的方向','沿搜索树选择当前最值得继续探索的分支。'],
     ['SEARCH / 02','展：落子，推演新局面','扩展叶节点，把新局面加入搜索树。'],
@@ -1938,6 +1939,7 @@ function initMCTSNarrative() {
     active=step;
     board.dataset.step=String(step);
     steps.forEach((el,i)=>el.classList.toggle('is-active',i===step-1));
+    if(close)close.classList.toggle('is-visible',step===4);
     if(copy){
       const item=step?content[step-1]:['SEARCH / LIVE','滚动，观察搜索循环','示意动画解释四步流程；真实访问百分比会在第三幕实际对弈后同步到这里。'];
       copy.innerHTML='<span class="story-step-kicker">'+item[0]+'</span><h3>'+item[1]+'</h3><p>'+item[2]+'</p><div class="mcts-story-stats" aria-live="polite">'+liveSummary+'</div>';
@@ -1982,6 +1984,7 @@ function initMCTSNarrative() {
   if(reduced||mobile){
     const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('is-visible');}),{threshold:.15});
     steps.forEach(el=>io.observe(el));
+    if(close)io.observe(close);
     board.dataset.step='0';
     return;
   }
