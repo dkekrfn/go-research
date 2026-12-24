@@ -290,8 +290,9 @@ const chartStatus = await page.evaluate(() => {
       const h = el.height;
       if (w > 0 && h > 0) {
         const px = ctx2d.getImageData(0, 0, w, h).data;
-        // 抽样检查 alpha 通道：每隔 13 个像素看一次有没有画过东西
-        for (let i = 3; i < px.length; i += 4 * 13) {
+        // 不做稀疏步长抽样：细网格线/小数据点可能恰好落在抽样间隔之间。
+        // 逐像素统计非透明像素，避免把“画了但没抽中”误判为空白画布。
+        for (let i = 3; i < px.length; i += 4) {
           if (px[i] > 0) painted++;
         }
       }
