@@ -1623,7 +1623,8 @@ function fillResearchOverview(data) {
     if (detail) detail.textContent = (row[wins] ?? '—') + '/' + (row.games ?? '—') + ' 胜 · ' + label + ' · ' + (row.simulations ?? '—') + ' 次模拟';
   });
 }
-\nfunction fillHeroStats(data) {
+
+function fillHeroStats(data) {
   const el = document.getElementById('stat-winrate');
   if (el && data?.win_rate_vs_random) {
     el.textContent = `${Math.round(data.win_rate_vs_random.win_rate * 100)}%`;
