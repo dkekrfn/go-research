@@ -30,14 +30,121 @@
   </div>
 </nav>
 
-<header class="hero hero--cinematic" id="top">
+<header class="hero hero--cinematic hero-intro" id="top">
+<div class="hero-opening-stone" aria-hidden="true"></div>
 <div class="hero-inner hero-inner--cinematic">
-<div class="hero-copy"><p class="eyebrow">人工智能概论 · 大作业 · 第三篇 32</p><h1>看得见 AI 思考过程的围棋人机</h1><p class="lede">别再只看 AI 落子。打开网页就能下，它每一步在权衡什么，全画给你看。</p><div class="hero-actions"><a class="btn btn--primary" href="#play">开一局 →</a><a class="hero-secondary" href="#howsearch">向下滚动，先看它怎么想</a></div><div class="hero-note"><span class="pill">可复现</span><p>全部代码、单元测试与实验脚本公开在仓库；文中数字均有采集口径。</p></div></div>
-<div class="hero-preview-wrap"><div class="hero-preview-heading"><span class="live-dot"></span>落子过程预览 <span class="hero-preview-label">9 × 9 · 只读演示</span></div><div class="hero-preview-board" id="hero-preview-board" role="img" aria-label="AI 自动对弈预览棋盘"></div><div class="hero-preview-foot"><span id="hero-preview-status">准备开始</span><span>合法着法演示</span></div></div>
+<div class="hero-copy"><p class="eyebrow">人工智能概论 · 大作业 · 第三篇 32</p><h1>看得见 AI 思考过程的围棋人机</h1><p class="lede">别再只看 AI 落子。打开网页就能下，它每一步在权衡什么，全画给你看。</p><div class="hero-actions"><a class="btn btn--primary" href="#play">开一局</a><a class="hero-secondary" href="#howsearch">向下滚动，先看它怎么想</a></div><div class="hero-note"><span class="pill">可复现</span><p>全部代码、单元测试与实验脚本公开在仓库；文中数字均有采集口径。</p></div></div>
+<div class="hero-preview-wrap"><div class="hero-preview-heading"><span class="live-dot"></span>AI 对弈过程预览 <span class="hero-preview-label">9 × 9 · 只读演示</span></div><div class="hero-preview-board" id="hero-preview-board" role="img" aria-label="AI 自动对弈预览棋盘"></div><div class="hero-preview-foot"><span id="hero-preview-status">准备开始</span><span>独立棋盘 · 随机合法着法演示</span></div></div>
 <div class="hero-stats" aria-label="研究数据概览"><div class="stat"><div class="stat-value" id="stat-winrate">—</div><div class="stat-label">MCTS 对纯随机对手胜率</div></div><div class="stat"><div class="stat-value" id="stat-snr">—</div><div class="stat-label">叶子值信噪比：rollout 10 → 120</div></div><div class="stat"><div class="stat-value" id="stat-tests">33</div><div class="stat-label">单元测试通过（规则 20 + 引擎 13）</div></div><div class="stat"><div class="stat-value" id="stat-branches">—</div><div class="stat-label">开局根节点候选分支</div></div></div>
 </div><a class="hero-scroll-cue" href="#howsearch" aria-label="向下滚动到它怎么想"><span></span><small>SCROLL TO EXPLORE</small></a></header>
 
 <main>
+
+
+
+
+
+
+<!-- ============ 第 I 部分 ============ -->
+<div class="part-divider" data-part="I">
+  <div class="part-divider-inner">
+    <span class="part-num">Part I</span>
+    <span class="part-range">第 01 – 05 节</span>
+    <h2 class="part-title">围棋 AI 怎么工作</h2>
+    <p class="part-desc">先看清这台机器是怎么下棋的：MCTS 的四步循环、这项研究要回答什么、它站在什么样的历史起点上。</p>
+  </div>
+</div>
+
+<div class="act-divider act-divider--one"><span>第一幕</span><h2>它怎么想</h2><p>把搜索过程拆开，让 AI 的每一步决策都看得见。</p></div>
+<!-- ============ 01 MCTS 工作原理 ============ -->
+<section class="section" id="howsearch">
+  <div class="section-inner">
+    <div class="section-head">
+      <span class="section-num">01</span>
+      <h2>AI 每走一步，脑子里发生四件事</h2>
+    </div>
+
+    <p class="section-lede">
+      围棋 AI 干的活就四步：<strong>选一个分支 → 展开它 → 模拟一盘棋 → 把结果统计回去</strong>。
+      这个循环叫蒙特卡洛树搜索（MCTS），从 2016 年的 AlphaGo 一直用到今天的 KataGo，
+      围棋 AI 的骨架基本没变过。
+    </p>
+
+    <span id="search" class="anchor-alias" aria-hidden="true"></span>
+    <div class="mcts-diagram" id="mcts-diagram"></div>
+    <div class="mcts-story" id="mcts-story" aria-label="MCTS 四步搜索滚动叙事">
+      <div class="mcts-story-pin">
+        <div class="mcts-story-board" data-step="0">
+          <svg viewBox="0 0 360 360" role="img" aria-label="用于解释 MCTS 搜索路径的示意棋盘">
+            <rect x="8" y="8" width="344" height="344" rx="12" class="story-board-bg"/>
+            <g class="story-grid">
+              <path d="M42 42H318 M42 76.5H318 M42 111H318 M42 145.5H318 M42 180H318 M42 214.5H318 M42 249H318 M42 283.5H318 M42 318H318 M42 42V318 M76.5 42V318 M111 42V318 M145.5 42V318 M180 42V318 M214.5 42V318 M249 42V318 M283.5 42V318 M318 42V318"/>
+            </g>
+            <g class="story-candidates"><circle cx="111" cy="145.5" r="15"/><circle cx="214.5" cy="180" r="15"/><circle cx="249" cy="249" r="15"/></g>
+            <g class="story-lines"><path d="M180 180L111 145.5 M180 180L214.5 180 M180 180L249 249"/></g>
+            <circle class="story-main-stone" cx="214.5" cy="180" r="13"/>
+            <circle class="story-heat" cx="214.5" cy="180" r="24"/>
+            <circle class="story-return" cx="214.5" cy="180" r="5"/>
+          </svg>
+          <span class="story-board-caption">MCTS 搜索路径示意 · 非真实棋局</span>
+        </div>
+        <div class="mcts-story-copy" aria-live="polite">
+          <span class="story-step-kicker">SEARCH / 01</span>
+          <h3>选：挑一个值得研究的方向</h3>
+          <p>从已有分支中选择当前最值得继续探索的方向。</p>
+        </div>
+      </div>
+      <div class="mcts-story-track">
+        <article class="mcts-story-step" data-story-step="1"><span>① 选</span><h3>挑一个值得研究的方向</h3><p>沿搜索树选择值得继续探索的分支。</p></article>
+        <article class="mcts-story-step" data-story-step="2"><span>② 展</span><h3>落子，推演新局面</h3><p>扩展叶节点，把新局面加入搜索树。</p></article>
+        <article class="mcts-story-step" data-story-step="3"><span>③ 模</span><h3>快速模拟到终局</h3><p>从新局面进行模拟，并评估结果。</p></article>
+        <article class="mcts-story-step" data-story-step="4"><span>④ 传</span><h3>胜负结果回传，好的方向下次多看</h3><p>沿路径更新访问次数与价值统计。</p></article>
+        <p class="mcts-story-close">我们把这套循环整个摊开——搜索算力分配成什么样，热力图上看得一清二楚。</p>
+      </div>
+    </div>
+
+    <p class="section-lede" style="margin-top:2rem">
+      <strong>这张流程图就是围棋 AI 干活的顺序，没有例外。</strong>
+      区别只在两处，也就是图上标出来的两个格子：
+      第一步"选择"，AlphaGo 用策略网络给每个落点算概率（P(a) 不是均匀的），我用均匀分布；
+      第三步"模拟"到叶子，AlphaGo 用价值网络估胜率，我用手写公式。
+      换句话说，<strong>我的引擎就是一个把神经网络换成手写公式的 AlphaGo</strong>——
+      骨架一样，只在两个环节打了折扣。
+      第 06 节的实验要量的，就是这两个折扣各值多少棋力。
+    </p>
+
+    <div class="explain-grid">
+      <div class="explain-card explain-card--accent">
+        <h4>AlphaGo 加了什么</h4>
+        <p>
+          策略网络输出落子概率，把搜索范围缩小；价值网络估计局面胜率，替代手工评估函数；
+          自我对弈源源不断产生新棋局和新结果，模型持续训练。
+        </p>
+        <p class="explain-key">本项目用均匀先验 + 手工评估替代这两者。</p>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="act-divider act-divider--four"><span>第四幕</span><h2>带它走</h2><p>把一次对弈延伸成一套可以复现、讨论和继续探索的研究。</p></div>
+<section class="section section--alt" id="takeaway">
+  <div class="section-inner">
+    <div class="section-head"><span class="section-num">04</span><h2>谁在用它</h2></div>
+    <div class="takeaway-grid">
+      <div><h3>AI 课的学生</h3><p>学完「围棋国手」那一节，来这里亲手验证。</p></div>
+      <div><h3>围棋爱好者</h3><p>想知道 AI 为什么这样下，来开一局看热力图。</p></div>
+      <div><h3>科普受众</h3><p>把 AlphaGo 纪录片里没演的部分亲眼看到。</p></div>
+    </div>
+    <div class="takeaway-quote">这套骨架不止会下围棋：换掉规则内核是五子棋教具，换掉动作空间是棋牌人机 SDK，换掉状态建模就是芯片布局与 LLM 推理搜索——AlphaChip 章节就是实证。</div>
+    <div class="takeaway-quote">本站所有数字由本仓库代码本地运行产生，附采集口径与误差棒。我们如实报告每一个不显著的结论。</div>
+    <div class="takeaway-faq"><h3>常见问题</h3>
+      <details><summary>9 路能代表真实棋力吗？</summary><p>不能，这正是我们如实写进局限声明的。</p></details>
+      <details><summary>和野狐比谁强？</summary><p>棋力它赢。但你想看懂 AI，这里没有对手。</p></details>
+      <details><summary>能部署到课堂吗？</summary><p>可以，无需安装，浏览器即开即用。</p></details>
+    </div>
+    <div class="takeaway-actions"><a class="btn btn--primary" href="#play">现在就开一局</a><a href="https://github.com/dkekrfn/go-research" target="_blank" rel="noopener">GitHub 仓库 ↗</a><a href="#technical-report">实验报告 ↗</a></div>
+  </div>
+</section>
+<div class="act-divider act-divider--appendix" id="research-appendix"><span>研究附录</span><h2>从问题、方法到实验边界</h2><p>保留完整技术脉络、研究问题、核心实验、数据、局限、迭代记录、AlphaChip 与参考资料。</p></div>
 <section class="lab-overview" id="lab" aria-labelledby="lab-title">
   <div class="lab-inner">
     <div class="lab-heading">
@@ -70,79 +177,6 @@
   </div>
 </section>
 
-
-
-
-
-<!-- ============ 第 I 部分 ============ -->
-<div class="part-divider" data-part="I">
-  <div class="part-divider-inner">
-    <span class="part-num">Part I</span>
-    <span class="part-range">第 01 – 05 节</span>
-    <h2 class="part-title">围棋 AI 怎么工作</h2>
-    <p class="part-desc">先看清这台机器是怎么下棋的：MCTS 的四步循环、这项研究要回答什么、它站在什么样的历史起点上。</p>
-  </div>
-</div>
-
-<div class="act-divider act-divider--one"><span>第一幕</span><h2>它怎么想</h2><p>把搜索过程拆开，让 AI 的每一步决策都看得见。</p></div>
-<!-- ============ 01 MCTS 工作原理 ============ -->
-<section class="section" id="howsearch">
-  <div class="section-inner">
-    <div class="section-head">
-      <span class="section-num">01</span>
-      <h2>围棋 AI 是怎么下棋的</h2>
-    </div>
-
-    <p class="section-lede">
-      围棋 AI 干的活就四步：<strong>选一个分支 → 展开它 → 模拟一盘棋 → 把结果统计回去</strong>。
-      这个循环叫蒙特卡洛树搜索（MCTS），从 2016 年的 AlphaGo 一直用到今天的 KataGo，
-      围棋 AI 的骨架基本没变过。
-    </p>
-
-    <span id="search" class="anchor-alias" aria-hidden="true"></span>
-    <div class="mcts-diagram" id="mcts-diagram"></div>
-
-    <p class="section-lede" style="margin-top:2rem">
-      <strong>这张流程图就是围棋 AI 干活的顺序，没有例外。</strong>
-      区别只在两处，也就是图上标出来的两个格子：
-      第一步"选择"，AlphaGo 用策略网络给每个落点算概率（P(a) 不是均匀的），我用均匀分布；
-      第三步"模拟"到叶子，AlphaGo 用价值网络估胜率，我用手写公式。
-      换句话说，<strong>我的引擎就是一个把神经网络换成手写公式的 AlphaGo</strong>——
-      骨架一样，只在两个环节打了折扣。
-      第 06 节的实验要量的，就是这两个折扣各值多少棋力。
-    </p>
-
-    <div class="explain-grid">
-      <div class="explain-card explain-card--accent">
-        <h4>AlphaGo 加了什么</h4>
-        <p>
-          策略网络输出落子概率，把搜索范围缩小；价值网络估计局面胜率，替代手工评估函数；
-          自我对弈源源不断产生新棋局和新结果，模型持续训练。
-        </p>
-        <p class="explain-key">本项目用均匀先验 + 手工评估替代这两者。</p>
-      </div>
-    </div>
-  </div>
-</section>
-<div class="act-divider act-divider--four"><span>第四幕</span><h2>带它走</h2><p>把一次对弈延伸成一套可以复现、讨论和继续探索的研究。</p></div>
-<section class="section section--alt" id="takeaway">
-  <div class="section-inner">
-    <div class="section-head"><span class="section-num">04</span><h2>从一次体验，带走一套理解 AI 的方法</h2></div>
-    <div class="takeaway-grid">
-      <div><h3>课堂与科普</h3><p>把 MCTS 的选择、展开、模拟、回传变成可观察的过程，辅助理解博弈搜索。</p></div>
-      <div><h3>围棋爱好者</h3><p>想知道 AI 为什么这样下？开一局，看看它把搜索算力分配给了哪些候选点。</p></div>
-      <div><h3>研究与开发</h3><p>从公开代码和实验数据出发，复跑结果、检查口径，再尝试替换策略先验或叶子评估。</p></div>
-    </div>
-    <div class="takeaway-quote">全部实验数字来自本仓库代码与记录。我们同时展示结果、采集口径和局限，不把有限样本包装成普遍结论。</div>
-    <div class="takeaway-faq"><h3>常见问题</h3>
-      <details><summary>9 路棋盘能代表真实职业棋力吗？</summary><p>不能。9 路棋盘用于降低实验成本、观察算法机制；项目的局限章节也明确说明，结果不能直接外推到 19 路棋盘。</p></details>
-      <details><summary>这里的百分比是 AI 的胜率吗？</summary><p>不是。棋盘旁的百分比表示某个候选点分到的模拟次数占比，不是策略网络输出概率，也不是该手的胜率。</p></details>
-      <details><summary>能否复现研究结果？</summary><p>可以从仓库中的实验脚本、数据文件和测试开始。不同设备运行时间可能不同，具体实验口径以研究附录为准。</p></details>
-    </div>
-    <div class="takeaway-actions"><a class="btn btn--primary" href="#play">现在就开一局 →</a><a href="https://github.com/dkekrfn/go-research" target="_blank" rel="noopener">GitHub 仓库 ↗</a><a href="#results">查看实验报告 ↓</a></div>
-  </div>
-</section>
-<div class="act-divider act-divider--appendix" id="research-appendix"><span>研究附录</span><h2>从问题、方法到实验边界</h2><p>保留完整技术脉络、研究问题、核心实验、数据、局限、迭代记录、AlphaChip 与参考资料。</p></div>
 <!-- ============ 研究问题 ============ -->
 <section class="section" id="thesis">
   <div class="section-inner">
@@ -373,25 +407,42 @@
 <section class="section section--alt" id="why-us">
   <div class="section-inner">
     <div class="section-head"><span class="section-num">02</span><h2>把 AI 的决策过程摊开给你看</h2></div>
-    <div class="value-grid">
-      <article class="value-card"><span class="value-kicker">看得见</span><h3>不止给出落点</h3><p>棋盘、候选点和搜索访问分布一起呈现，让你观察算力集中到哪些变化上。</p></article>
-      <article class="value-card"><span class="value-kicker">能动手</span><h3>真实对弈，不是动画演示</h3><p>直接与浏览器端 MCTS 引擎对弈，可新开局、悔棋、停一手，并调整模拟次数。</p></article>
-      <article class="value-card"><span class="value-kicker">可验证</span><h3>体验背后有实验</h3><p>实验图表、数据口径、代码与测试公开；同时明确标出样本量和 9 路棋盘的局限。</p></article>
+    <div class="pain-grid">
+      <article class="pain-card"><span>01 / 痛点</span><p>在野狐被 AI 虐完，你还是不知道它为什么下那步。</p></article>
+      <article class="pain-card"><span>02 / 痛点</span><p>KataGo 很强，但要装环境、读英文文档，那是给工程师用的。</p></article>
+      <article class="pain-card"><span>03 / 痛点</span><p>科普文章看时懂、看完忘，因为你从没亲手试过。</p></article>
     </div>
-    <div class="honest-compare"><strong>它不是什么：</strong>不是职业棋力引擎，也不以击败商业围棋平台为目标。它的价值在于教学、观察和复现 MCTS 的决策机制。</div>
+    <div class="value-grid value-grid--four">
+      <article class="value-card"><span class="value-kicker">01 / 看得见</span><h3>搜索热力图</h3><p>把搜索访问分布画出来，让你知道 AI 每步在权衡什么。</p></article>
+      <article class="value-card"><span class="value-kicker">02 / 零安装</span><h3>中文浏览器界面</h3><p>无需配置本地引擎，打开网页就能开始对弈。</p></article>
+      <article class="value-card"><span class="value-kicker">03 / 可调节</span><h3>难度旋钮</h3><p>调整每手模拟次数，观察算力变化如何影响搜索结果。</p></article>
+      <article class="value-card"><span class="value-kicker">04 / 易教学</span><h3>9 路教学尺度</h3><p>小棋盘降低演示成本，适合课堂观察与快速实验。</p></article>
+    </div>
+    <p class="value-footnote">模拟次数就是难度旋钮——这是 MCTS 引擎做产品的独特天赋。</p>
+    <div class="honest-compare">
+      <strong>功能定位对比</strong>
+      <div class="compare-scroll"><table class="feature-compare"><thead><tr><th>维度</th><th>本站</th><th>商业围棋平台</th><th>KataGo</th><th>纪录片</th></tr></thead><tbody>
+      <tr class="compare-project"><th>搜索过程透明度</th><td>高：展示访问分布</td><td>以对弈为主</td><td>可通过分析工具查看</td><td>叙事呈现</td></tr>
+      <tr class="compare-project"><th>上手门槛</th><td>浏览器即开</td><td>网页 / 客户端</td><td>需配置环境或界面</td><td>直接观看</td></tr>
+      <tr class="compare-project"><th>难度可调</th><td>模拟次数可调</td><td>依平台功能</td><td>依配置</td><td>不适用</td></tr>
+      <tr class="compare-project"><th>数据可信</th><td>仓库代码与实验记录</td><td>平台内部数据</td><td>引擎与分析输出</td><td>非实验工具</td></tr>
+      <tr class="compare-project"><th>棋力</th><td><b class="honest-weak">弱</b></td><td>强</td><td>强</td><td>不适用</td></tr>
+      </tbody></table></div>
+      <p class="compare-note">棋力我们诚实认输。但在「看得懂」这个战场，没有对手。</p>
+    </div>
   </div>
 </section>
 <div class="act-divider act-divider--three"><span>第三幕</span><h2>你来下一子</h2><p>亲自落子，调节算力，观察搜索如何回应你的选择。</p></div>
 <!-- ============ 可玩棋盘 ============ -->
 <section class="section section--alt" id="play">
   <div class="section-inner">
-    <div class="section-head">
-      <span class="section-num">05</span>
-      <h2>可玩的棋盘</h2>
+    <div class="section-head play-title">
+      <span class="section-num">03 / PLAY</span>
+      <h2>你来下一子——它每步都想给你看</h2>
     </div>
 
-    <p class="section-lede">
-      下面这个棋盘是真实的 MCTS 引擎，与你手下的每个回合实时对弈。
+    <p class="section-lede play-guide">
+      落一子，注意右侧面板——百分比就是它分配给每个候选点的搜索算力。下面这个棋盘是真实的 MCTS 引擎，与你手下的每个回合实时对弈。
       你每落一子，它都会做完整的树搜索。试试在它认为最关键的位置落子——
       然后观察它的搜索算力是怎么分配的。
     </p>
@@ -448,7 +499,7 @@
           </dl>
           <label class="slider-row">
             <span>AI 算力（模拟次数）</span>
-            <input type="range" id="sim-slider" min="20" max="600" step="20" value="120">
+            <select id="sim-slider" aria-label="选择每手模拟次数"><option value="200">新手 · 200</option><option value="600" selected>进阶 · 600</option><option value="2000">强 · 2000</option></select>
             <output id="sim-output">120</output>
           </label>
           <p class="side-note">
