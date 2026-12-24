@@ -330,6 +330,40 @@ const experimentState = await page.evaluate(() => document.documentElement.datas
 check(experimentState === 'ready', `实验数据完成加载（状态：${experimentState}）`);
 const labDetails = await page.locator('#lab-random-detail').textContent();
 check(!!labDetails && !labDetails.includes('等待实验数据'), `实验对比卡片不再停留在占位文案（${labDetails?.trim()}）`);
+
+// Four-act presentation: research chapters are hidden from the normal scroll path.
+const actVisibility = await page.evaluate(() => {
+  const visible = (selector) => {
+    const el = document.querySelector(selector);
+    return !!el && getComputedStyle(el).display !== 'none';
+  };
+  return {
+    acts: ['.act-divider--one','.act-divider--two','.act-divider--three','.act-divider--four'].every(visible),
+    report: visible('#technical-report'),
+    researchHidden: ['#lab','#thesis','#lineage','#whysearch','#leaf','#results','#limits','#roadmap','#changelog','#refs','#alphachip','.legacy-copy']
+      .every(selector => !visible(selector)),
+    reportPdf: document.querySelector('#technical-report a[download]')?.getAttribute('href') || '',
+  };
+});
+check(actVisibility.acts, '网页只保留四幕叙事章节');
+check(actVisibility.report, '页面末尾完整报告入口可见');
+check(actVisibility.researchHidden, '实验章节与研究附录不出现在正常展示流程');
+check(actVisibility.reportPdf.endsWith('reports/go-research-technical-report.pdf'), '完整 PDF 下载入口指向报告文件');
+
+const presentationData = await page.evaluate(() => {
+  const canvas = document.getElementById('chart-takeaway-scaling');
+  const chart = canvas && window.Chart?.getChart?.(canvas);
+  return {
+    chart: !!chart && chart.data.datasets.some(ds => ds.data?.length === 4),
+    visible: !!canvas && canvas.getBoundingClientRect().width > 0,
+    lines: document.querySelectorAll('.hero-opening-grid path').length,
+    lineAnimation: getComputedStyle(document.querySelector('.hero-opening-grid path'))?.animationName || 'none',
+  };
+});
+check(presentationData.chart && presentationData.visible, '第四幕保留真实算力曲线且画布可见');
+check(presentationData.lines === 18 && presentationData.lineAnimation === 'hero-grid-line',
+  `序幕包含 18 条中心向外显现的网格线（${presentationData.lines}）`);
+
 await page.waitForFunction(() => {
   const host = document.getElementById('hero-preview-board');
   return !!host?.querySelector('svg') && host.querySelectorAll('.preview-grid line').length === 18;
