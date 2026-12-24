@@ -2996,3 +2996,15 @@ main > .legacy-copy{order:47}
  .mcts-story-step.is-active,.mcts-story-step.is-visible{opacity:1}
  .mcts-story-close{opacity:1}
 }
+
+/* Hero 三秒开场节奏：落子与网格先完成，再出现标题，最后出现副标题和 CTA。 */
+.hero-copy{animation:none!important;opacity:1}
+.hero-copy .eyebrow{animation:hero-rise .35s 2.1s both}
+.hero-intro h1{animation:hero-title-in .55s 2.15s both}
+.hero-copy .lede,.hero-copy .hero-actions,.hero-copy .hero-note{opacity:0;animation:hero-rise .35s 2.58s both}
+.hero-preview-wrap{animation:hero-rise .45s 2.35s both}
+.hero-stats{animation:hero-rise .4s 2.55s both}
+.hero-scroll-cue{animation:hero-rise .35s 2.62s both}
+@media(prefers-reduced-motion:reduce){
+ .hero-copy .eyebrow,.hero-intro h1,.hero-copy .lede,.hero-copy .hero-actions,.hero-copy .hero-note{animation:none!important;opacity:1!important;clip-path:none!important;transform:none!important}
+}
