@@ -765,21 +765,24 @@ const CHART_COLORS = {
  * （file:// 下 fetch 会被浏览器的跨域策略拦掉）。
  */
 function loadData() {
-  return fetch('data.json')
+  // Pages 上的相对路径可能受项目子路径、缓存或网络状态影响。
+  // 页面内联数据由同一份发布构建生成，优先读取它，避免卡片长期停留在“等待实验数据”。
+  const inline = document.getElementById('data-inline');
+  if (inline && inline.textContent.trim()) {
+    try {
+      const data = JSON.parse(inline.textContent);
+      if (data && typeof data === 'object') return Promise.resolve(data);
+    } catch (e) {
+      console.warn('[research-site] 内联实验数据解析失败，尝试 data.json：', e);
+    }
+  }
+  return fetch(new URL('./data.json', document.currentScript?.src || location.href))
     .then((r) => {
-      if (!r.ok) throw new Error('data.json 加载失败');
+      if (!r.ok) throw new Error(`data.json 加载失败（HTTP ${r.status}）`);
       return r.json();
     })
     .catch((err) => {
-      const inline = document.getElementById('data-inline');
-      if (inline && inline.textContent.trim()) {
-        try {
-          return JSON.parse(inline.textContent);
-        } catch (e) {
-          console.warn('[research-site] 内联数据解析失败：', e);
-        }
-      }
-      console.warn('[research-site] 实验数据不可用：', err.message);
+      console.error('[research-site] 实验数据不可用：', err.message);
       return null;
     });
 }
@@ -2207,5 +2210,6 @@ document.addEventListener('DOMContentLoaded', () => {
     makeCharts(data);
     fillGameTable(data);
     fillNeuralResults(data);
+    document.documentElement.dataset.experimentData = 'ready';
   });
 });
