@@ -93,8 +93,8 @@ def build(path):
                 story.append(Paragraph(esc(title), styles["CNH1"]))
         elif line.startswith("### "):
             story.append(Paragraph(esc(line[4:]), styles["CNH2"]))
-        elif line.startswith("- ") or re.match(r"^\\d+. ", line):
-            bullet = line[2:] if line.startswith("- ") else re.sub(r"^\\d+. ", "", line)
+        elif line.startswith("- ") or re.match(r"^[0-9]+. ", line):
+            bullet = line[2:] if line.startswith("- ") else re.sub(r"^[0-9]+. ", "", line)
             story.append(Paragraph("• " + esc(bullet), styles["CNBullet"]))
         elif line.startswith("**") and line.endswith("**") and len(line) < 150:
             story.append(Paragraph(esc(line), styles["CNSub"]))
