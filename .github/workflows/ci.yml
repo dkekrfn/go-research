@@ -25,6 +25,9 @@ jobs:
       - name: Run unit tests (rules kernel + MCTS correctness + CNN gradients)
         run: python -m unittest test_go_board test_mcts_correctness test_cnn -v
 
+      - name: Validate experiment data and report consistency
+        run: python validate_results.py
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
