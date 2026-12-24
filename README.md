@@ -362,3 +362,14 @@ CSS 的 `display` 覆盖了 HTML `hidden` 属性（棋盘点不动），
 - Wu, D. J. *KataGo* — 开源围棋引擎
 
 完整列表见网站「参考资料」板块。
+
+
+## 实验复现与数据核验
+
+完整实验入口、当前记录的关键配置、随机种子入口和发布数据校验方法见 [REPRODUCING.md](REPRODUCING.md)。提交前可运行：
+
+```bash
+python validate_results.py
+```
+
+该检查会核对实验分片、发布 JSON、胜率战绩和技术报告中的关键数字；它不替代重新运行实验。
