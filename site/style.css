@@ -3720,3 +3720,25 @@ main > #technical-report { order: 100; }
   .act-disclosure.act-divider--two > summary strong { flex:1 1 calc(100% - 88px); font-size:16px; }
   .act-disclosure.act-divider--two > summary::after { position:absolute; right:20px; margin:0; }
 }
+
+
+/* 第二幕作为常驻内容展示，不使用折叠交互 */
+.act-two-block { border-top: 1px solid var(--line, rgba(255,255,255,.12)); }
+.act-two-heading {
+  display: flex; align-items: center; gap: 18px;
+  max-width: 1180px; margin: 0 auto; padding: 26px 28px 8px;
+}
+.act-two-heading .act-two-label {
+  flex: 0 0 auto; color: var(--mint, #7fe3d0); font-size: 12px;
+  font-weight: 750; letter-spacing: .12em; padding: 7px 10px;
+  border: 1px solid rgba(127,227,208,.38); border-radius: 4px;
+}
+.act-two-heading strong {
+  color: var(--ink); font-size: clamp(17px, 2vw, 21px);
+  line-height: 1.45; font-weight: 650;
+}
+@media (max-width: 640px) {
+  .act-two-heading { gap: 10px; padding: 20px 20px 4px; flex-wrap: wrap; }
+  .act-two-heading .act-two-label { font-size: 11px; padding: 5px 8px; }
+  .act-two-heading strong { flex: 1 1 calc(100% - 88px); font-size: 16px; }
+}
