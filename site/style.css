@@ -2953,3 +2953,31 @@ main > .legacy-copy{order:47}
   .mcts-story-pin { position: relative !important; top: auto !important; }
   #play .section-inner { transform: none !important; }
 }
+
+
+/* ---------- 实时 MCTS 搜索叙事 ---------- */
+.story-lines path {
+  stroke-dasharray: 7 5;
+  animation: story-flow 2.4s linear infinite;
+  transition: d .55s cubic-bezier(.2,.7,.2,1), opacity .35s ease;
+}
+.story-candidates circle {
+  transition: cx .55s cubic-bezier(.2,.7,.2,1), cy .55s cubic-bezier(.2,.7,.2,1), opacity .35s ease;
+}
+.story-heat, .story-main-stone {
+  transition: cx .55s cubic-bezier(.2,.7,.2,1), cy .55s cubic-bezier(.2,.7,.2,1);
+}
+.mcts-story-stats {
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.9;
+  padding: 12px 14px;
+  border-left: 2px solid var(--accent);
+  background: rgba(127,227,208,.06);
+  border-radius: 0 4px 4px 0;
+}
+@keyframes story-flow { to { stroke-dashoffset: -24; } }
+@media (prefers-reduced-motion: reduce) {
+  .story-lines path { animation: none; }
+  .story-lines path, .story-candidates circle, .story-heat, .story-main-stone { transition: none; }
+}
