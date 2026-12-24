@@ -22,5 +22,16 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run unit tests (41 tests, rules kernel + MCTS correctness + CNN gradients)
+      - name: Run unit tests (rules kernel + MCTS correctness + CNN gradients)
         run: python -m unittest test_go_board test_mcts_correctness test_cnn -v
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check browser JavaScript syntax
+        run: |
+          node --input-type=module --check < site/go.js
+          node --input-type=module --check < site/app.js
+          node --check e2e_test.mjs
