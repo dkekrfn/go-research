@@ -349,6 +349,27 @@ const heroBoard = await page.evaluate(() => {
 });
 check(heroBoard.ready && heroBoard.grid === 18, `序幕 9 路棋盘网格绘制完整（${heroBoard.grid} 条线）`);
 check(heroBoard.stones > 0, `序幕预览包含合法落子（${heroBoard.stones} 颗）`);
+await page.waitForFunction(() => {
+  const host = document.getElementById('hero-preview-board');
+  return (document.getElementById('hero-preview-status')?.textContent || '').includes('第 1 手')
+    && !!host?.querySelector('.preview-move-line')
+    && !!host?.querySelector('.preview-new-stone');
+}, null, { timeout: 3500 }).catch(() => {});
+const moveMotion = await page.evaluate(() => {
+  const host = document.getElementById('hero-preview-board');
+  const stone = host?.querySelector('.preview-new-stone');
+  const line = host?.querySelector('.preview-move-line');
+  return {
+    status: document.getElementById('hero-preview-status')?.textContent || '',
+    line: !!line,
+    lineAnimation: line ? getComputedStyle(line).animationName : 'none',
+    stoneAnimation: stone ? getComputedStyle(stone).animationName : 'none',
+  };
+});
+check(moveMotion.line && moveMotion.lineAnimation === 'preview-move-draw',
+  `每手落子触发交叉线动画（${moveMotion.lineAnimation}）`);
+check(moveMotion.stoneAnimation === 'preview-stone-drop',
+  `新棋子触发落子动画（${moveMotion.stoneAnimation}）`);
 const pinned = await page.evaluate(() => getComputedStyle(document.querySelector('.mcts-story-pin')).position);
 check(pinned === 'sticky', `桌面端 MCTS 棋盘钉住（position:${pinned}）`);
 const focusClass = await page.locator('#play').evaluate(el => el.classList.contains('is-focused'));
