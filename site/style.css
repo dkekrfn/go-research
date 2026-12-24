@@ -3150,3 +3150,45 @@ main > #technical-report{order:59}
   .session-ledger-grid { gap: 6px; }
   .session-ledger-grid > div { padding: 9px; }
 }
+
+
+/* ---------- 真实对弈棋盘：近黑石墨底 + 薄荷青网格 ---------- */
+/* SVG 网格使用明确的高对比度，不依赖木纹底色或旧版棕色主题。 */
+.board-container {
+  background: #111a20;
+  border: 1px solid rgba(127, 227, 208, .42);
+  box-shadow: 0 0 0 1px rgba(127, 227, 208, .08), 0 18px 52px rgba(0, 0, 0, .48);
+}
+.board-svg .wood-base {
+  fill: #142128 !important;
+}
+.board-svg .wood-grain {
+  stroke: rgba(127, 227, 208, .055);
+  stroke-width: .055;
+}
+.board-svg .grid-line {
+  stroke: #8bd8ca;
+  stroke-width: .038;
+  opacity: .82;
+}
+.board-svg .grid-line--edge {
+  stroke: #b1eee3;
+  stroke-width: .052;
+  opacity: .96;
+}
+.board-svg .star-point {
+  fill: #a5e9dc;
+  opacity: .95;
+}
+.board-svg .coord {
+  fill: #9bbdb8;
+  opacity: .78;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.board-svg .vignette {
+  opacity: .18;
+}
+@media (max-width: 767px) {
+  .board-wrap { padding: 12px; }
+  .board-container { width: 100%; }
+}
