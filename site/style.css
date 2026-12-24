@@ -3488,3 +3488,68 @@ main > #technical-report { order: 100; }
   .hero-opening-grid { opacity: .12; }
   #takeaway .takeaway-grid { grid-template-columns: 1fr; }
 }
+
+
+/* Compact, reversible disclosures keep the first-act explanation focused. */
+.mcts-demo-disclosure,
+.act-disclosure {
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper-alt);
+  overflow: clip;
+}
+.mcts-demo-disclosure { margin: 28px 0 8px; }
+.mcts-demo-disclosure > summary,
+.act-disclosure > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 15px 20px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.mcts-demo-disclosure > summary::-webkit-details-marker,
+.act-disclosure > summary::-webkit-details-marker { display: none; }
+.mcts-demo-disclosure > summary::after,
+.act-disclosure > summary::after {
+  content: "⌄";
+  margin-left: auto;
+  flex: 0 0 auto;
+  color: var(--accent);
+  font-size: 22px;
+  line-height: 1;
+  transition: transform .22s ease;
+}
+.mcts-demo-disclosure[open] > summary::after,
+.act-disclosure[open] > summary::after { transform: rotate(180deg); }
+.mcts-demo-disclosure[open] > summary,
+.act-disclosure[open] > summary { border-bottom: 1px solid var(--rule); }
+.mcts-demo-disclosure > #mcts-story { padding: 18px 20px 24px; }
+.act-disclosure { order: 15; }
+.act-disclosure > summary { flex-wrap: wrap; }
+.act-disclosure > summary span {
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: .14em;
+}
+.act-disclosure > summary strong { font-size: 16px; }
+.act-disclosure > summary em {
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 400;
+}
+.act-disclosure > #why-us { padding-top: 8px; }
+@media (max-width: 640px) {
+  .mcts-demo-disclosure > summary,
+  .act-disclosure > summary { padding: 14px 15px; }
+  .act-disclosure > summary em { flex-basis: 100%; padding-right: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mcts-demo-disclosure > summary::after,
+  .act-disclosure > summary::after { transition: none; }
+}
