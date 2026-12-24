@@ -2981,3 +2981,18 @@ main > .legacy-copy{order:47}
   .story-lines path { animation: none; }
   .story-lines path, .story-candidates circle, .story-heat, .story-main-stone { transition: none; }
 }
+
+/* Desktop MCTS: sticky board and replaceable explanatory panel. */
+.mcts-story-track{display:block;align-self:start;height:1500px;padding:0}
+.mcts-story-copy{position:sticky;top:calc(50svh - 100px);z-index:3;min-height:180px;margin:0 0 -180px;align-self:auto}
+.mcts-story-step{height:375px;min-height:375px;opacity:0;border:0;padding:0;pointer-events:none}
+.mcts-story-step.is-active{opacity:0}
+.mcts-story-close{opacity:0;transition:opacity .3s ease}
+.mcts-story-close.is-visible{opacity:1}
+@media(max-width:767px){
+ .mcts-story-track{height:auto;padding:0}
+ .mcts-story-copy{position:relative;top:auto;min-height:0;margin:16px 0}
+ .mcts-story-step{height:auto;min-height:0;opacity:0;padding:22px 0;border-bottom:1px solid var(--rule);pointer-events:auto}
+ .mcts-story-step.is-active,.mcts-story-step.is-visible{opacity:1}
+ .mcts-story-close{opacity:1}
+}
