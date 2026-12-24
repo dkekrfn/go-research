@@ -2216,6 +2216,7 @@ document.addEventListener('DOMContentLoaded', () => {
   safely('MCTS narrative', initMCTSNarrative);
   safely('Play focus', initPlayFocus);
   safely('Motion reveals', initMotionReveals);
+  safely('Lenis smooth scroll', initLenisScroll);
   safely('Changelog', fillChangelog);
   safely('Game controller', () => new GameController());
 });
