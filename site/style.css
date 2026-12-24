@@ -2818,7 +2818,7 @@ main > .act-divider--appendix { order: 45; }
 @keyframes hero-title-in{from{opacity:0;clip-path:inset(0 100% 0 0);transform:translateY(8px)}to{opacity:1;clip-path:inset(0 0 0 0);transform:none}}
 .hero-preview-heading{font-weight:650}
 .hero-scroll-cue span{animation:hero-cue 2s ease-in-out infinite}
-.mcts-story{display:grid;grid-template-columns:minmax(280px,1fr) minmax(260px,.82fr);gap:clamp(24px,5vw,72px);min-height:190vh;margin:48px 0 32px;position:relative}
+.mcts-story{display:grid;grid-template-columns:minmax(280px,1fr) minmax(260px,.82fr);gap:clamp(24px,5vw,72px);min-height:calc(100svh + 1500px);margin:48px 0 32px;position:relative}
 .mcts-story-pin{position:sticky;top:92px;align-self:start;display:grid;grid-template-columns:1fr;gap:16px;height:calc(100svh - 120px);max-height:720px;min-height:480px}
 .mcts-story-board{align-self:center;max-width:440px;width:100%;margin:auto;padding:16px;border:1px solid var(--rule);border-radius:16px;background:linear-gradient(145deg,#121c22,#0a1015);box-shadow:0 20px 70px rgba(0,0,0,.28);transition:transform .35s ease}
 .mcts-story-board svg{display:block;width:100%;height:auto}
@@ -2917,3 +2917,10 @@ html.lenis,html.lenis body{height:auto}
 .lenis.lenis-smooth{scroll-behavior:auto!important}
 .lenis.lenis-stopped{overflow:hidden}
 .lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}
+
+.legacy-copy{margin:26px 0;padding:18px 20px;border:1px solid var(--rule);border-radius:10px;background:rgba(255,255,255,.02);color:var(--ink-soft);font-size:13px;line-height:1.8}
+.legacy-copy summary{cursor:pointer;color:var(--ink);font-weight:650}
+.legacy-copy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}
+.legacy-copy-grid article{padding:14px;border:1px solid var(--rule);border-radius:8px}
+.legacy-copy-grid p{margin:8px 0 0}
+@media(max-width:767px){.mcts-story{min-height:0}.legacy-copy-grid{grid-template-columns:1fr}}
