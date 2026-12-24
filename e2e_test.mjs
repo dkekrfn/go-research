@@ -274,57 +274,39 @@ check(stonesAfterNew === 0, `新开一局后棋盘已清空（${stonesAfterNew} 
 const ledgerAfterNew = Number(await page.textContent('#session-turns'));
 check(ledgerAfterNew === 0, `新开一局清空搜索账本（${ledgerAfterNew}）`);
 
-// --- 6. 图表必须真的画出来 ---
-// 这个项目栽过两次"静默失效"：容器在、样式对、内容是空的。
-// 图表同理——canvas 元素存在不等于上面画了东西。空白画布在页面上
-// 看起来就是一个灰框，肉眼很容易滑过去。
-console.log('\n[6] 图表渲染');
-// 等 Chart.js 完成布局。像素读取在无头 Chromium 中可能受合成层影响，
- // 因此改为检查 Chart.js 实际生成的绘图区与数据图元，而非 canvas alpha 抽样。
-await page.waitForFunction(() => {
+// --- 6. 研究附录图表数据 ---
+// 研究附录已按产品结构要求从网页主流程隐藏，完整内容放在 PDF 报告中。
+// 因此这些 canvas 在网页中不应被要求完成可视绘制（display:none 时 Chart.js
+// 无法取得有效绘图区）；这里验证图表实例与数据集确实装载，避免误报“空图”。
+console.log('\n[6] 研究附录图表数据');
+await page.waitForFunction(
+  () => ['ready', 'partial', 'error'].includes(document.documentElement.dataset.experimentData),
+  null,
+  { timeout: 10000 },
+);
+const chartStatus = await page.evaluate(() => {
   const ids = ['chart-snr', 'chart-leaf', 'chart-feature-snr', 'chart-scaling', 'chart-ladder', 'chart-dist', 'chart-rollout'];
-  return ids.every((id) => {
+  return ids.map((id) => {
     const el = document.getElementById(id);
     const chart = el && window.Chart?.getChart?.(el);
-    return !!el && !!chart && !!chart.chartArea && chart.chartArea.width > 0 && chart.chartArea.height > 0;
-  });
-}, null, { timeout: 10000 });
-
-const chartStatus = await page.evaluate(() => {
-  const canvases = Array.from(document.querySelectorAll('canvas[id^="chart-"]'));
-  return canvases.map((el) => {
-    const inst = window.Chart?.getChart?.(el) || null;
-    const area = inst?.chartArea || null;
-    const datasets = inst?.data?.datasets || [];
-    const drawable = inst ? datasets.reduce((sum, ds, index) => {
-      const meta = inst.getDatasetMeta(index);
-      if (meta.hidden || ds.hidden) return sum;
-      return sum + (meta.data || []).filter((point) => {
-        const p = point.getProps?.(['x', 'y'], true) || point;
-        return Number.isFinite(p.x) && Number.isFinite(p.y);
-      }).length;
-    }, 0) : 0;
+    const section = el?.closest('section');
+    const datasets = chart?.data?.datasets || [];
+    const dataPoints = datasets.reduce((sum, ds) => sum + (Array.isArray(ds.data) ? ds.data.filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v))).length : 0), 0);
     return {
-      id: el.id,
-      hasChart: !!inst,
-      width: el.width,
-      height: el.height,
-      chartArea: area ? { width: area.width, height: area.height } : null,
+      id,
+      hasChart: !!chart,
       datasetCount: datasets.length,
-      drawable,
+      dataPoints,
+      sectionHidden: !!section && getComputedStyle(section).display === 'none',
     };
   });
 });
-
 for (const c of chartStatus) {
-  if (!c.hasChart) {
-    console.log(`  ➖ ${c.id}：数据为空，未渲染（跳过）`);
-  } else {
-    check(c.drawable > 0 && c.chartArea?.width > 0 && c.chartArea?.height > 0, `${c.id} 已生成绘图区与可见数据图元（${c.drawable} 个）`);
-  }
+  check(c.hasChart && c.datasetCount > 0 && c.dataPoints > 0, `${c.id} 附录图表实例与数据集已装载（${c.dataPoints} 个数据点）`);
+  check(c.sectionHidden, `${c.id} 所在研究附录已从网页主流程隐藏`);
 }
 const scalingChart = chartStatus.find((c) => c.id === 'chart-scaling');
-check(scalingChart?.hasChart === true, '算力-胜率曲线（chart-scaling）已挂载');
+check(scalingChart?.hasChart === true, '算力-胜率曲线（chart-scaling）数据已装载');
 
 // --- 6b. 动态填写的结论不能停在占位符上 ---
 // 第 06 节结尾那段"手工权重站不站得住"是数据驱动的，
