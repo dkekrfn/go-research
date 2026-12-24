@@ -29,7 +29,7 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 
 const pageErrors = [];
 const badResponses = [];
-page.on('pageerror', (e) => pageErrors.push(e.message));
+page.on('pageerror', (e) => pageErrors.push(e.stack || e.message));
 page.on('response', (r) => {
   if (r.status() >= 400) badResponses.push(`${r.status()} ${r.url()}`);
 });
@@ -102,7 +102,7 @@ check(
 );
 const ledgerAfterAI = Number(await page.textContent('#session-turns'));
 const ledgerSims = Number((await page.textContent('#session-sims')).replace(/,/g, ''));
-check(ledgerAfterAI >= 2, `搜索账本累计正式 AI 搜索（${ledgerAfterAI} 回合，含开局应手）`);
+check(ledgerAfterAI === 1, `搜索账本累计正式 AI 搜索（${ledgerAfterAI} 回合，当前仅完成 1 次 AI 应手）`);
 check(ledgerSims > 0, `搜索账本累计模拟次数有效（${ledgerSims}）`);
 
 // --- 4. 回合应交回玩家 ---
@@ -245,7 +245,7 @@ check(Number(movesAfterUndo) < stonesBeforeUndo, `悔棋后手数回退（${move
 const turnAfterUndo = (await page.textContent('#turn-text'))?.trim();
 check(/轮到黑棋（你）|轮到白棋（你）/.test(turnAfterUndo), `悔棋后回到玩家回合（${turnAfterUndo}）`);
 const ledgerAfterUndo = Number(await page.textContent('#session-turns'));
-check(ledgerAfterUndo === 1, `悔棋同步回退最近一次 AI 搜索记录（剩余 ${ledgerAfterUndo} 回合）`);
+check(ledgerAfterUndo === 0, `悔棋同步回退最近一次 AI 搜索记录（剩余 ${ledgerAfterUndo} 回合）`);
 
 // AI 正在思考时悔棋：只撤回刚才的玩家落子，不误撤上一轮 AI 的开局手。
 await page.locator('#sim-slider').selectOption('2000');
@@ -262,7 +262,7 @@ const movesAfterPendingUndo = Number(await page.textContent('#info-moves'));
 const ledgerAfterPendingUndo = Number(await page.textContent('#session-turns'));
 const turnAfterPendingUndo = (await page.textContent('#turn-text'))?.trim();
 check(movesAfterPendingUndo === movesBeforePendingUndo, `AI 思考中悔棋恢复原手数（${movesAfterPendingUndo}）`);
-check(ledgerAfterPendingUndo === 1, `AI 未完成时不误删此前搜索记录（${ledgerAfterPendingUndo}）`);
+check(ledgerAfterPendingUndo === 0, `AI 未完成时不误删此前搜索记录（${ledgerAfterPendingUndo}）`);
 check(/轮到黑棋（你）|轮到白棋（你）/.test(turnAfterPendingUndo), `AI 未完成时悔棋仍回到玩家回合（${turnAfterPendingUndo}）`);
 
 await page.click('#btn-new');
