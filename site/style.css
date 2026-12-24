@@ -3490,6 +3490,46 @@ main > #technical-report { order: 100; }
 }
 
 
+/* Second-act disclosure: a quiet, single-line editorial trigger. */
+.act-disclosure.act-divider--two {
+  width: 100%;
+  padding: 0 max(24px, calc((100% - var(--maxw)) / 2));
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+.act-disclosure.act-divider--two > summary {
+  min-height: 76px;
+  padding: 20px 0;
+  font-size: 16px;
+  line-height: 1.55;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+.act-disclosure.act-divider--two > summary::after {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  font-size: 19px;
+  margin-left: 20px;
+}
+.act-disclosure.act-divider--two[open] > summary {
+  border-bottom: 1px solid var(--rule);
+}
+.act-disclosure.act-divider--two > #why-us {
+  padding-top: 28px;
+  padding-bottom: 42px;
+}
+@media (max-width: 640px) {
+  .act-disclosure.act-divider--two { padding-left: 20px; padding-right: 20px; }
+  .act-disclosure.act-divider--two > summary { min-height: 68px; padding: 17px 0; font-size: 14px; }
+  .act-disclosure.act-divider--two > summary::after { margin-left: 10px; }
+}
 /* Compact, reversible disclosures keep the first-act explanation focused. */
 .mcts-demo-disclosure,
 .act-disclosure {
