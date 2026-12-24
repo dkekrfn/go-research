@@ -816,6 +816,16 @@ function makeCharts(data) {
   if (scaling.length) {
     const ctx = document.getElementById('chart-scaling');
     if (ctx) {
+      const wilson95 = (wins, games) => {
+        const n = Math.max(1, Number(games) || 1);
+        const p = Math.max(0, Math.min(1, Number(wins) / n));
+        const z = 1.96;
+        const den = 1 + z * z / n;
+        const center = (p + z * z / (2 * n)) / den;
+        const half = z * Math.sqrt((p * (1 - p) / n) + (z * z / (4 * n * n))) / den;
+        return { low: Math.max(0, (center - half) * 100), high: Math.min(100, (center + half) * 100) };
+      };
+      const scalingCI = scaling.map((p) => wilson95(p.wins, p.games));
       new Chart(ctx, {
         type: 'line',
         data: {
@@ -827,12 +837,12 @@ function makeCharts(data) {
               borderColor: CHART_COLORS.accent,
               backgroundColor: 'rgba(127, 227, 208, 0.10)',
               borderWidth: 2,
-              pointRadius: 4,
-              pointHoverRadius: 6,
+              pointRadius: 5,
+              pointHoverRadius: 7,
               pointBackgroundColor: CHART_COLORS.accent,
               pointBorderColor: CHART_COLORS.paper,
               pointBorderWidth: 1.5,
-              tension: 0.25,
+              tension: 0,
               fill: true,
             },
             {
@@ -855,6 +865,15 @@ function makeCharts(data) {
               position: 'bottom',
               labels: { boxWidth: 12, boxHeight: 12, padding: 16, color: CHART_COLORS.soft },
             },
+            tooltip: {
+              callbacks: {
+                afterLabel: (item) => {
+                  const ci = scalingCI[item.dataIndex];
+                  const row = scaling[item.dataIndex];
+                  return `战绩 ${row.wins}/${row.games} · Wilson 95% CI ${ci.low.toFixed(1)}%–${ci.high.toFixed(1)}%`;
+                },
+              },
+            },
           },
           scales: {
             y: {
@@ -866,6 +885,34 @@ function makeCharts(data) {
             x: { ticks: { autoSkip: false }, grid: { display: false } },
           },
         },
+        plugins: [{
+          id: 'scalingEvidence',
+          afterDatasetsDraw(chart) {
+            const meta = chart.getDatasetMeta(0);
+            if (!meta || meta.hidden) return;
+            const { ctx: draw, scales } = chart;
+            draw.save();
+            draw.strokeStyle = CHART_COLORS.accent;
+            draw.fillStyle = CHART_COLORS.soft;
+            draw.lineWidth = 1.25;
+            meta.data.forEach((point, i) => {
+              const ci = scalingCI[i];
+              if (!ci) return;
+              const x = point.x;
+              const top = scales.y.getPixelForValue(ci.high);
+              const bottom = scales.y.getPixelForValue(ci.low);
+              draw.beginPath();
+              draw.moveTo(x, top); draw.lineTo(x, bottom);
+              draw.moveTo(x - 4, top); draw.lineTo(x + 4, top);
+              draw.moveTo(x - 4, bottom); draw.lineTo(x + 4, bottom);
+              draw.stroke();
+              draw.font = '10px sans-serif';
+              draw.textAlign = 'center';
+              draw.fillText(`${scaling[i].wins}/${scaling[i].games}`, x, point.y - 13);
+            });
+            draw.restore();
+          },
+        }],
       });
 
       const note = document.getElementById('note-scaling');
@@ -881,10 +928,9 @@ function makeCharts(data) {
 
         let verdict;
         if (monotone) {
-          verdict = `曲线<strong>单调上升</strong>：模拟次数从 ${first.simulations} 涨到 ` +
-            `${last.simulations}，胜率从 ${Math.round(first.win_rate * 100)}% 升到 ` +
-            `${Math.round(last.win_rate * 100)}%。这就是 AlphaGo 那篇论文里` +
-            `"更多计算 = 更强棋力"的最小复现——同引擎、同评估函数，唯一变量是算力。`;
+          verdict = `在这组 9×9 配置下，胜率从 ${Math.round(first.win_rate * 100)}% 升到 ${Math.round(last.win_rate * 100)}%，` +
+            `整体随模拟次数增加而上升；但最高两档已经持平，不能据此断言收益会一直线性增长。` +
+            `这支持“更多搜索在当前配置下有帮助”，不等于复现了 AlphaGo 的完整棋力曲线。`;
         } else if (rising) {
           verdict = `整体方向成立：模拟次数从 ${first.simulations} 涨到 ${last.simulations}，` +
             `胜率从 ${Math.round(first.win_rate * 100)}% 升到 ${Math.round(last.win_rate * 100)}%。` +
