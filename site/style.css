@@ -2902,3 +2902,13 @@ main > .act-divider--appendix { order: 45; }
 
 .mcts-story-stats{margin-top:12px;padding-top:10px;border-top:1px solid var(--rule);color:var(--accent);font-size:12px;line-height:1.8;font-variant-numeric:tabular-nums}
 @media(max-width:767px){.mcts-story-step.is-visible{opacity:1;transform:none}}
+
+/* Lenis 接管桌面端滚动，避免与原生 smooth scroll 双重插值。 */
+html{scroll-behavior:auto!important}
+.motion-fade-in{animation:simple-motion-fade .3s ease both!important}
+@keyframes simple-motion-fade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ .motion-fade-in{animation:simple-motion-fade .3s ease both!important;animation-duration:.3s!important}
+ .motion-reveal{opacity:1!important;transform:none!important}
+}
