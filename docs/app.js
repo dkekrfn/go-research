@@ -1842,7 +1842,7 @@ function initHeroPreview() {
     let marker='';if(board.lastMove>=0){const x=pad+(board.lastMove%9)*gap,y=pad+Math.floor(board.lastMove/9)*gap;marker=`<circle class="preview-last" cx="${x}" cy="${y}" r="3"/>`;}
     let halo='';if(heat>=0){const x=pad+(heat%9)*gap,y=pad+Math.floor(heat/9)*gap;halo=`<circle class="preview-heat" cx="${x}" cy="${y}" r="24"/>`;}
     host.innerHTML=`<svg viewBox="0 0 292 292" aria-hidden="true"><rect class="preview-board-bg" x="1" y="1" width="290" height="290" rx="8"/><g class="preview-grid">${lines}</g>${stars}${halo}${stones}${marker}</svg>`;
-    if(status)status.textContent=count?`演示对弈 · 第 ${count} 手`:'准备开始';
+    if(status)status.textContent=count?`合法着法演示 · 第 ${count} 手`:'准备开始';
   };
   const reset=()=>{board=new GoBoard(9);count=0;heat=-1;render();};
   const play=()=>{if(count>=4){reset();return;}const moves=board.legalMoves().filter(m=>m>=0);if(!moves.length){reset();return;}const move=moves[Math.floor(Math.random()*moves.length)];board=board.play(move);heat=move;count++;render();};
