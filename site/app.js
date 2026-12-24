@@ -869,6 +869,8 @@ function makeCharts(data) {
     }
   }
 
+  const scaling = data.scaling?.points || [];
+
   /* --- 第四幕：简洁的数据证据卡，复用同一份真实 scaling 数据 --- */
   const takeawayCanvas = document.getElementById('chart-takeaway-scaling');
   if (takeawayCanvas && scaling.length) {
@@ -898,7 +900,6 @@ function makeCharts(data) {
   /* --- 算力-胜率曲线 --- */
   // 这组数据一直在采，但一直没画出来。补上：它是 AlphaGo 论文里
   // "更多计算带来更强棋力"这一核心主张的最小复现版本。
-  const scaling = data.scaling?.points || [];
   if (scaling.length) {
     const ctx = document.getElementById('chart-scaling');
     if (ctx) {
