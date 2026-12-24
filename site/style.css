@@ -3686,3 +3686,37 @@ main > #technical-report { order: 100; }
 .research-appendix-content>.part-divider{margin:34px 0}
 .research-appendix-content>.legacy-copy{margin:24px 0}
 @media(max-width:640px){.research-appendix{padding:0 18px}.research-appendix>summary{align-items:flex-start;flex-direction:column;justify-content:center;gap:4px;padding:14px 0}.research-appendix>summary:after{position:absolute;right:24px}}
+
+
+/* Make the second act unmistakable without turning the disclosure into a heavy card. */
+.act-disclosure.act-divider--two > summary {
+  display:flex;
+  align-items:center;
+  gap:18px;
+  min-height:92px;
+  font-size:18px;
+  font-weight:650;
+}
+.act-disclosure.act-divider--two > summary .act-two-label {
+  flex:0 0 auto;
+  color:var(--mint,#7fe3d0);
+  font-size:12px;
+  font-weight:750;
+  letter-spacing:.12em;
+  padding:7px 10px;
+  border:1px solid rgba(127,227,208,.38);
+  border-radius:4px;
+}
+.act-disclosure.act-divider--two > summary strong {
+  font-size:clamp(17px,2vw,21px);
+  line-height:1.45;
+  font-weight:650;
+  color:var(--ink);
+}
+.act-disclosure.act-divider--two > summary::after { flex:0 0 32px; }
+@media(max-width:640px){
+  .act-disclosure.act-divider--two > summary { gap:10px; min-height:82px; flex-wrap:wrap; padding:15px 42px 15px 0; }
+  .act-disclosure.act-divider--two > summary .act-two-label { font-size:11px; padding:5px 8px; }
+  .act-disclosure.act-divider--two > summary strong { flex:1 1 calc(100% - 88px); font-size:16px; }
+  .act-disclosure.act-divider--two > summary::after { position:absolute; right:20px; margin:0; }
+}
