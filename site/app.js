@@ -2321,6 +2321,7 @@ function initLearningExplorer() {
   let selectedMove = -1;
   let activeStats = null;
   let requestId = 0;
+  let searching = false;
 
   const makePosition = () => {
     const preset = presets[positionSelect.value] || presets.star;
@@ -2395,8 +2396,8 @@ function initLearningExplorer() {
     renderCandidates();
     caption.textContent = presets[positionSelect.value].description + ' 棋盘只读，分析不会改变这个局面。';
     summary.textContent = '局面已准备好。点击「开始分析」，让引擎运行真实 MCTS 搜索。';
-    runButton.disabled = false;
-    runButton.textContent = '开始分析';
+    runButton.disabled = searching;
+    runButton.textContent = searching ? '等待上次搜索结束…' : '开始分析';
   };
 
   positionSelect.addEventListener('change', resetPosition);
@@ -2409,8 +2410,9 @@ function initLearningExplorer() {
   });
 
   runButton.addEventListener('click', async () => {
-    if (!position || runButton.disabled) return;
+    if (!position || runButton.disabled || searching) return;
     const myRequest = ++requestId;
+    searching = true;
     const snapshot = position.copy();
     const budget = Number(budgetSelect.value);
     runButton.disabled = true;
@@ -2438,10 +2440,9 @@ function initLearningExplorer() {
       }
       console.error('[learning-explorer] 搜索失败：', error);
     } finally {
-      if (myRequest === requestId) {
-        runButton.disabled = false;
-        runButton.textContent = '重新分析';
-      }
+      searching = false;
+      runButton.disabled = false;
+      runButton.textContent = myRequest === requestId ? '重新分析' : '开始分析';
     }
   });
 
