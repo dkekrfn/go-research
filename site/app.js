@@ -366,6 +366,8 @@ class GameController {
     this.engine = new MCTSEngine(1.5, this.simulations, Math.floor(Math.random() * 1e9));
     this.el.overlay.hidden = true;
     this.el.heatNote.textContent = '等待 AI 落子后显示。';
+    const decisionList = document.getElementById('decision-candidates');
+    if (decisionList) decisionList.innerHTML = '<p class="decision-empty">等待 AI 完成一次正式搜索…</p>';
     this.el.infoEval.textContent = '—';
     this.el.infoTime.textContent = '—';
     this.render();
@@ -476,6 +478,7 @@ class GameController {
       const rate = best > 0 ? (best / stats.total) * 100 : 0;
       this.el.infoEval.textContent = `${rate.toFixed(0)}%`;
       this.renderHeat(stats);
+      this.renderDecision(stats);
     }
 
     this.saveHistory();
@@ -660,6 +663,40 @@ class GameController {
     put('session-branches', turns ? avgBranches.toFixed(1) : '—');
     put('session-peak', turns ? (peak * 100).toFixed(1) + '%' : '—');
     host.classList.toggle('has-data', turns > 0);
+  }
+
+  renderDecision(stats) {
+    const host = document.getElementById('decision-candidates');
+    if (!host || !stats || !stats.visits) return;
+
+    const ranked = Object.entries(stats.visits)
+      .filter(([move]) => Number(move) >= 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3);
+
+    if (!ranked.length || !stats.total) {
+      host.innerHTML = '<p class="decision-empty">本次搜索没有可展示的候选点。</p>';
+      return;
+    }
+
+    const rankLabels = ['01', '02', '03'];
+    host.innerHTML = ranked.map(([move, visits], index) => {
+      const idx = Number(move);
+      const row = Math.floor(idx / SIZE) + 1;
+      const col = idx % SIZE + 1;
+      const share = visits / stats.total * 100;
+      const q = Number(stats.qValues?.[move] || 0);
+      const qText = `${q >= 0 ? '+' : ''}${q.toFixed(3)}`;
+      return `<article class="decision-candidate">
+        <span class="decision-rank">${rankLabels[index]}</span>
+        <div class="decision-move"><strong>(${row}, ${col})</strong><span>${visits} 次访问</span></div>
+        <div class="decision-metrics">
+          <span class="decision-share">${share.toFixed(1)}<small>%</small></span>
+          <span class="decision-q">Q ${qText}</span>
+        </div>
+        <div class="decision-bar"><i style="width:${Math.max(0, Math.min(100, share)).toFixed(2)}%"></i></div>
+      </article>`;
+    }).join('');
   }
 
   showResult() {
