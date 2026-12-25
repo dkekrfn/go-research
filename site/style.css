@@ -3817,3 +3817,72 @@ main > #technical-report { order: 100; }
 
 /* Keep the always-visible second act after the first-act MCTS section. */
 main > .act-two-block { order: 15; }
+
+
+/* ============================================================
+   第一阶段增量：首屏入口与课堂演示模式
+   仅调整导航/首屏入口及演示视图，不改动对弈和研究数据逻辑。
+   ============================================================ */
+.nav-inner { min-width: 0; }
+.nav-demo-toggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid rgba(127, 227, 208, .42);
+  border-radius: 999px;
+  color: var(--accent);
+  background: rgba(127, 227, 208, .07);
+  font: 600 12px/1 "Noto Sans SC", "PingFang SC", sans-serif;
+  letter-spacing: .04em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+.nav-demo-toggle:hover {
+  background: rgba(127, 227, 208, .14);
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.hero-secondary--button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  transition: color .2s ease, border-color .2s ease, background .2s ease;
+}
+.hero-secondary--button:hover {
+  border-color: rgba(127, 227, 208, .5);
+  background: rgba(127, 227, 208, .06);
+}
+
+/* 演示模式：保留首页、真实对弈、成果摘要和报告入口。 */
+html.demo-mode .act-divider--one,
+html.demo-mode #howsearch,
+html.demo-mode .act-two-block,
+html.demo-mode #research-appendix {
+  display: none !important;
+}
+html.demo-mode .nav-links a[href="#howsearch"],
+html.demo-mode .nav-links a[href="#why-us"] {
+  display: none;
+}
+html.demo-mode #play {
+  padding-top: clamp(34px, 5vw, 58px);
+}
+html.demo-mode .hero-scroll-cue {
+  display: none;
+}
+@media (max-width: 900px) {
+  .nav-inner { gap: 12px; }
+  .nav-demo-toggle { margin-left: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-demo-toggle,
+  .hero-secondary--button { transition: none; }
+}
