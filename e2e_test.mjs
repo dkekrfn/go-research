@@ -293,6 +293,38 @@ check(experimentCards[0].includes('200 次模拟') && experimentCards[1].include
 check(Number(await page.textContent('#info-moves')) === experimentMovesBefore, '教学实验不改变正式棋局手数');
 check(await page.locator('#board .stone').count() === experimentStonesBefore, '教学实验不改变正式棋盘棋子');
 
+
+// --- 5e. 预设局面学习探索：独立于正式对局 ---
+console.log('\n[5e] 预设局面学习探索');
+const gameMovesBeforeLearning = Number(await page.textContent('#info-moves'));
+const gameStonesBeforeLearning = await page.locator('#board .stone').count();
+check(await page.locator('#learning-explorer').count() === 1, '第三幕已挂载预设局面学习入口');
+check(await page.locator('#learning-board .stone').count() === 5, '默认预设局面加载 5 手棋');
+await page.locator('#learning-position').selectOption('contact');
+check(await page.locator('#learning-board .stone').count() === 6, '切换局面后加载 6 手棋');
+await page.locator('#learning-position').selectOption('star');
+await page.locator('#learning-budget').selectOption('200');
+await page.click('#learning-run');
+await page.waitForFunction(
+  () => document.querySelectorAll('#learning-candidates .learning-candidate').length > 0,
+  null,
+  { timeout: 30000 },
+);
+const learningSummary = (await page.textContent('#learning-summary')) || '';
+const learningCandidates = await page.locator('#learning-candidates .learning-candidate').count();
+const learningHeat = await page.locator('#learning-board .heat-cell').count();
+check(/AI 建议落点：|PASS/.test(learningSummary), '学习分析返回真实搜索结果：' + learningSummary);
+check(learningCandidates > 0, '候选位置列表已显示（' + learningCandidates + ' 个）');
+check(learningHeat > 0, '预设棋盘显示搜索热力图（' + learningHeat + ' 个热力点）');
+await page.locator('#learning-candidates .learning-candidate').first().click();
+check(
+  await page.locator('#learning-candidates .learning-candidate[aria-pressed="true"]').count() === 1,
+  '点击候选位置后选中状态同步更新',
+);
+check(Number(await page.textContent('#info-moves')) === gameMovesBeforeLearning, '学习分析不改变正式对局手数');
+check(await page.locator('#board .stone').count() === gameStonesBeforeLearning, '学习分析不改变正式对局棋盘');
+check(Number(await page.textContent('#session-turns')) === ledgerAfterNew, '学习分析不污染正式对局搜索账本');
+
 // --- 6. 研究附录图表数据 ---
 // 研究附录已按产品结构要求从网页主流程隐藏，完整内容放在 PDF 报告中。
 // 因此这些 canvas 在网页中不应被要求完成可视绘制（display:none 时 Chart.js
