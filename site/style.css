@@ -3886,3 +3886,64 @@ html.demo-mode .hero-scroll-cue {
   .nav-demo-toggle,
   .hero-secondary--button { transition: none; }
 }
+
+
+/* Phase 2 · explain the real root decision without changing the engine */
+.decision-panel {
+  margin-top: 16px;
+  padding: 18px;
+  border: 1px solid rgba(127, 227, 208, .18);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(127, 227, 208, .055), rgba(255, 255, 255, .018));
+}
+.decision-panel-head h4 {
+  margin: 7px 0 5px;
+  color: var(--text, #edf5f2);
+  font-size: 1rem;
+}
+.decision-panel-head p,
+.decision-footnote,
+.decision-empty {
+  margin: 0;
+  color: var(--muted, #9aa9a5);
+  font-size: .78rem;
+  line-height: 1.65;
+}
+.decision-candidates {
+  display: grid;
+  gap: 10px;
+  margin: 15px 0 12px;
+}
+.decision-candidate {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 11px 12px 10px;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 10px;
+  background: rgba(5, 14, 15, .48);
+}
+.decision-rank {
+  color: #7fe3d0;
+  font: 600 .72rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.decision-move { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.decision-move strong { color: #f1f7f4; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.decision-move span { color: var(--muted, #9aa9a5); font-size: .7rem; }
+.decision-metrics { display: flex; align-items: baseline; gap: 10px; }
+.decision-share { color: #7fe3d0; font: 600 1.08rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+.decision-share small { margin-left: 1px; font-size: .68rem; }
+.decision-q { color: #b8c6c1; font: .7rem ui-monospace, SFMono-Regular, Menlo, monospace; }
+.decision-bar { grid-column: 2 / -1; height: 3px; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.08); }
+.decision-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, rgba(80,181,162,.5), #7fe3d0); }
+.decision-footnote { font-size: .7rem; }
+@media (max-width: 520px) {
+  .decision-panel { padding: 14px; }
+  .decision-candidate { grid-template-columns: 24px minmax(0,1fr) auto; gap: 7px; padding: 10px; }
+  .decision-metrics { gap: 6px; flex-direction: column; align-items: flex-end; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .decision-bar i { transition: none !important; }
+}
