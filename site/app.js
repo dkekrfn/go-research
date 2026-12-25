@@ -316,7 +316,7 @@ class GameController {
   _bind() {
     this.el.board.addEventListener('click', (e) => {
       const target = e.target.closest('.hit-target');
-      if (!target || this.busy) return;
+      if (!target || this.busy || this.experimentBusy) return;
       if (this.board.toPlay !== this.humanColor) return;
       const i = parseInt(target.dataset.i, 10);
       this.humanMove(i);
@@ -371,6 +371,11 @@ class GameController {
       this.el.simOutput.textContent = this.simulations;
       this.el.infoSims.textContent = this.simulations;
     });
+
+    const experimentButton = document.getElementById('btn-budget-experiment');
+    if (experimentButton) {
+      experimentButton.addEventListener('click', () => this.runBudgetExperiment());
+    }
   }
 
   reset() {
@@ -441,7 +446,7 @@ class GameController {
   }
 
   pass() {
-    if (this.board.toPlay !== this.humanColor || this.busy) return;
+    if (this.board.toPlay !== this.humanColor || this.busy || this.experimentBusy) return;
     this.lastSearchStats = null;
     this.selectedDecisionMove = null;
     const decisionList = document.getElementById('decision-candidates');
@@ -693,6 +698,93 @@ class GameController {
     }).join('　');
     this.el.heatNote.textContent = `AI 把算力集中在：${desc}`;
 
+  }
+
+  async runBudgetExperiment() {
+    const button = document.getElementById('btn-budget-experiment');
+    const host = document.getElementById('budget-experiment-results');
+    if (!button || !host || this.busy || this.experimentBusy) return;
+
+    const position = this.board;
+    const gameEpoch = this._gameEpoch;
+    const budgets = [200, 600, 2000];
+    const results = [];
+    this.experimentBusy = true;
+    button.disabled = true;
+    button.textContent = '实验运行中…';
+    host.innerHTML = '<p class="budget-experiment-status">正在对同一局面运行三组独立搜索，请稍候。</p>';
+
+    try {
+      for (const budget of budgets) {
+        if (gameEpoch !== this._gameEpoch || position !== this.board) {
+          host.innerHTML = '<p class="budget-experiment-status">棋局已变化，本次实验已取消。请在当前局面重新运行。</p>';
+          return;
+        }
+
+        // 每档使用独立引擎和相同随机种子；只读同一份局面快照，不影响正式对局。
+        const engine = new MCTSEngine(1.5, budget, 20261226);
+        const started = performance.now();
+        const { move, stats } = await engine.searchAsync(position);
+        if (gameEpoch !== this._gameEpoch || position !== this.board) {
+          host.innerHTML = '<p class="budget-experiment-status">棋局已变化，本次实验已取消。请在当前局面重新运行。</p>';
+          return;
+        }
+
+        const elapsed = performance.now() - started;
+        const ranked = Object.entries(stats?.visits || {})
+          .filter(([key, visits]) => Number(key) >= 0 && Number(visits) > 0)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3);
+        const bestMove = move
+          ? COL_LETTERS[move[1]] + (SIZE - move[0])
+          : 'PASS';
+        const candidates = ranked.map(([key, visits]) => {
+          const index = Number(key);
+          const row = Math.floor(index / SIZE);
+          const col = index % SIZE;
+          return {
+            move: COL_LETTERS[col] + (SIZE - row),
+            share: stats.total ? visits / stats.total * 100 : 0,
+          };
+        });
+        results.push({ budget, bestMove, candidates, elapsed, total: stats?.total || 0 });
+        host.innerHTML = this.renderBudgetExperimentResults(results, budgets.length);
+      }
+    } catch (error) {
+      host.innerHTML = '<p class="budget-experiment-status">实验运行失败，请稍后重试。</p>';
+      console.error('Budget experiment failed:', error);
+    } finally {
+      this.experimentBusy = false;
+      button.disabled = false;
+      button.textContent = '在当前局面开始对比';
+    }
+  }
+
+  renderBudgetExperimentResults(results, expectedCount) {
+    const cards = results.map((result) => {
+      const candidates = result.candidates.map((candidate, index) =>
+        '<span class="budget-candidate"><b>' + (index + 1) + '. ' + candidate.move +
+        '</b><i>' + candidate.share.toFixed(1) + '%</i></span>'
+      ).join('');
+      return '<article class="budget-result">' +
+        '<div class="budget-result-head"><span>' + result.budget.toLocaleString('zh-CN') +
+        ' 次模拟</span><strong>' + result.bestMove + '</strong></div>' +
+        '<p>首选落点 · ' + result.elapsed.toFixed(0) + ' ms · ' +
+        result.total.toLocaleString('zh-CN') + ' 次实际模拟</p>' +
+        '<div class="budget-candidates">' + (candidates || '<span>暂无候选点</span>') + '</div>' +
+        '</article>';
+    }).join('');
+    if (results.length < expectedCount) {
+      return '<div class="budget-result-grid">' + cards + '</div>' +
+        '<p class="budget-experiment-status">已完成 ' + results.length + '/' + expectedCount + ' 组搜索…</p>';
+    }
+    const unique = new Set(results.map((item) => item.bestMove));
+    const verdict = unique.size === 1
+      ? '三个预算的首选落点一致（' + results[0].bestMove + '）。'
+      : '三个预算的首选落点出现变化：' + results.map((item) => item.bestMove).join(' → ') + '。';
+    return '<div class="budget-result-grid">' + cards + '</div>' +
+      '<p class="budget-experiment-verdict">' + verdict + '</p>' +
+      '<p class="budget-experiment-status">同一局面 · 独立引擎 · 相同随机种子。访问占比表示搜索资源分配，不是胜率或落子概率；本实验不改变当前棋局。</p>';
   }
 
   updateSessionLedger() {
