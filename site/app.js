@@ -2238,6 +2238,216 @@ function fillWinRateStrip(data) {
 
 /* Hero preview: isolated legal-play demo. It never starts MCTS or touches GameController. */
 /* Desktop-only smooth scrolling. The RAF loop is visual/navigation-only and never touches MCTS. */
+
+/**
+ * 第三幕学习入口：预设局面探索。
+ * 使用独立 GoBoard / MCTSEngine，不读写正式对局控制器、历史记录或搜索账本。
+ */
+function initLearningExplorer() {
+  const guide = document.querySelector('#play .play-guide');
+  if (!guide || document.getElementById('learning-explorer')) return;
+
+  const markup = [
+    '<section class="learning-explorer" id="learning-explorer" aria-labelledby="learning-explorer-title">',
+    '<div class="learning-explorer-heading"><div>',
+    '<span class="learning-explorer-kicker">INTERACTIVE LAB / 01</span>',
+    '<h3 id="learning-explorer-title">先从一个局面开始：AI 会怎么选？</h3>',
+    '<p>不需要先下一盘棋。选择一个预设局面，运行真实搜索，再点击候选位置观察搜索资源如何分配。</p>',
+    '</div><span class="learning-explorer-tag">独立学习实验</span></div>',
+    '<div class="learning-explorer-controls">',
+    '<label>选择局面<select id="learning-position"><option value="star">分散布局 · 开局候选</option><option value="contact">局部接触 · 邻近棋形</option></select></label>',
+    '<label>搜索预算<select id="learning-budget"><option value="200">200 次模拟</option><option value="600" selected>600 次模拟</option><option value="2000">2000 次模拟</option></select></label>',
+    '<button class="btn btn--primary" id="learning-run" type="button">开始分析</button></div>',
+    '<div class="learning-explorer-layout">',
+    '<div class="learning-explorer-board-panel"><div class="learning-explorer-board" id="learning-board" aria-label="预设围棋局面"></div><p class="learning-explorer-caption" id="learning-caption"></p></div>',
+    '<aside class="learning-explorer-analysis" aria-live="polite"><div class="learning-explorer-summary" id="learning-summary">选择局面并点击「开始分析」。</div>',
+    '<div class="learning-explorer-candidates" id="learning-candidates"><p class="learning-explorer-empty">搜索完成后，这里会列出访问次数最多的候选位置。</p></div>',
+    '<p class="learning-explorer-footnote">访问次数表示搜索过程中分配给某个落点的模拟次数；访问占比不是胜率，也不是落子正确率。</p></aside></div></section>'
+  ].join('');
+  guide.insertAdjacentHTML('afterend', markup);
+
+  if (!document.getElementById('learning-explorer-style')) {
+    const style = document.createElement('style');
+    style.id = 'learning-explorer-style';
+    style.textContent = [
+      '.learning-explorer{margin:2.2rem 0 3rem;padding:clamp(1rem,2.5vw,2rem);border:1px solid rgba(127,227,208,.24);border-radius:22px;background:linear-gradient(145deg,rgba(24,35,34,.92),rgba(13,19,19,.96));box-shadow:0 18px 60px rgba(0,0,0,.18)}',
+      '.learning-explorer-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1.35rem}',
+      '.learning-explorer-kicker{display:block;margin-bottom:.55rem;color:#7fe3d0;font-size:.68rem;letter-spacing:.16em;font-weight:700}',
+      '.learning-explorer-heading h3{margin:0 0 .55rem;font-size:clamp(1.25rem,2vw,1.75rem)}',
+      '.learning-explorer-heading p{max-width:680px;margin:0;color:var(--muted,#a9b5b1);line-height:1.7}',
+      '.learning-explorer-tag{flex:none;padding:.35rem .65rem;border:1px solid rgba(127,227,208,.28);border-radius:999px;color:#9de8d9;font-size:.72rem}',
+      '.learning-explorer-controls{display:flex;align-items:end;gap:.8rem;flex-wrap:wrap;margin:1.3rem 0}',
+      '.learning-explorer-controls label{display:grid;gap:.4rem;color:var(--muted,#a9b5b1);font-size:.8rem}',
+      '.learning-explorer-controls select{min-width:175px;padding:.7rem .8rem;border:1px solid rgba(127,227,208,.2);border-radius:10px;background:#111b1a;color:inherit}',
+      '.learning-explorer-controls button{min-height:42px}',
+      '.learning-explorer-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);gap:1.2rem;align-items:start}',
+      '.learning-explorer-board-panel,.learning-explorer-analysis{min-width:0;padding:1rem;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:rgba(4,10,10,.28)}',
+      '.learning-explorer-board{width:100%;max-width:560px;margin:0 auto}',
+      '.learning-explorer-board .board-svg{display:block;width:100%;height:auto}',
+      '.learning-explorer-caption{margin:.75rem 0 0;color:var(--muted,#a9b5b1);font-size:.78rem;line-height:1.6}',
+      '.learning-explorer-summary{min-height:76px;padding:.9rem;border-radius:12px;background:rgba(127,227,208,.08);color:#d9f6ef;line-height:1.65}',
+      '.learning-explorer-candidates{display:grid;gap:.55rem;margin-top:.85rem}',
+      '.learning-candidate{display:flex;width:100%;align-items:center;justify-content:space-between;gap:.8rem;padding:.75rem .85rem;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:rgba(255,255,255,.025);color:inherit;text-align:left;cursor:pointer}',
+      '.learning-candidate:hover,.learning-candidate[aria-pressed="true"]{border-color:rgba(127,227,208,.65);background:rgba(127,227,208,.09)}',
+      '.learning-candidate strong{display:block;font-size:.9rem}.learning-candidate small{display:block;margin-top:.2rem;color:var(--muted,#a9b5b1);font-size:.74rem}',
+      '.learning-candidate em{flex:none;color:#9de8d9;font-size:.85rem;font-style:normal;font-variant-numeric:tabular-nums}',
+      '.learning-explorer-empty,.learning-explorer-footnote{color:var(--muted,#a9b5b1);font-size:.78rem;line-height:1.65}',
+      '.learning-explorer-footnote{margin:1rem 0 0;padding-top:.8rem;border-top:1px solid rgba(255,255,255,.08)}',
+      '@media(max-width:767px){.learning-explorer-heading{display:block}.learning-explorer-tag{display:inline-block;margin-top:.8rem}.learning-explorer-layout{grid-template-columns:1fr}.learning-explorer-controls{align-items:stretch}.learning-explorer-controls label{flex:1;min-width:135px}.learning-explorer-controls select{min-width:0;width:100%}.learning-explorer-controls button{width:100%}.learning-explorer-board-panel,.learning-explorer-analysis{padding:.75rem}}'
+    ].join('');
+    document.head.appendChild(style);
+  }
+
+  const boardHost = document.getElementById('learning-board');
+  const caption = document.getElementById('learning-caption');
+  const summary = document.getElementById('learning-summary');
+  const candidatesHost = document.getElementById('learning-candidates');
+  const positionSelect = document.getElementById('learning-position');
+  const budgetSelect = document.getElementById('learning-budget');
+  const runButton = document.getElementById('learning-run');
+
+  const presets = {
+    star: {
+      moves: [[2, 2], [6, 6], [2, 6], [6, 2], [4, 4]],
+      description: '黑白双方分散占据星位附近，轮到白棋行动。'
+    },
+    contact: {
+      moves: [[3, 3], [3, 4], [4, 3], [4, 4], [5, 3], [5, 4]],
+      description: '黑白双方在局部相邻接触，轮到黑棋行动。'
+    }
+  };
+
+  let position = null;
+  let selectedMove = -1;
+  let activeStats = null;
+  let requestId = 0;
+
+  const makePosition = () => {
+    const preset = presets[positionSelect.value] || presets.star;
+    let board = new GoBoard(SIZE);
+    for (const point of preset.moves) {
+      const move = board.idx(point[0], point[1]);
+      if (!board.isLegal(move)) throw new Error('预设局面包含非法着法');
+      board = board.play(move);
+    }
+    return board;
+  };
+
+  const moveLabel = (index) => {
+    const row = Math.floor(index / SIZE);
+    const col = index % SIZE;
+    return COL_LETTERS[col] + (SIZE - row);
+  };
+
+  const drawPosition = () => {
+    let heat = null;
+    if (activeStats) {
+      heat = { max: 0 };
+      for (const entry of Object.entries(activeStats.visits || {})) {
+        const index = Number(entry[0]);
+        if (index < 0) continue;
+        heat[index] = Number(entry[1]) || 0;
+        heat.max = Math.max(heat.max, heat[index]);
+      }
+    }
+    renderBoard(boardHost, position, {
+      interactive: false,
+      coords: true,
+      heat: heat,
+      focusMove: selectedMove
+    });
+  };
+
+  const renderCandidates = () => {
+    if (!activeStats) {
+      candidatesHost.innerHTML = '<p class="learning-explorer-empty">搜索完成后，这里会列出访问次数最多的候选位置。</p>';
+      return;
+    }
+    const total = Number(activeStats.total) || 0;
+    const ranked = Object.entries(activeStats.visits || {})
+      .filter((entry) => Number(entry[0]) >= 0 && Number(entry[1]) > 0)
+      .sort((a, b) => Number(b[1]) - Number(a[1]))
+      .slice(0, 5);
+    if (!ranked.length) {
+      candidatesHost.innerHTML = '<p class="learning-explorer-empty">本次搜索没有可展示的候选落点。</p>';
+      return;
+    }
+    candidatesHost.innerHTML = ranked.map((entry, index) => {
+      const move = Number(entry[0]);
+      const visits = Number(entry[1]);
+      const share = total ? visits / total * 100 : 0;
+      const row = Math.floor(move / SIZE) + 1;
+      const col = move % SIZE + 1;
+      return '<button class="learning-candidate" type="button" data-learning-move="' + move +
+        '" aria-pressed="' + (move === selectedMove) + '">' +
+        '<span><strong>' + (index + 1) + '. ' + moveLabel(move) + '</strong>' +
+        '<small>第 ' + row + ' 行 · 第 ' + col + ' 列 · ' + visits + ' 次访问</small></span>' +
+        '<em>' + share.toFixed(1) + '%</em></button>';
+    }).join('');
+  };
+
+  const resetPosition = () => {
+    requestId++;
+    activeStats = null;
+    selectedMove = -1;
+    position = makePosition();
+    drawPosition();
+    renderCandidates();
+    caption.textContent = presets[positionSelect.value].description + ' 棋盘只读，分析不会改变这个局面。';
+    summary.textContent = '局面已准备好。点击「开始分析」，让引擎运行真实 MCTS 搜索。';
+    runButton.disabled = false;
+    runButton.textContent = '开始分析';
+  };
+
+  positionSelect.addEventListener('change', resetPosition);
+  candidatesHost.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-learning-move]');
+    if (!button || !activeStats) return;
+    selectedMove = Number(button.dataset.learningMove);
+    drawPosition();
+    renderCandidates();
+  });
+
+  runButton.addEventListener('click', async () => {
+    if (!position || runButton.disabled) return;
+    const myRequest = ++requestId;
+    const snapshot = position.copy();
+    const budget = Number(budgetSelect.value);
+    runButton.disabled = true;
+    runButton.textContent = '分析中…';
+    summary.textContent = '正在运行 ' + budget.toLocaleString('zh-CN') + ' 次模拟，请稍候。';
+    candidatesHost.innerHTML = '<p class="learning-explorer-empty">MCTS 正在搜索候选落点…</p>';
+    try {
+      const engine = new MCTSEngine(1.5, budget, 20261226);
+      const started = performance.now();
+      const result = await engine.searchAsync(snapshot);
+      if (myRequest !== requestId) return;
+      const elapsed = performance.now() - started;
+      activeStats = result.stats || { visits: {}, total: 0 };
+      const bestIndex = result.move ? snapshot.idx(result.move[0], result.move[1]) : -1;
+      selectedMove = bestIndex;
+      const bestLabel = bestIndex >= 0 ? moveLabel(bestIndex) : 'PASS';
+      summary.textContent = 'AI 建议落点：' + bestLabel + '。本次完成 ' +
+        Number(activeStats.total || 0).toLocaleString('zh-CN') + ' 次模拟，耗时 ' + elapsed.toFixed(0) + ' ms。';
+      drawPosition();
+      renderCandidates();
+    } catch (error) {
+      if (myRequest === requestId) {
+        summary.textContent = '分析失败，请稍后重试。';
+        candidatesHost.innerHTML = '<p class="learning-explorer-empty">请检查页面控制台中的错误信息。</p>';
+      }
+      console.error('[learning-explorer] 搜索失败：', error);
+    } finally {
+      if (myRequest === requestId) {
+        runButton.disabled = false;
+        runButton.textContent = '重新分析';
+      }
+    }
+  });
+
+  resetPosition();
+}
+
 function initLenisScroll() {
   const desktop = window.matchMedia('(min-width: 768px)');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -2479,6 +2689,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const safely = (name, fn) => { try { fn(); } catch (error) { console.error('[research-site] '+name+' 初始化失败：', error); } };
   safely('Hero preview', initHeroPreview);
   safely('MCTS diagram', renderMCTSDiagram);
+  safely('Learning explorer', initLearningExplorer);
   safely('MCTS narrative', initMCTSNarrative);
   safely('Play focus', initPlayFocus);
   safely('Motion reveals', initMotionReveals);
