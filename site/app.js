@@ -516,8 +516,21 @@ class GameController {
       const best = stats.visits[idx] || 0;
       const rate = best > 0 ? (best / stats.total) * 100 : 0;
       this.el.infoEval.textContent = `${rate.toFixed(0)}%`;
-      this.renderHeat(stats);
+      // renderDecision 会负责绘制热力图；正式搜索账本只在这里记录一次。
       this.renderDecision(stats);
+      const total = Number(stats.total) || 0;
+      const branchCount = Object.entries(stats.visits || {})
+        .filter(([key, value]) => Number(key) >= 0 && Number(value) > 0).length;
+      const rankedVisits = Object.entries(stats.visits || {})
+        .filter(([key]) => Number(key) >= 0)
+        .sort((a, b) => b[1] - a[1]);
+      const topShare = total > 0 && rankedVisits.length
+        ? Number(rankedVisits[0][1]) / total : 0;
+      this.searchLog.push({ total, branchCount, topShare });
+      this.updateSessionLedger();
+      window.dispatchEvent(new CustomEvent('go:mcts-stats', {
+        detail: { visits: stats.visits, total: stats.total, topShare, branchCount, turn: this.searchLog.length },
+      }));
     }
 
     this.saveHistory();
@@ -679,12 +692,7 @@ class GameController {
       return `(${r + 1},${c + 1}) ${((v / stats.total) * 100).toFixed(2)}%`;
     }).join('　');
     this.el.heatNote.textContent = `AI 把算力集中在：${desc}`;
-    const total = Number(stats.total) || 0;
-    const branchCount = Object.entries(stats.visits).filter(([k,v]) => Number(k) >= 0 && Number(v) > 0).length;
-    const topShare = total > 0 && top.length ? Number(top[0][1]) / total : 0;
-    this.searchLog.push({ total, branchCount, topShare });
-    this.updateSessionLedger();
-    window.dispatchEvent(new CustomEvent('go:mcts-stats',{detail:{visits:stats.visits,total:stats.total,topShare,branchCount,turn:this.searchLog.length}}));
+
   }
 
   updateSessionLedger() {
