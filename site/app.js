@@ -35,6 +35,7 @@ function renderBoard(container, board, opts = {}) {
     probs = null,
     probsAi = null,
     forecast = null,
+    focusMove = -1,
   } = opts;
 
   // 每块棋盘的渐变 id 必须唯一，否则同页两块棋盘会互相串色。
@@ -167,6 +168,7 @@ function renderBoard(container, board, opts = {}) {
   let stones = '';
   let targets = '';
   let heatCells = '';
+  let focusMark = '';
   let numbers = '';
 
   for (let r = 0; r < size; r++) {
@@ -220,6 +222,12 @@ function renderBoard(container, board, opts = {}) {
     }
   }
 
+  if (Number.isInteger(focusMove) && focusMove >= 0 && focusMove < size * size) {
+    const fr = Math.floor(focusMove / size);
+    const fc = focusMove % size;
+    focusMark = `<circle class="heat-focus-ring" cx="${gridStart + fc}" cy="${gridStart + fr}" r="${stoneR * 0.78}"/>`;
+  }
+
   container.innerHTML = `
     <svg class="board-svg" viewBox="0 0 ${vb} ${vb}" preserveAspectRatio="xMidYMid meet">
       <defs>
@@ -252,7 +260,7 @@ function renderBoard(container, board, opts = {}) {
       <rect class="wood-base" x="0" y="0" width="${vb}" height="${vb}" fill="url(#wood-${uid})"/>
       <g class="grain-layer">${grain}</g>
       ${coords ? coordLabels : ''}
-      ${lines}${stars}${heatCells}${probRings}${stones}${numbers}${probMarks}${targets}
+      ${lines}${stars}${heatCells}${focusMark}${probRings}${stones}${numbers}${probMarks}${targets}
       <rect class="vignette" x="0" y="0" width="${vb}" height="${vb}" fill="url(#vignette-${uid})" pointer-events="none"/>
     </svg>`;
 
@@ -343,6 +351,21 @@ class GameController {
     document.getElementById('btn-pass').addEventListener('click', () => this.pass());
     document.getElementById('btn-undo').addEventListener('click', () => this.undo());
 
+    const decisionHost = document.getElementById('decision-candidates');
+    if (decisionHost) {
+      decisionHost.addEventListener('click', (event) => {
+        const candidate = event.target.closest('[data-move]');
+        if (!candidate || !this.lastSearchStats) return;
+        const move = Number(candidate.dataset.move);
+        if (!Number.isInteger(move)) return;
+        this.selectedDecisionMove = move;
+        decisionHost.querySelectorAll('[data-move]').forEach((item) => {
+          item.setAttribute('aria-pressed', String(Number(item.dataset.move) === move));
+        });
+        this.renderHeat(this.lastSearchStats, move);
+      });
+    }
+
     this.el.slider.addEventListener(this.el.slider.tagName === 'SELECT' ? 'change' : 'input', () => {
       this.simulations = parseInt(this.el.slider.value, 10);
       this.el.simOutput.textContent = this.simulations;
@@ -362,6 +385,8 @@ class GameController {
     this.probsAi = new Map();
     this.forecast = [];
     this.searchLog = [];
+    this.lastSearchStats = null;
+    this.selectedDecisionMove = null;
     this.updateSessionLedger();
     this.engine = new MCTSEngine(1.5, this.simulations, Math.floor(Math.random() * 1e9));
     this.el.overlay.hidden = true;
@@ -399,6 +424,11 @@ class GameController {
       return;
     }
     this.el.hint.textContent = '点击交叉点落子。';
+    this.lastSearchStats = null;
+    this.selectedDecisionMove = null;
+    const decisionList = document.getElementById('decision-candidates');
+    if (decisionList) decisionList.innerHTML = '<p class="decision-empty">局面已变化，等待 AI 完成新的正式搜索…</p>';
+    this.el.heatNote.textContent = '局面已变化，等待重新搜索。';
     this.saveHistory();
     this.board = this.board.play(i);
     this.moveNumbers.set(i, this.board.moveNumber);
@@ -412,6 +442,11 @@ class GameController {
 
   pass() {
     if (this.board.toPlay !== this.humanColor || this.busy) return;
+    this.lastSearchStats = null;
+    this.selectedDecisionMove = null;
+    const decisionList = document.getElementById('decision-candidates');
+    if (decisionList) decisionList.innerHTML = '<p class="decision-empty">局面已变化，等待 AI 完成新的正式搜索…</p>';
+    this.el.heatNote.textContent = '局面已变化，等待重新搜索。';
     this.saveHistory();
     this.board = this.board.play(-1);
     this.render();
@@ -437,6 +472,8 @@ class GameController {
     this.forecast = [];
     this.probs = new Map();
     this.probsAi = new Map();
+    this.lastSearchStats = null;
+    this.selectedDecisionMove = null;
     this.el.probNote.textContent = '局面已回退，等待重新分析。';
     this.el.overlay.hidden = true;
     this.el.heatNote.textContent = '等待 AI 落子后显示。';
@@ -620,7 +657,7 @@ class GameController {
     }
   }
 
-  renderHeat(stats) {
+  renderHeat(stats, focusMove = -1) {
     const heat = { max: 0 };
     for (const key in stats.visits) {
       const i = parseInt(key, 10);
@@ -630,7 +667,7 @@ class GameController {
       if (stats.visits[i] > heat.max) heat.max = stats.visits[i];
     }
     // 热力图棋盘：同样用木纹底，但不要坐标标签（小图上会挤）
-    renderBoard(this.el.heatBoard, this.board, { interactive: false, heat, coords: false });
+    renderBoard(this.el.heatBoard, this.board, { interactive: false, heat, coords: false, focusMove });
 
     const top = Object.entries(stats.visits)
       .filter(([k]) => parseInt(k, 10) >= 0)   // 排除 pass
@@ -681,6 +718,10 @@ class GameController {
       return;
     }
 
+    this.lastSearchStats = stats;
+    this.selectedDecisionMove = Number(ranked[0][0]);
+    this.renderHeat(stats, this.selectedDecisionMove);
+
     const rankLabels = ['01', '02', '03'];
     host.innerHTML = ranked.map(([move, visits], index) => {
       const idx = Number(move);
@@ -689,15 +730,17 @@ class GameController {
       const share = visits / stats.total * 100;
       const q = Number(stats.qValues?.[move] || 0);
       const qText = `${q >= 0 ? '+' : ''}${q.toFixed(3)}`;
-      return `<article class="decision-candidate">
+      const coordinate = `${COL_LETTERS[col - 1]}${SIZE - row + 1}`;
+      const selected = idx === this.selectedDecisionMove;
+      return `<button type="button" class="decision-candidate" data-move="${idx}" aria-pressed="${selected}">
         <span class="decision-rank">${rankLabels[index]}</span>
-        <div class="decision-move"><strong>(${row}, ${col})</strong><span>${visits} 次访问</span></div>
+        <span class="decision-move"><strong>${coordinate}</strong><span>第 ${row} 行 · 第 ${col} 列 · ${visits} 次访问</span></span>
         <div class="decision-metrics">
           <span class="decision-share">${share.toFixed(1)}<small>%</small></span>
           <span class="decision-q">Q ${qText}</span>
         </div>
-        <div class="decision-bar"><i style="width:${Math.max(0, Math.min(100, share)).toFixed(2)}%"></i></div>
-      </article>`;
+        <span class="decision-bar"><i style="width:${Math.max(0, Math.min(100, share)).toFixed(2)}%"></i></span>
+      </button>`;
     }).join('');
   }
 
