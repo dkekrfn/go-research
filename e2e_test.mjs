@@ -274,6 +274,25 @@ check(stonesAfterNew === 0, `新开一局后棋盘已清空（${stonesAfterNew} 
 const ledgerAfterNew = Number(await page.textContent('#session-turns'));
 check(ledgerAfterNew === 0, `新开一局清空搜索账本（${ledgerAfterNew}）`);
 
+// --- 5d. 教学实验：同一局面下比较真实搜索预算 ---
+console.log('\\n[5d] 教学实验');
+const experimentMovesBefore = Number(await page.textContent('#info-moves'));
+const experimentStonesBefore = await page.locator('#board .stone').count();
+check(await page.locator('#btn-budget-experiment').count() === 1, '教学实验入口已显示');
+await page.click('#btn-budget-experiment');
+await page.waitForFunction(() =>
+  document.querySelectorAll('#budget-experiment-results .budget-result').length === 3 &&
+  !!document.querySelector('#budget-experiment-results .budget-experiment-verdict'),
+  null,
+  { timeout: 30000 },
+);
+const experimentCards = await page.locator('#budget-experiment-results .budget-result').allTextContents();
+check(experimentCards.length === 3, `完成三档真实搜索（${experimentCards.length} 组）`);
+check(experimentCards[0].includes('200 次模拟') && experimentCards[1].includes('600 次模拟') && experimentCards[2].includes('2,000 次模拟'),
+  '实验结果对应 200 / 600 / 2000 次模拟');
+check(Number(await page.textContent('#info-moves')) === experimentMovesBefore, '教学实验不改变正式棋局手数');
+check(await page.locator('#board .stone').count() === experimentStonesBefore, '教学实验不改变正式棋盘棋子');
+
 // --- 6. 研究附录图表数据 ---
 // 研究附录已按产品结构要求从网页主流程隐藏，完整内容放在 PDF 报告中。
 // 因此这些 canvas 在网页中不应被要求完成可视绘制（display:none 时 Chart.js

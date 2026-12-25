@@ -35,6 +35,7 @@ function renderBoard(container, board, opts = {}) {
     probs = null,
     probsAi = null,
     forecast = null,
+    focusMove = -1,
   } = opts;
 
   // 每块棋盘的渐变 id 必须唯一，否则同页两块棋盘会互相串色。
@@ -167,6 +168,7 @@ function renderBoard(container, board, opts = {}) {
   let stones = '';
   let targets = '';
   let heatCells = '';
+  let focusMark = '';
   let numbers = '';
 
   for (let r = 0; r < size; r++) {
@@ -220,6 +222,12 @@ function renderBoard(container, board, opts = {}) {
     }
   }
 
+  if (Number.isInteger(focusMove) && focusMove >= 0 && focusMove < size * size) {
+    const fr = Math.floor(focusMove / size);
+    const fc = focusMove % size;
+    focusMark = `<circle class="heat-focus-ring" cx="${gridStart + fc}" cy="${gridStart + fr}" r="${stoneR * 0.78}"/>`;
+  }
+
   container.innerHTML = `
     <svg class="board-svg" viewBox="0 0 ${vb} ${vb}" preserveAspectRatio="xMidYMid meet">
       <defs>
@@ -252,7 +260,7 @@ function renderBoard(container, board, opts = {}) {
       <rect class="wood-base" x="0" y="0" width="${vb}" height="${vb}" fill="url(#wood-${uid})"/>
       <g class="grain-layer">${grain}</g>
       ${coords ? coordLabels : ''}
-      ${lines}${stars}${heatCells}${probRings}${stones}${numbers}${probMarks}${targets}
+      ${lines}${stars}${heatCells}${focusMark}${probRings}${stones}${numbers}${probMarks}${targets}
       <rect class="vignette" x="0" y="0" width="${vb}" height="${vb}" fill="url(#vignette-${uid})" pointer-events="none"/>
     </svg>`;
 
@@ -308,7 +316,7 @@ class GameController {
   _bind() {
     this.el.board.addEventListener('click', (e) => {
       const target = e.target.closest('.hit-target');
-      if (!target || this.busy) return;
+      if (!target || this.busy || this.experimentBusy) return;
       if (this.board.toPlay !== this.humanColor) return;
       const i = parseInt(target.dataset.i, 10);
       this.humanMove(i);
@@ -343,11 +351,31 @@ class GameController {
     document.getElementById('btn-pass').addEventListener('click', () => this.pass());
     document.getElementById('btn-undo').addEventListener('click', () => this.undo());
 
+    const decisionHost = document.getElementById('decision-candidates');
+    if (decisionHost) {
+      decisionHost.addEventListener('click', (event) => {
+        const candidate = event.target.closest('[data-move]');
+        if (!candidate || !this.lastSearchStats) return;
+        const move = Number(candidate.dataset.move);
+        if (!Number.isInteger(move)) return;
+        this.selectedDecisionMove = move;
+        decisionHost.querySelectorAll('[data-move]').forEach((item) => {
+          item.setAttribute('aria-pressed', String(Number(item.dataset.move) === move));
+        });
+        this.renderHeat(this.lastSearchStats, move);
+      });
+    }
+
     this.el.slider.addEventListener(this.el.slider.tagName === 'SELECT' ? 'change' : 'input', () => {
       this.simulations = parseInt(this.el.slider.value, 10);
       this.el.simOutput.textContent = this.simulations;
       this.el.infoSims.textContent = this.simulations;
     });
+
+    const experimentButton = document.getElementById('btn-budget-experiment');
+    if (experimentButton) {
+      experimentButton.addEventListener('click', () => this.runBudgetExperiment());
+    }
   }
 
   reset() {
@@ -362,10 +390,14 @@ class GameController {
     this.probsAi = new Map();
     this.forecast = [];
     this.searchLog = [];
+    this.lastSearchStats = null;
+    this.selectedDecisionMove = null;
     this.updateSessionLedger();
     this.engine = new MCTSEngine(1.5, this.simulations, Math.floor(Math.random() * 1e9));
     this.el.overlay.hidden = true;
     this.el.heatNote.textContent = '等待 AI 落子后显示。';
+    const decisionList = document.getElementById('decision-candidates');
+    if (decisionList) decisionList.innerHTML = '<p class="decision-empty">等待 AI 完成一次正式搜索…</p>';
     this.el.infoEval.textContent = '—';
     this.el.infoTime.textContent = '—';
     this.render();
@@ -397,6 +429,11 @@ class GameController {
       return;
     }
     this.el.hint.textContent = '点击交叉点落子。';
+    this.lastSearchStats = null;
+    this.selectedDecisionMove = null;
+    const decisionList = document.getElementById('decision-candidates');
+    if (decisionList) decisionList.innerHTML = '<p class="decision-empty">局面已变化，等待 AI 完成新的正式搜索…</p>';
+    this.el.heatNote.textContent = '局面已变化，等待重新搜索。';
     this.saveHistory();
     this.board = this.board.play(i);
     this.moveNumbers.set(i, this.board.moveNumber);
@@ -409,7 +446,12 @@ class GameController {
   }
 
   pass() {
-    if (this.board.toPlay !== this.humanColor || this.busy) return;
+    if (this.board.toPlay !== this.humanColor || this.busy || this.experimentBusy) return;
+    this.lastSearchStats = null;
+    this.selectedDecisionMove = null;
+    const decisionList = document.getElementById('decision-candidates');
+    if (decisionList) decisionList.innerHTML = '<p class="decision-empty">局面已变化，等待 AI 完成新的正式搜索…</p>';
+    this.el.heatNote.textContent = '局面已变化，等待重新搜索。';
     this.saveHistory();
     this.board = this.board.play(-1);
     this.render();
@@ -435,9 +477,13 @@ class GameController {
     this.forecast = [];
     this.probs = new Map();
     this.probsAi = new Map();
+    this.lastSearchStats = null;
+    this.selectedDecisionMove = null;
     this.el.probNote.textContent = '局面已回退，等待重新分析。';
     this.el.overlay.hidden = true;
     this.el.heatNote.textContent = '等待 AI 落子后显示。';
+    const decisionList = document.getElementById('decision-candidates');
+    if (decisionList) decisionList.innerHTML = '<p class="decision-empty">等待 AI 完成一次正式搜索…</p>';
     this.updateSessionLedger();
     this.el.infoEval.textContent = '—';
     this.el.infoTime.textContent = '—';
@@ -475,7 +521,21 @@ class GameController {
       const best = stats.visits[idx] || 0;
       const rate = best > 0 ? (best / stats.total) * 100 : 0;
       this.el.infoEval.textContent = `${rate.toFixed(0)}%`;
-      this.renderHeat(stats);
+      // renderDecision 会负责绘制热力图；正式搜索账本只在这里记录一次。
+      this.renderDecision(stats);
+      const total = Number(stats.total) || 0;
+      const branchCount = Object.entries(stats.visits || {})
+        .filter(([key, value]) => Number(key) >= 0 && Number(value) > 0).length;
+      const rankedVisits = Object.entries(stats.visits || {})
+        .filter(([key]) => Number(key) >= 0)
+        .sort((a, b) => b[1] - a[1]);
+      const topShare = total > 0 && rankedVisits.length
+        ? Number(rankedVisits[0][1]) / total : 0;
+      this.searchLog.push({ total, branchCount, topShare });
+      this.updateSessionLedger();
+      window.dispatchEvent(new CustomEvent('go:mcts-stats', {
+        detail: { visits: stats.visits, total: stats.total, topShare, branchCount, turn: this.searchLog.length },
+      }));
     }
 
     this.saveHistory();
@@ -615,7 +675,7 @@ class GameController {
     }
   }
 
-  renderHeat(stats) {
+  renderHeat(stats, focusMove = -1) {
     const heat = { max: 0 };
     for (const key in stats.visits) {
       const i = parseInt(key, 10);
@@ -625,7 +685,7 @@ class GameController {
       if (stats.visits[i] > heat.max) heat.max = stats.visits[i];
     }
     // 热力图棋盘：同样用木纹底，但不要坐标标签（小图上会挤）
-    renderBoard(this.el.heatBoard, this.board, { interactive: false, heat, coords: false });
+    renderBoard(this.el.heatBoard, this.board, { interactive: false, heat, coords: false, focusMove });
 
     const top = Object.entries(stats.visits)
       .filter(([k]) => parseInt(k, 10) >= 0)   // 排除 pass
@@ -637,12 +697,94 @@ class GameController {
       return `(${r + 1},${c + 1}) ${((v / stats.total) * 100).toFixed(2)}%`;
     }).join('　');
     this.el.heatNote.textContent = `AI 把算力集中在：${desc}`;
-    const total = Number(stats.total) || 0;
-    const branchCount = Object.entries(stats.visits).filter(([k,v]) => Number(k) >= 0 && Number(v) > 0).length;
-    const topShare = total > 0 && top.length ? Number(top[0][1]) / total : 0;
-    this.searchLog.push({ total, branchCount, topShare });
-    this.updateSessionLedger();
-    window.dispatchEvent(new CustomEvent('go:mcts-stats',{detail:{visits:stats.visits,total:stats.total,topShare,branchCount,turn:this.searchLog.length}}));
+
+  }
+
+  async runBudgetExperiment() {
+    const button = document.getElementById('btn-budget-experiment');
+    const host = document.getElementById('budget-experiment-results');
+    if (!button || !host || this.busy || this.experimentBusy) return;
+
+    const position = this.board;
+    const gameEpoch = this._gameEpoch;
+    const budgets = [200, 600, 2000];
+    const results = [];
+    this.experimentBusy = true;
+    button.disabled = true;
+    button.textContent = '实验运行中…';
+    host.innerHTML = '<p class="budget-experiment-status">正在对同一局面运行三组独立搜索，请稍候。</p>';
+
+    try {
+      for (const budget of budgets) {
+        if (gameEpoch !== this._gameEpoch || position !== this.board) {
+          host.innerHTML = '<p class="budget-experiment-status">棋局已变化，本次实验已取消。请在当前局面重新运行。</p>';
+          return;
+        }
+
+        // 每档使用独立引擎和相同随机种子；只读同一份局面快照，不影响正式对局。
+        const engine = new MCTSEngine(1.5, budget, 20261226);
+        const started = performance.now();
+        const { move, stats } = await engine.searchAsync(position);
+        if (gameEpoch !== this._gameEpoch || position !== this.board) {
+          host.innerHTML = '<p class="budget-experiment-status">棋局已变化，本次实验已取消。请在当前局面重新运行。</p>';
+          return;
+        }
+
+        const elapsed = performance.now() - started;
+        const ranked = Object.entries(stats?.visits || {})
+          .filter(([key, visits]) => Number(key) >= 0 && Number(visits) > 0)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3);
+        const bestMove = move
+          ? COL_LETTERS[move[1]] + (SIZE - move[0])
+          : 'PASS';
+        const candidates = ranked.map(([key, visits]) => {
+          const index = Number(key);
+          const row = Math.floor(index / SIZE);
+          const col = index % SIZE;
+          return {
+            move: COL_LETTERS[col] + (SIZE - row),
+            share: stats.total ? visits / stats.total * 100 : 0,
+          };
+        });
+        results.push({ budget, bestMove, candidates, elapsed, total: stats?.total || 0 });
+        host.innerHTML = this.renderBudgetExperimentResults(results, budgets.length);
+      }
+    } catch (error) {
+      host.innerHTML = '<p class="budget-experiment-status">实验运行失败，请稍后重试。</p>';
+      console.error('Budget experiment failed:', error);
+    } finally {
+      this.experimentBusy = false;
+      button.disabled = false;
+      button.textContent = '在当前局面开始对比';
+    }
+  }
+
+  renderBudgetExperimentResults(results, expectedCount) {
+    const cards = results.map((result) => {
+      const candidates = result.candidates.map((candidate, index) =>
+        '<span class="budget-candidate"><b>' + (index + 1) + '. ' + candidate.move +
+        '</b><i>' + candidate.share.toFixed(1) + '%</i></span>'
+      ).join('');
+      return '<article class="budget-result">' +
+        '<div class="budget-result-head"><span>' + result.budget.toLocaleString('zh-CN') +
+        ' 次模拟</span><strong>' + result.bestMove + '</strong></div>' +
+        '<p>首选落点 · ' + result.elapsed.toFixed(0) + ' ms · ' +
+        result.total.toLocaleString('zh-CN') + ' 次实际模拟</p>' +
+        '<div class="budget-candidates">' + (candidates || '<span>暂无候选点</span>') + '</div>' +
+        '</article>';
+    }).join('');
+    if (results.length < expectedCount) {
+      return '<div class="budget-result-grid">' + cards + '</div>' +
+        '<p class="budget-experiment-status">已完成 ' + results.length + '/' + expectedCount + ' 组搜索…</p>';
+    }
+    const unique = new Set(results.map((item) => item.bestMove));
+    const verdict = unique.size === 1
+      ? '三个预算的首选落点一致（' + results[0].bestMove + '）。'
+      : '三个预算的首选落点出现变化：' + results.map((item) => item.bestMove).join(' → ') + '。';
+    return '<div class="budget-result-grid">' + cards + '</div>' +
+      '<p class="budget-experiment-verdict">' + verdict + '</p>' +
+      '<p class="budget-experiment-status">同一局面 · 独立引擎 · 相同随机种子。访问占比表示搜索资源分配，不是胜率或落子概率；本实验不改变当前棋局。</p>';
   }
 
   updateSessionLedger() {
@@ -660,6 +802,46 @@ class GameController {
     put('session-branches', turns ? avgBranches.toFixed(1) : '—');
     put('session-peak', turns ? (peak * 100).toFixed(1) + '%' : '—');
     host.classList.toggle('has-data', turns > 0);
+  }
+
+  renderDecision(stats) {
+    const host = document.getElementById('decision-candidates');
+    if (!host || !stats || !stats.visits) return;
+
+    const ranked = Object.entries(stats.visits)
+      .filter(([move]) => Number(move) >= 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3);
+
+    if (!ranked.length || !stats.total) {
+      host.innerHTML = '<p class="decision-empty">本次搜索没有可展示的候选点。</p>';
+      return;
+    }
+
+    this.lastSearchStats = stats;
+    this.selectedDecisionMove = Number(ranked[0][0]);
+    this.renderHeat(stats, this.selectedDecisionMove);
+
+    const rankLabels = ['01', '02', '03'];
+    host.innerHTML = ranked.map(([move, visits], index) => {
+      const idx = Number(move);
+      const row = Math.floor(idx / SIZE) + 1;
+      const col = idx % SIZE + 1;
+      const share = visits / stats.total * 100;
+      const q = Number(stats.qValues?.[move] || 0);
+      const qText = `${q >= 0 ? '+' : ''}${q.toFixed(3)}`;
+      const coordinate = `${COL_LETTERS[col - 1]}${SIZE - row + 1}`;
+      const selected = idx === this.selectedDecisionMove;
+      return `<button type="button" class="decision-candidate" data-move="${idx}" aria-pressed="${selected}">
+        <span class="decision-rank">${rankLabels[index]}</span>
+        <span class="decision-move"><strong>${coordinate}</strong><span>第 ${row} 行 · 第 ${col} 列 · ${visits} 次访问</span></span>
+        <div class="decision-metrics">
+          <span class="decision-share">${share.toFixed(1)}<small>%</small></span>
+          <span class="decision-q">Q ${qText}</span>
+        </div>
+        <span class="decision-bar"><i style="width:${Math.max(0, Math.min(100, share)).toFixed(2)}%"></i></span>
+      </button>`;
+    }).join('');
   }
 
   showResult() {

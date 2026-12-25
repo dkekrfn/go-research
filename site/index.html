@@ -26,14 +26,28 @@
       <a href="#technical-report">完整报告</a>
       <a href="https://github.com/dkekrfn/go-research" target="_blank" rel="noopener">GitHub ↗</a>
     </div>
+    <a class="nav-demo-toggle" id="demo-mode-toggle" href="?demo=1" aria-pressed="false">演示模式</a>
   </div>
 </nav>
+<script>
+(() => {
+  const enabled = new URLSearchParams(location.search).get('demo') === '1';
+  if (!enabled) return;
+  document.documentElement.classList.add('demo-mode');
+  const toggle = document.getElementById('demo-mode-toggle');
+  if (toggle) {
+    toggle.href = location.pathname;
+    toggle.textContent = '退出演示';
+    toggle.setAttribute('aria-pressed', 'true');
+  }
+})();
+</script>
 
 <header class="hero hero--cinematic hero-intro" id="top">
 <div class="hero-opening-stone" aria-hidden="true"></div>
 <svg class="hero-opening-grid" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g><path style="--line-order:0" d="M450 450H800 M450 450H100"/><path style="--line-order:0" d="M450 450V800 M450 450V100"/><path style="--line-order:1" d="M450 362.5H800 M450 362.5H100"/><path style="--line-order:1" d="M362.5 450V800 M362.5 450V100"/><path style="--line-order:2" d="M450 537.5H800 M450 537.5H100"/><path style="--line-order:2" d="M537.5 450V800 M537.5 450V100"/><path style="--line-order:3" d="M450 275H800 M450 275H100"/><path style="--line-order:3" d="M275 450V800 M275 450V100"/><path style="--line-order:4" d="M450 625H800 M450 625H100"/><path style="--line-order:4" d="M625 450V800 M625 450V100"/><path style="--line-order:5" d="M450 187.5H800 M450 187.5H100"/><path style="--line-order:5" d="M187.5 450V800 M187.5 450V100"/><path style="--line-order:6" d="M450 712.5H800 M450 712.5H100"/><path style="--line-order:6" d="M712.5 450V800 M712.5 450V100"/><path style="--line-order:7" d="M450 100H800 M450 100H100"/><path style="--line-order:7" d="M100 450V800 M100 450V100"/><path style="--line-order:8" d="M450 800H800 M450 800H100"/><path style="--line-order:8" d="M800 450V800 M800 450V100"/></g></svg>
 <div class="hero-inner hero-inner--cinematic">
-<div class="hero-copy"><p class="eyebrow">人工智能概论 · 大作业 · 第三篇 32</p><h1>看得见 AI 思考过程的围棋人机</h1><p class="lede">别再只看 AI 落子。打开网页就能下，它每一步在权衡什么，全画给你看。</p><div class="hero-actions"><a class="btn btn--primary" href="#play">开一局</a><a class="hero-secondary" href="#howsearch">向下滚动，先看它怎么想</a></div><div class="hero-note"><span class="pill">先体验，再看证据</span><p>无需安装。先亲手下一局；完整实验、数据口径与研究结论统一收录在页面末尾的 PDF 报告中。</p></div></div>
+<div class="hero-copy"><p class="eyebrow">人工智能概论 · 大作业 · 第三篇 32</p><h1>看得见 AI 思考过程的围棋人机</h1><p class="lede">别再只看 AI 落子。打开网页就能下，它每一步在权衡什么，全画给你看。</p><div class="hero-actions"><a class="btn btn--primary" href="#play">开始对弈 <span aria-hidden="true">→</span></a><a class="hero-secondary hero-secondary--button" href="#howsearch">先看 AI 如何思考</a></div><div class="hero-note"><span class="pill">先体验，再看证据</span><p>无需安装。先亲手下一局；完整实验、数据口径与研究结论统一收录在页面末尾的 PDF 报告中。</p></div></div>
 <div class="hero-preview-wrap"><div class="hero-preview-heading"><span class="live-dot"></span>AI 思考预览 <span class="hero-preview-label">9 × 9 · 只读演示</span></div><div class="hero-preview-board" id="hero-preview-board" role="img" aria-label="AI 自动对弈预览棋盘"></div><div class="hero-preview-foot"><span id="hero-preview-status">准备开始</span><span>独立棋盘 · 随机合法着法动画</span></div></div>
 <div class="hero-stats" aria-label="研究数据概览"><div class="stat"><div class="stat-value" id="stat-winrate">—</div><div class="stat-label">MCTS 对纯随机对手胜率</div></div><div class="stat"><div class="stat-value" id="stat-snr">—</div><div class="stat-label">叶子值信噪比：rollout 10 → 120</div></div><div class="stat"><div class="stat-value" id="stat-tests">33</div><div class="stat-label">单元测试通过（规则 20 + 引擎 13）</div></div><div class="stat"><div class="stat-value" id="stat-branches">—</div><div class="stat-label">开局根节点候选分支</div></div></div>
 </div><a class="hero-scroll-cue" href="#howsearch" aria-label="向下滚动到它怎么想"><span></span><small>SCROLL TO EXPLORE</small></a></header>
@@ -215,7 +229,7 @@
             <div><dt>手数</dt><dd id="info-moves">0</dd></div>
             <div><dt>AI 模拟次数</dt><dd id="info-sims">600</dd></div>
             <div><dt>AI 思考耗时</dt><dd id="info-time">—</dd></div>
-            <div><dt>AI 评估胜率</dt><dd id="info-eval">—</dd></div>
+            <div><dt>Top-1 访问占比</dt><dd id="info-eval">—</dd></div>
           </dl>
           <label class="slider-row">
             <span>AI 算力（模拟次数）</span>
@@ -244,7 +258,30 @@
           <p class="side-note side-note--tight" id="heat-note">
             等待 AI 落子后显示。
           </p>
+          <section class="decision-panel" id="decision-panel" aria-live="polite" aria-label="本手 AI 决策拆解">
+            <div class="decision-panel-head">
+              <span class="lab-kicker">ROOT / REAL SEARCH</span>
+              <h4>本手决策拆解</h4>
+              <p>以下候选来自 AI 本次正式搜索的根节点，不是预测面板的推演结果。</p>
+            </div>
+            <div class="decision-candidates" id="decision-candidates">
+              <p class="decision-empty">等待 AI 完成一次正式搜索…</p>
+            </div>
+            <p class="decision-footnote">访问占比＝该点获得的模拟次数占本次总模拟次数的比例；Q 值是当前行棋方视角的平均评估值，不是胜率。</p>
+          </section>
         </div>
+
+        <section class="budget-experiment" id="budget-experiment" aria-labelledby="budget-experiment-title">
+          <div class="budget-experiment-head">
+            <span class="lab-kicker">CLASSROOM LAB / SAME POSITION</span>
+            <h3 id="budget-experiment-title">同一局面，算力增加会改变选择吗？</h3>
+            <p>固定当前棋局，分别运行 200、600、2000 次正式 MCTS 搜索。三次使用独立引擎，不会替你落子，也不会计入本局搜索账本。</p>
+          </div>
+          <button class="btn btn--primary budget-experiment-button" id="btn-budget-experiment" type="button">在当前局面开始对比</button>
+          <div class="budget-experiment-results" id="budget-experiment-results" aria-live="polite">
+            <p class="budget-experiment-status">先进行一段对弈，再运行实验；这样更容易观察不同算力下的决策差异。</p>
+          </div>
+        </section>
 
         <section class="session-ledger" id="session-ledger" aria-live="polite" aria-label="本局搜索账本">
           <div class="session-ledger-head">
