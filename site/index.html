@@ -271,6 +271,18 @@
           </section>
         </div>
 
+        <section class="budget-experiment" id="budget-experiment" aria-labelledby="budget-experiment-title">
+          <div class="budget-experiment-head">
+            <span class="lab-kicker">CLASSROOM LAB / SAME POSITION</span>
+            <h3 id="budget-experiment-title">同一局面，算力增加会改变选择吗？</h3>
+            <p>固定当前棋局，分别运行 200、600、2000 次正式 MCTS 搜索。三次使用独立引擎，不会替你落子，也不会计入本局搜索账本。</p>
+          </div>
+          <button class="btn btn--primary budget-experiment-button" id="btn-budget-experiment" type="button">在当前局面开始对比</button>
+          <div class="budget-experiment-results" id="budget-experiment-results" aria-live="polite">
+            <p class="budget-experiment-status">先进行一段对弈，再运行实验；这样更容易观察不同算力下的决策差异。</p>
+          </div>
+        </section>
+
         <section class="session-ledger" id="session-ledger" aria-live="polite" aria-label="本局搜索账本">
           <div class="session-ledger-head">
             <span class="lab-kicker">LIVE / THIS MATCH</span>
