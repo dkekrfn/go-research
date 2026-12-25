@@ -440,6 +440,8 @@ class GameController {
     this.el.probNote.textContent = '局面已回退，等待重新分析。';
     this.el.overlay.hidden = true;
     this.el.heatNote.textContent = '等待 AI 落子后显示。';
+    const decisionList = document.getElementById('decision-candidates');
+    if (decisionList) decisionList.innerHTML = '<p class="decision-empty">等待 AI 完成一次正式搜索…</p>';
     this.updateSessionLedger();
     this.el.infoEval.textContent = '—';
     this.el.infoTime.textContent = '—';
