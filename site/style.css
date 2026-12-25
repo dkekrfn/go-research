@@ -3982,3 +3982,51 @@ button.decision-candidate:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   button.decision-candidate { transition: none; }
 }
+
+
+/* Classroom lab · compare genuine searches on one unchanged position */
+.budget-experiment {
+  margin-top: 18px;
+  padding: 20px;
+  border: 1px solid rgba(127,227,208,.24);
+  border-radius: 14px;
+  background: linear-gradient(145deg,rgba(127,227,208,.065),rgba(255,255,255,.015));
+}
+.budget-experiment-head h3 {
+  margin: 8px 0 7px;
+  color: var(--text,#edf5f2);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.budget-experiment-head p,
+.budget-experiment-status {
+  margin: 0;
+  color: var(--muted,#9aa9a5);
+  font-size: .76rem;
+  line-height: 1.7;
+}
+.budget-experiment-button { margin-top: 15px; }
+.budget-experiment-button:disabled { opacity: .65; cursor: wait; }
+.budget-result-grid { display: grid; gap: 9px; margin-top: 15px; }
+.budget-result {
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 10px;
+  background: rgba(5,14,15,.42);
+}
+.budget-result-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.budget-result-head span { color: var(--muted,#9aa9a5); font-size: .75rem; }
+.budget-result-head strong { color: #7fe3d0; font: 700 1.15rem ui-monospace,monospace; }
+.budget-result > p { margin: 5px 0 9px; color: var(--muted,#9aa9a5); font-size: .68rem; }
+.budget-candidates { display: flex; flex-wrap: wrap; gap: 7px; }
+.budget-candidate { display: inline-flex; gap: 7px; padding: 5px 8px; border-radius: 6px; background: rgba(127,227,208,.07); font-size: .68rem; }
+.budget-candidate b { color: var(--text,#edf5f2); font-weight: 600; }
+.budget-candidate i { color: #7fe3d0; font-style: normal; font-variant-numeric: tabular-nums; }
+.budget-experiment-verdict { margin: 13px 0 5px; color: #7fe3d0; font-size: .82rem; font-weight: 650; line-height: 1.6; }
+@media(max-width:520px) {
+  .budget-experiment { padding: 15px; }
+  .budget-result { padding: 10px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .budget-experiment-button { transition: none; }
+}
