@@ -229,7 +229,7 @@
             <div><dt>手数</dt><dd id="info-moves">0</dd></div>
             <div><dt>AI 模拟次数</dt><dd id="info-sims">600</dd></div>
             <div><dt>AI 思考耗时</dt><dd id="info-time">—</dd></div>
-            <div><dt>AI 评估胜率</dt><dd id="info-eval">—</dd></div>
+            <div><dt>Top-1 访问占比</dt><dd id="info-eval">—</dd></div>
           </dl>
           <label class="slider-row">
             <span>AI 算力（模拟次数）</span>
@@ -258,6 +258,17 @@
           <p class="side-note side-note--tight" id="heat-note">
             等待 AI 落子后显示。
           </p>
+          <section class="decision-panel" id="decision-panel" aria-live="polite" aria-label="本手 AI 决策拆解">
+            <div class="decision-panel-head">
+              <span class="lab-kicker">ROOT / REAL SEARCH</span>
+              <h4>本手决策拆解</h4>
+              <p>以下候选来自 AI 本次正式搜索的根节点，不是预测面板的推演结果。</p>
+            </div>
+            <div class="decision-candidates" id="decision-candidates">
+              <p class="decision-empty">等待 AI 完成一次正式搜索…</p>
+            </div>
+            <p class="decision-footnote">访问占比＝该点获得的模拟次数占本次总模拟次数的比例；Q 值是当前行棋方视角的平均评估值，不是胜率。</p>
+          </section>
         </div>
 
         <section class="session-ledger" id="session-ledger" aria-live="polite" aria-label="本局搜索账本">
