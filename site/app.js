@@ -2337,7 +2337,8 @@ function initLearningExplorer() {
   const moveLabel = (index) => {
     const row = Math.floor(index / SIZE);
     const col = index % SIZE;
-    return COL_LETTERS[col] + (SIZE - row);
+    // 与 renderBoard 的坐标标注一致：最上方一行为 1，向下递增。
+    return COL_LETTERS[col] + (row + 1);
   };
 
   const drawPosition = () => {
