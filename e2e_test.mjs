@@ -315,6 +315,7 @@ const learningCandidates = await page.locator('#learning-candidates .learning-ca
 const learningHeat = await page.locator('#learning-board .heat-cell').count();
 check(/AI 建议落点：|PASS/.test(learningSummary), '学习分析返回真实搜索结果：' + learningSummary);
 check(learningCandidates > 0, '候选位置列表已显示（' + learningCandidates + ' 个）');
+check((await page.textContent('#learning-candidate-detail')).includes('次访问'), '选中候选位置后显示访问次数与占比解释');
 check(learningHeat > 0, '预设棋盘显示搜索热力图（' + learningHeat + ' 个热力点）');
 await page.locator('#learning-candidates .learning-candidate').first().click();
 check(
