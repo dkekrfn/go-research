@@ -304,6 +304,8 @@ await page.locator('#learning-position').selectOption('contact');
 check(await page.locator('#learning-board .stone').count() === 6, '切换局面后加载 6 手棋');
 await page.locator('#learning-position').selectOption('star');
 await page.locator('#learning-budget').selectOption('200');
+await page.locator('#learning-board .hit-target').first().click();
+check(!(await page.locator('#learning-run').isDisabled()), '用户先猜测一个合法落点后才能开始分析');
 await page.click('#learning-run');
 await page.waitForFunction(
   () => document.querySelectorAll('#learning-candidates .learning-candidate').length > 0,
