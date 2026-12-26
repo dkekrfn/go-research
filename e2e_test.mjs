@@ -265,7 +265,7 @@ check(movesAfterPendingUndo === movesBeforePendingUndo, `AI 思考中悔棋恢�
 check(ledgerAfterPendingUndo === 0, `AI 未完成时不误删此前搜索记录（${ledgerAfterPendingUndo}）`);
 check(/轮到黑棋（你）|轮到白棋（你）/.test(turnAfterPendingUndo), `AI 未完成时悔棋仍回到玩家回合（${turnAfterPendingUndo}）`);
 
-await page.click('#btn-new');
+await page.locator('#btn-new').click({ force: true });
 await page.waitForTimeout(300);
 const movesAfterNew = await page.textContent('#info-moves');
 check(Number(movesAfterNew) === 0, `新开一局已重置（手数 ${movesAfterNew}）`);
