@@ -2257,12 +2257,12 @@ function initLearningExplorer() {
     '<div class="learning-explorer-controls">',
     '<label>选择局面<select id="learning-position"><option value="star">分散布局 · 开局候选</option><option value="contact">局部接触 · 邻近棋形</option></select></label>',
     '<label>搜索预算<select id="learning-budget"><option value="200">200 次模拟</option><option value="600" selected>600 次模拟</option><option value="2000">2000 次模拟</option></select></label>',
-    '<button class="btn btn--primary" id="learning-run" type="button">开始分析</button></div>',
+    '<button class="btn btn--primary" id="learning-run" type="button">开始分析</button><button class="btn btn--secondary" id="learning-compare" type="button" disabled>对比三档算力</button></div>',
     '<div class="learning-explorer-layout">',
     '<div class="learning-explorer-board-panel"><div class="learning-explorer-board" id="learning-board" aria-label="预设围棋局面"></div><p class="learning-explorer-caption" id="learning-caption"></p><p class="learning-guess-status" id="learning-guess-status" aria-live="polite">第 1 步：点击棋盘上的空位，猜猜 AI 会下在哪里。</p></div>',
     '<aside class="learning-explorer-analysis" aria-live="polite"><div class="learning-explorer-summary" id="learning-summary">选择局面并点击「开始分析」。</div>',
     '<div class="learning-explorer-candidates" id="learning-candidates"><p class="learning-explorer-empty">搜索完成后，这里会列出访问次数最多的候选位置。</p></div>',
-    '<div class="learning-candidate-detail" id="learning-candidate-detail" aria-live="polite">点击候选位置，查看它获得的搜索资源。</div>',
+    '<div class="learning-candidate-detail" id="learning-candidate-detail" aria-live="polite">点击候选位置，查看它获得的搜索资源。</div><div class="learning-budget-comparison" id="learning-budget-comparison" aria-live="polite"><p class="learning-explorer-empty">完成一次预测后，可以比较 200、600、2000 次模拟的结果。</p></div>',
     '<p class="learning-explorer-footnote">访问次数表示搜索过程中分配给某个落点的模拟次数；访问占比不是胜率，也不是落子正确率。</p></aside></div></section>'
   ].join('');
   guide.insertAdjacentHTML('afterend', markup);
@@ -2280,7 +2280,7 @@ function initLearningExplorer() {
       '.learning-explorer-controls{display:flex;align-items:end;gap:.8rem;flex-wrap:wrap;margin:1.3rem 0}',
       '.learning-explorer-controls label{display:grid;gap:.4rem;color:var(--muted,#a9b5b1);font-size:.8rem}',
       '.learning-explorer-controls select{min-width:175px;padding:.7rem .8rem;border:1px solid rgba(127,227,208,.2);border-radius:10px;background:#111b1a;color:inherit}',
-      '.learning-explorer-controls button{min-height:42px}',
+      '.learning-explorer-controls button{min-height:42px}.learning-explorer-controls .btn--secondary{border:1px solid rgba(127,227,208,.35);background:transparent;color:#bdeee4}.learning-explorer-controls button:disabled{opacity:.45;cursor:not-allowed}',
       '.learning-explorer-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);gap:1.2rem;align-items:start}',
       '.learning-explorer-board-panel,.learning-explorer-analysis{min-width:0;padding:1rem;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:rgba(4,10,10,.28)}',
       '.learning-explorer-board{width:100%;max-width:560px;margin:0 auto}',
@@ -2295,6 +2295,7 @@ function initLearningExplorer() {
       '.learning-explorer-empty,.learning-explorer-footnote{color:var(--muted,#a9b5b1);font-size:.78rem;line-height:1.65}',
       '.learning-candidate-detail{margin-top:.7rem;padding:.85rem;border-left:2px solid #7fe3d0;border-radius:0 10px 10px 0;background:rgba(127,227,208,.06);color:#d8eee8;font-size:.8rem;line-height:1.7}',
       '.learning-candidate-detail strong{color:#9de8d9}',
+      '.learning-budget-comparison{margin-top:.85rem;padding:.85rem;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.02)}.learning-budget-comparison h4{margin:0 0 .55rem;font-size:.85rem}.learning-budget-comparison table{width:100%;border-collapse:collapse;font-size:.75rem}.learning-budget-comparison th,.learning-budget-comparison td{padding:.5rem .3rem;border-bottom:1px solid rgba(255,255,255,.08);text-align:left}.learning-budget-comparison th{color:#9de8d9;font-weight:600}.learning-budget-comparison td:last-child,.learning-budget-comparison th:last-child{text-align:right}.learning-budget-comparison tr:last-child td{border-bottom:0}',
       '.learning-explorer-footnote{margin:1rem 0 0;padding-top:.8rem;border-top:1px solid rgba(255,255,255,.08)}',
       '@media(max-width:767px){.learning-explorer-heading{display:block}.learning-explorer-tag{display:inline-block;margin-top:.8rem}.learning-explorer-layout{grid-template-columns:1fr}.learning-explorer-controls{align-items:stretch}.learning-explorer-controls label{flex:1;min-width:135px}.learning-explorer-controls select{min-width:0;width:100%}.learning-explorer-controls button{width:100%}.learning-explorer-board-panel,.learning-explorer-analysis{padding:.75rem}}'
     ].join('');
@@ -2309,6 +2310,8 @@ function initLearningExplorer() {
   const positionSelect = document.getElementById('learning-position');
   const budgetSelect = document.getElementById('learning-budget');
   const runButton = document.getElementById('learning-run');
+  const compareButton = document.getElementById('learning-compare');
+  const comparisonHost = document.getElementById('learning-budget-comparison');
 
   const presets = {
     star: {
@@ -2414,6 +2417,8 @@ function initLearningExplorer() {
     const guessStatus = document.getElementById('learning-guess-status');
     if (guessStatus) guessStatus.textContent = '第 1 步：点击棋盘上的空位，猜猜 AI 会下在哪里。';
     runButton.disabled = searching || guessedMove < 0;
+    compareButton.disabled = searching || guessedMove < 0;
+    comparisonHost.innerHTML = '<p class="learning-explorer-empty">完成一次预测后，可以比较 200、600、2000 次模拟的结果。</p>';
     runButton.textContent = searching ? '等待上次搜索结束…' : '先在棋盘上猜一手';
   };
 
@@ -2430,6 +2435,7 @@ function initLearningExplorer() {
     if (guessStatus) guessStatus.textContent = '你的预测：' + moveLabel(guessedMove) + '。点击「开始分析」，看看 AI 是否也选这里。';
     summary.textContent = '你猜 AI 会下在 ' + moveLabel(guessedMove) + '。现在运行搜索，验证一下。';
     runButton.disabled = false;
+    compareButton.disabled = false;
     runButton.textContent = '开始分析';
   });
   candidatesHost.addEventListener('click', (event) => {
@@ -2440,6 +2446,54 @@ function initLearningExplorer() {
     renderCandidates();
   });
 
+  compareButton.addEventListener('click', async () => {
+    if (!position || compareButton.disabled || searching || guessedMove < 0) return;
+    const myRequest = ++requestId;
+    const snapshot = position.copy();
+    const budgets = [200, 600, 2000];
+    const rows = [];
+    searching = true;
+    runButton.disabled = true;
+    compareButton.disabled = true;
+    runButton.textContent = '算力对比中…';
+    comparisonHost.innerHTML = '<p class="learning-explorer-empty">正在对同一个局面依次运行三档搜索…</p>';
+    summary.textContent = '固定棋盘、预测位置和随机种子，只改变模拟次数。';
+    try {
+      for (const budget of budgets) {
+        const engine = new MCTSEngine(1.5, budget, 20261226);
+        const started = performance.now();
+        const result = await engine.searchAsync(snapshot.copy());
+        if (myRequest !== requestId) return;
+        const elapsed = performance.now() - started;
+        const stats = result.stats || { visits: {}, total: 0 };
+        const move = result.move ? snapshot.idx(result.move[0], result.move[1]) : -1;
+        const label = move >= 0 ? moveLabel(move) : 'PASS';
+        const visits = Number(stats.visits?.[move]) || 0;
+        const total = Number(stats.total) || 0;
+        rows.push({ budget, label, visits, share: total ? visits / total * 100 : 0, elapsed, matched: move === guessedMove });
+        comparisonHost.innerHTML = '<h4>同一局面 · 三档搜索对比</h4><table><thead><tr><th>模拟次数</th><th>AI 推荐</th><th>预测命中</th><th>推荐点访问占比</th></tr></thead><tbody>' +
+          rows.map((row) => '<tr><td>' + row.budget.toLocaleString('zh-CN') + '</td><td>' + row.label + '</td><td>' + (row.matched ? '是' : '否') + '</td><td>' + row.share.toFixed(1) + '%</td></tr>').join('') +
+          '</tbody></table><p class="learning-explorer-empty">已完成 ' + rows.length + '/3 档；本次单档耗时约 ' + elapsed.toFixed(0) + ' ms。</p>';
+      }
+      if (myRequest === requestId) {
+        const choices = new Set(rows.map((row) => row.label));
+        const matchCount = rows.filter((row) => row.matched).length;
+        summary.textContent = '三档搜索完成：推荐落点' + (choices.size === 1 ? '保持一致' : '出现变化') +
+          '；你的预测命中 ' + matchCount + '/3 次。模拟次数增加不保证推荐一定改变，也不等于胜率提高。';
+        const guessStatus = document.getElementById('learning-guess-status');
+        if (guessStatus) guessStatus.textContent = '第 3 步完成：比较三档预算的推荐与访问分布。你可以换一个局面重新实验。';
+      }
+    } catch (error) {
+      if (myRequest === requestId) comparisonHost.innerHTML = '<p class="learning-explorer-empty">对比失败，请稍后重试。</p>';
+      console.error('[learning-explorer] 算力对比失败：', error);
+    } finally {
+      searching = false;
+      runButton.disabled = guessedMove < 0;
+      compareButton.disabled = guessedMove < 0;
+      runButton.textContent = guessedMove < 0 ? '先在棋盘上猜一手' : (activeStats ? '重新分析' : '开始分析');
+    }
+  });
+
   runButton.addEventListener('click', async () => {
     if (!position || runButton.disabled || searching || guessedMove < 0) return;
     const myRequest = ++requestId;
@@ -2447,6 +2501,7 @@ function initLearningExplorer() {
     const snapshot = position.copy();
     const budget = Number(budgetSelect.value);
     runButton.disabled = true;
+    compareButton.disabled = true;
     runButton.textContent = '分析中…';
     summary.textContent = '正在运行 ' + budget.toLocaleString('zh-CN') + ' 次模拟，请稍候。';
     candidatesHost.innerHTML = '<p class="learning-explorer-empty">MCTS 正在搜索候选落点…</p>';
@@ -2479,6 +2534,7 @@ function initLearningExplorer() {
     } finally {
       searching = false;
       runButton.disabled = guessedMove < 0;
+      compareButton.disabled = guessedMove < 0;
       runButton.textContent = guessedMove < 0
         ? '先在棋盘上猜一手'
         : (myRequest === requestId ? '重新分析' : '开始分析');
