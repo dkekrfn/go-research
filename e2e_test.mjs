@@ -52,7 +52,7 @@ check(overlayInit?.hidden === true, '遮罩层初始带 hidden 属性');
 // --- 2. 点击棋盘必须真的落子 ---
 console.log('\n[2] 落子');
 const movesBefore = await page.textContent('#info-moves');
-await page.locator('.hit-target').nth(40).click({ force: true });
+await page.locator('#board .hit-target').nth(40).click({ force: true });
 
 // 人落子后手数应立刻变成 1。这里不能写死等待时长 —— AI 回应很快，
 // 固定 sleep 会把 AI 的手数一起读进来，测不出人机各自的动作。
@@ -214,7 +214,7 @@ check(
 
 // --- 5c. 白色光标 ---
 console.log('\n[5b] 落子光标');
-const target = page.locator('.hit-target').nth(50);
+const target = page.locator('#board .hit-target').nth(50);
 await target.hover().catch(() => {});
 await page.waitForTimeout(250);
 const cursor = await page.evaluate(() => {
@@ -250,7 +250,7 @@ check(ledgerAfterUndo === 0, `悔棋同步回退最近一次 AI 搜索记录（�
 // AI 正在思考时悔棋：只撤回刚才的玩家落子，不误撤上一轮 AI 的开局手。
 await page.locator('#sim-slider').selectOption('2000');
 const movesBeforePendingUndo = Number(await page.textContent('#info-moves'));
-await page.locator('.hit-target').first().click({ force: true });
+await page.locator('#board .hit-target').first().click({ force: true });
 // 明确等到 AI 搜索已启动，而不是只等手数变化（人落子后手数会同步更新）。
 await page.waitForFunction(
   () => document.getElementById('board')?.dataset.aiBusy === 'true',
@@ -265,7 +265,7 @@ check(movesAfterPendingUndo === movesBeforePendingUndo, `AI 思考中悔棋恢�
 check(ledgerAfterPendingUndo === 0, `AI 未完成时不误删此前搜索记录（${ledgerAfterPendingUndo}）`);
 check(/轮到黑棋（你）|轮到白棋（你）/.test(turnAfterPendingUndo), `AI 未完成时悔棋仍回到玩家回合（${turnAfterPendingUndo}）`);
 
-await page.click('#btn-new');
+await page.locator('#btn-new').click({ force: true });
 await page.waitForTimeout(300);
 const movesAfterNew = await page.textContent('#info-moves');
 check(Number(movesAfterNew) === 0, `新开一局已重置（手数 ${movesAfterNew}）`);
@@ -292,6 +292,53 @@ check(experimentCards[0].includes('200 次模拟') && experimentCards[1].include
   '实验结果对应 200 / 600 / 2000 次模拟');
 check(Number(await page.textContent('#info-moves')) === experimentMovesBefore, '教学实验不改变正式棋局手数');
 check(await page.locator('#board .stone').count() === experimentStonesBefore, '教学实验不改变正式棋盘棋子');
+
+
+// --- 5e. 预设局面学习探索：独立于正式对局 ---
+console.log('\n[5e] 预设局面学习探索');
+const gameMovesBeforeLearning = Number(await page.textContent('#info-moves'));
+const gameStonesBeforeLearning = await page.locator('#board .stone').count();
+check(await page.locator('#learning-explorer').count() === 1, '第三幕已挂载预设局面学习入口');
+check(await page.locator('#learning-board .stone').count() === 5, '默认预设局面加载 5 手棋');
+await page.locator('#learning-position').selectOption('contact');
+check(await page.locator('#learning-board .stone').count() === 6, '切换局面后加载 6 手棋');
+await page.locator('#learning-position').selectOption('star');
+await page.locator('#learning-budget').selectOption('200');
+await page.locator('#learning-board .hit-target').first().click();
+check(!(await page.locator('#learning-run').isDisabled()), '用户先猜测一个合法落点后才能开始分析');
+await page.click('#learning-run');
+await page.waitForFunction(
+  () => document.querySelectorAll('#learning-candidates .learning-candidate').length > 0,
+  null,
+  { timeout: 30000 },
+);
+const learningSummary = (await page.textContent('#learning-summary')) || '';
+const learningCandidates = await page.locator('#learning-candidates .learning-candidate').count();
+const learningHeat = await page.locator('#learning-board .heat-cell').count();
+check(/AI 最终推荐|预测相同/.test(learningSummary), '学习分析返回真实搜索结果并对照用户预测：' + learningSummary);
+check(learningCandidates > 0, '候选位置列表已显示（' + learningCandidates + ' 个）');
+check((await page.textContent('#learning-candidate-detail')).includes('次访问'), '选中候选位置后显示访问次数与占比解释');
+check(learningHeat > 0, '预设棋盘显示搜索热力图（' + learningHeat + ' 个热力点）');
+await page.locator('#learning-candidates .learning-candidate').first().click();
+check(
+  await page.locator('#learning-candidates .learning-candidate[aria-pressed="true"]').count() === 1,
+  '点击候选位置后选中状态同步更新',
+);
+check(Number(await page.textContent('#info-moves')) === gameMovesBeforeLearning, '学习分析不改变正式对局手数');
+check(await page.locator('#board .stone').count() === gameStonesBeforeLearning, '学习分析不改变正式对局棋盘');
+check(Number(await page.textContent('#session-turns')) === ledgerAfterNew, '学习分析不污染正式对局搜索账本');
+await page.click('#learning-compare');
+await page.waitForFunction(
+  () => document.querySelectorAll('#learning-budget-comparison tbody tr').length === 3,
+  null,
+  { timeout: 30000 },
+);
+const comparisonRows = await page.locator('#learning-budget-comparison tbody tr').count();
+check(comparisonRows === 3, '同一局面完成 200/600/2000 三档搜索对比');
+check((await page.textContent('#learning-budget-comparison')).includes('推荐点访问占比'), '算力对比展示推荐点访问占比');
+check(Number(await page.textContent('#info-moves')) === gameMovesBeforeLearning, '三档算力对比不改变正式对局手数');
+check(await page.locator('#board .stone').count() === gameStonesBeforeLearning, '三档算力对比不改变正式对局棋盘');
+check(Number(await page.textContent('#session-turns')) === ledgerAfterNew, '三档算力对比不污染正式对局搜索账本');
 
 // --- 6. 研究附录图表数据 ---
 // 研究附录已按产品结构要求从网页主流程隐藏，完整内容放在 PDF 报告中。
