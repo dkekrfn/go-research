@@ -2262,6 +2262,7 @@ function initLearningExplorer() {
     '<div class="learning-explorer-board-panel"><div class="learning-explorer-board" id="learning-board" aria-label="预设围棋局面"></div><p class="learning-explorer-caption" id="learning-caption"></p></div>',
     '<aside class="learning-explorer-analysis" aria-live="polite"><div class="learning-explorer-summary" id="learning-summary">选择局面并点击「开始分析」。</div>',
     '<div class="learning-explorer-candidates" id="learning-candidates"><p class="learning-explorer-empty">搜索完成后，这里会列出访问次数最多的候选位置。</p></div>',
+    '<div class="learning-candidate-detail" id="learning-candidate-detail" aria-live="polite">点击候选位置，查看它获得的搜索资源。</div>',
     '<p class="learning-explorer-footnote">访问次数表示搜索过程中分配给某个落点的模拟次数；访问占比不是胜率，也不是落子正确率。</p></aside></div></section>'
   ].join('');
   guide.insertAdjacentHTML('afterend', markup);
@@ -2292,6 +2293,8 @@ function initLearningExplorer() {
       '.learning-candidate strong{display:block;font-size:.9rem}.learning-candidate small{display:block;margin-top:.2rem;color:var(--muted,#a9b5b1);font-size:.74rem}',
       '.learning-candidate em{flex:none;color:#9de8d9;font-size:.85rem;font-style:normal;font-variant-numeric:tabular-nums}',
       '.learning-explorer-empty,.learning-explorer-footnote{color:var(--muted,#a9b5b1);font-size:.78rem;line-height:1.65}',
+      '.learning-candidate-detail{margin-top:.7rem;padding:.85rem;border-left:2px solid #7fe3d0;border-radius:0 10px 10px 0;background:rgba(127,227,208,.06);color:#d8eee8;font-size:.8rem;line-height:1.7}',
+      '.learning-candidate-detail strong{color:#9de8d9}'
       '.learning-explorer-footnote{margin:1rem 0 0;padding-top:.8rem;border-top:1px solid rgba(255,255,255,.08)}',
       '@media(max-width:767px){.learning-explorer-heading{display:block}.learning-explorer-tag{display:inline-block;margin-top:.8rem}.learning-explorer-layout{grid-template-columns:1fr}.learning-explorer-controls{align-items:stretch}.learning-explorer-controls label{flex:1;min-width:135px}.learning-explorer-controls select{min-width:0;width:100%}.learning-explorer-controls button{width:100%}.learning-explorer-board-panel,.learning-explorer-analysis{padding:.75rem}}'
     ].join('');
@@ -2302,6 +2305,7 @@ function initLearningExplorer() {
   const caption = document.getElementById('learning-caption');
   const summary = document.getElementById('learning-summary');
   const candidatesHost = document.getElementById('learning-candidates');
+  const candidateDetail = document.getElementById('learning-candidate-detail');
   const positionSelect = document.getElementById('learning-position');
   const budgetSelect = document.getElementById('learning-budget');
   const runButton = document.getElementById('learning-run');
@@ -2319,6 +2323,7 @@ function initLearningExplorer() {
 
   let position = null;
   let selectedMove = -1;
+  let recommendedMove = -1;
   let activeStats = null;
   let requestId = 0;
   let searching = false;
@@ -2363,6 +2368,7 @@ function initLearningExplorer() {
   const renderCandidates = () => {
     if (!activeStats) {
       candidatesHost.innerHTML = '<p class="learning-explorer-empty">搜索完成后，这里会列出访问次数最多的候选位置。</p>';
+      candidateDetail.textContent = '点击候选位置，查看它获得的搜索资源。';
       return;
     }
     const total = Number(activeStats.total) || 0;
@@ -2372,6 +2378,7 @@ function initLearningExplorer() {
       .slice(0, 5);
     if (!ranked.length) {
       candidatesHost.innerHTML = '<p class="learning-explorer-empty">本次搜索没有可展示的候选落点。</p>';
+      candidateDetail.textContent = '本次搜索没有可供分析的候选落点。';
       return;
     }
     candidatesHost.innerHTML = ranked.map((entry, index) => {
@@ -2386,12 +2393,17 @@ function initLearningExplorer() {
         '<small>第 ' + row + ' 行 · 第 ' + col + ' 列 · ' + visits + ' 次访问</small></span>' +
         '<em>' + share.toFixed(1) + '%</em></button>';
     }).join('');
+    const selectedVisits = Number(activeStats.visits?.[selectedMove]) || 0;
+    const selectedShare = total ? (selectedVisits / total * 100).toFixed(1) : '0.0';
+    const role = selectedMove === recommendedMove ? '这是 AI 本次最终推荐的落点。' : '这是一个候选落点，但不是 AI 本次最终推荐。';
+    candidateDetail.innerHTML = '<strong>' + moveLabel(selectedMove) + '：' + selectedVisits + ' 次访问，占 ' + selectedShare + '%。</strong><br>' + role + ' 访问占比反映搜索资源分配，不代表胜率。';
   };
 
   const resetPosition = () => {
     requestId++;
     activeStats = null;
     selectedMove = -1;
+    recommendedMove = -1;
     position = makePosition();
     drawPosition();
     renderCandidates();
@@ -2428,6 +2440,7 @@ function initLearningExplorer() {
       const elapsed = performance.now() - started;
       activeStats = result.stats || { visits: {}, total: 0 };
       const bestIndex = result.move ? snapshot.idx(result.move[0], result.move[1]) : -1;
+      recommendedMove = bestIndex;
       selectedMove = bestIndex;
       const bestLabel = bestIndex >= 0 ? moveLabel(bestIndex) : 'PASS';
       summary.textContent = 'AI 建议落点：' + bestLabel + '。本次完成 ' +
