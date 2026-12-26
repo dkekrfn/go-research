@@ -2294,7 +2294,7 @@ function initLearningExplorer() {
       '.learning-candidate em{flex:none;color:#9de8d9;font-size:.85rem;font-style:normal;font-variant-numeric:tabular-nums}',
       '.learning-explorer-empty,.learning-explorer-footnote{color:var(--muted,#a9b5b1);font-size:.78rem;line-height:1.65}',
       '.learning-candidate-detail{margin-top:.7rem;padding:.85rem;border-left:2px solid #7fe3d0;border-radius:0 10px 10px 0;background:rgba(127,227,208,.06);color:#d8eee8;font-size:.8rem;line-height:1.7}',
-      '.learning-candidate-detail strong{color:#9de8d9}'
+      '.learning-candidate-detail strong{color:#9de8d9}',
       '.learning-explorer-footnote{margin:1rem 0 0;padding-top:.8rem;border-top:1px solid rgba(255,255,255,.08)}',
       '@media(max-width:767px){.learning-explorer-heading{display:block}.learning-explorer-tag{display:inline-block;margin-top:.8rem}.learning-explorer-layout{grid-template-columns:1fr}.learning-explorer-controls{align-items:stretch}.learning-explorer-controls label{flex:1;min-width:135px}.learning-explorer-controls select{min-width:0;width:100%}.learning-explorer-controls button{width:100%}.learning-explorer-board-panel,.learning-explorer-analysis{padding:.75rem}}'
     ].join('');
