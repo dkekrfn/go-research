@@ -52,7 +52,7 @@ check(overlayInit?.hidden === true, '遮罩层初始带 hidden 属性');
 // --- 2. 点击棋盘必须真的落子 ---
 console.log('\n[2] 落子');
 const movesBefore = await page.textContent('#info-moves');
-await page.locator('.hit-target').nth(40).click({ force: true });
+await page.locator('#board .hit-target').nth(40).click({ force: true });
 
 // 人落子后手数应立刻变成 1。这里不能写死等待时长 —— AI 回应很快，
 // 固定 sleep 会把 AI 的手数一起读进来，测不出人机各自的动作。
@@ -214,7 +214,7 @@ check(
 
 // --- 5c. 白色光标 ---
 console.log('\n[5b] 落子光标');
-const target = page.locator('.hit-target').nth(50);
+const target = page.locator('#board .hit-target').nth(50);
 await target.hover().catch(() => {});
 await page.waitForTimeout(250);
 const cursor = await page.evaluate(() => {
@@ -250,7 +250,7 @@ check(ledgerAfterUndo === 0, `悔棋同步回退最近一次 AI 搜索记录（�
 // AI 正在思考时悔棋：只撤回刚才的玩家落子，不误撤上一轮 AI 的开局手。
 await page.locator('#sim-slider').selectOption('2000');
 const movesBeforePendingUndo = Number(await page.textContent('#info-moves'));
-await page.locator('.hit-target').first().click({ force: true });
+await page.locator('#board .hit-target').first().click({ force: true });
 // 明确等到 AI 搜索已启动，而不是只等手数变化（人落子后手数会同步更新）。
 await page.waitForFunction(
   () => document.getElementById('board')?.dataset.aiBusy === 'true',
