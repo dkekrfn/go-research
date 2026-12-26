@@ -327,6 +327,18 @@ check(
 check(Number(await page.textContent('#info-moves')) === gameMovesBeforeLearning, '学习分析不改变正式对局手数');
 check(await page.locator('#board .stone').count() === gameStonesBeforeLearning, '学习分析不改变正式对局棋盘');
 check(Number(await page.textContent('#session-turns')) === ledgerAfterNew, '学习分析不污染正式对局搜索账本');
+await page.click('#learning-compare');
+await page.waitForFunction(
+  () => document.querySelectorAll('#learning-budget-comparison tbody tr').length === 3,
+  null,
+  { timeout: 30000 },
+);
+const comparisonRows = await page.locator('#learning-budget-comparison tbody tr').count();
+check(comparisonRows === 3, '同一局面完成 200/600/2000 三档搜索对比');
+check((await page.textContent('#learning-budget-comparison')).includes('推荐点访问占比'), '算力对比展示推荐点访问占比');
+check(Number(await page.textContent('#info-moves')) === gameMovesBeforeLearning, '三档算力对比不改变正式对局手数');
+check(await page.locator('#board .stone').count() === gameStonesBeforeLearning, '三档算力对比不改变正式对局棋盘');
+check(Number(await page.textContent('#session-turns')) === ledgerAfterNew, '三档算力对比不污染正式对局搜索账本');
 
 // --- 6. 研究附录图表数据 ---
 // 研究附录已按产品结构要求从网页主流程隐藏，完整内容放在 PDF 报告中。
