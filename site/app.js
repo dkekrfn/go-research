@@ -2252,14 +2252,14 @@ function initLearningExplorer() {
     '<div class="learning-explorer-heading"><div>',
     '<span class="learning-explorer-kicker">INTERACTIVE LAB / 01</span>',
     '<h3 id="learning-explorer-title">先从一个局面开始：AI 会怎么选？</h3>',
-    '<p>不需要先下一盘棋。选择一个预设局面，运行真实搜索，再点击候选位置观察搜索资源如何分配。</p>',
+    '<p>先观察棋形，在棋盘上猜一个 AI 可能选择的位置；再运行真实搜索，看看你的判断与搜索结果有什么不同。</p>',
     '</div><span class="learning-explorer-tag">独立学习实验</span></div>',
     '<div class="learning-explorer-controls">',
     '<label>选择局面<select id="learning-position"><option value="star">分散布局 · 开局候选</option><option value="contact">局部接触 · 邻近棋形</option></select></label>',
     '<label>搜索预算<select id="learning-budget"><option value="200">200 次模拟</option><option value="600" selected>600 次模拟</option><option value="2000">2000 次模拟</option></select></label>',
     '<button class="btn btn--primary" id="learning-run" type="button">开始分析</button></div>',
     '<div class="learning-explorer-layout">',
-    '<div class="learning-explorer-board-panel"><div class="learning-explorer-board" id="learning-board" aria-label="预设围棋局面"></div><p class="learning-explorer-caption" id="learning-caption"></p></div>',
+    '<div class="learning-explorer-board-panel"><div class="learning-explorer-board" id="learning-board" aria-label="预设围棋局面"></div><p class="learning-explorer-caption" id="learning-caption"></p><p class="learning-guess-status" id="learning-guess-status" aria-live="polite">第 1 步：点击棋盘上的空位，猜猜 AI 会下在哪里。</p></div>',
     '<aside class="learning-explorer-analysis" aria-live="polite"><div class="learning-explorer-summary" id="learning-summary">选择局面并点击「开始分析」。</div>',
     '<div class="learning-explorer-candidates" id="learning-candidates"><p class="learning-explorer-empty">搜索完成后，这里会列出访问次数最多的候选位置。</p></div>',
     '<div class="learning-candidate-detail" id="learning-candidate-detail" aria-live="polite">点击候选位置，查看它获得的搜索资源。</div>',
@@ -2324,6 +2324,7 @@ function initLearningExplorer() {
   let position = null;
   let selectedMove = -1;
   let recommendedMove = -1;
+  let guessedMove = -1;
   let activeStats = null;
   let requestId = 0;
   let searching = false;
@@ -2358,10 +2359,10 @@ function initLearningExplorer() {
       }
     }
     renderBoard(boardHost, position, {
-      interactive: false,
+      interactive: !activeStats && !searching,
       coords: true,
       heat: heat,
-      focusMove: selectedMove
+      focusMove: selectedMove >= 0 ? selectedMove : guessedMove
     });
   };
 
@@ -2404,16 +2405,33 @@ function initLearningExplorer() {
     activeStats = null;
     selectedMove = -1;
     recommendedMove = -1;
+    guessedMove = -1;
     position = makePosition();
     drawPosition();
     renderCandidates();
     caption.textContent = presets[positionSelect.value].description + ' 棋盘只读，分析不会改变这个局面。';
-    summary.textContent = '局面已准备好。点击「开始分析」，让引擎运行真实 MCTS 搜索。';
-    runButton.disabled = searching;
-    runButton.textContent = searching ? '等待上次搜索结束…' : '开始分析';
+    summary.textContent = '先观察棋形，在棋盘上点一个空位，猜猜 AI 会选择哪里。';
+    const guessStatus = document.getElementById('learning-guess-status');
+    if (guessStatus) guessStatus.textContent = '第 1 步：点击棋盘上的空位，猜猜 AI 会下在哪里。';
+    runButton.disabled = searching || guessedMove < 0;
+    runButton.textContent = searching ? '等待上次搜索结束…' : '先在棋盘上猜一手';
   };
 
   positionSelect.addEventListener('change', resetPosition);
+  boardHost.addEventListener('click', (event) => {
+    const target = event.target.closest('.hit-target');
+    if (!target || activeStats || searching) return;
+    const move = Number(target.dataset.i);
+    if (!Number.isInteger(move) || !position.isLegal(move)) return;
+    guessedMove = move;
+    selectedMove = -1;
+    drawPosition();
+    const guessStatus = document.getElementById('learning-guess-status');
+    if (guessStatus) guessStatus.textContent = '你的预测：' + moveLabel(guessedMove) + '。点击「开始分析」，看看 AI 是否也选这里。';
+    summary.textContent = '你猜 AI 会下在 ' + moveLabel(guessedMove) + '。现在运行搜索，验证一下。';
+    runButton.disabled = false;
+    runButton.textContent = '开始分析';
+  });
   candidatesHost.addEventListener('click', (event) => {
     const button = event.target.closest('[data-learning-move]');
     if (!button || !activeStats) return;
@@ -2423,7 +2441,7 @@ function initLearningExplorer() {
   });
 
   runButton.addEventListener('click', async () => {
-    if (!position || runButton.disabled || searching) return;
+    if (!position || runButton.disabled || searching || guessedMove < 0) return;
     const myRequest = ++requestId;
     searching = true;
     const snapshot = position.copy();
@@ -2443,8 +2461,13 @@ function initLearningExplorer() {
       recommendedMove = bestIndex;
       selectedMove = bestIndex;
       const bestLabel = bestIndex >= 0 ? moveLabel(bestIndex) : 'PASS';
-      summary.textContent = 'AI 建议落点：' + bestLabel + '。本次完成 ' +
+      const guessResult = guessedMove === bestIndex
+        ? '你猜中了：AI 的最终推荐与预测相同。'
+        : '你的预测是 ' + moveLabel(guessedMove) + '，AI 最终推荐 ' + bestLabel + '。';
+      summary.textContent = guessResult + ' 本次完成 ' +
         Number(activeStats.total || 0).toLocaleString('zh-CN') + ' 次模拟，耗时 ' + elapsed.toFixed(0) + ' ms。';
+      const guessStatus = document.getElementById('learning-guess-status');
+      if (guessStatus) guessStatus.textContent = '第 2 步完成：对照你的预测与 AI 推荐；接着点击候选位置，观察搜索资源分配。';
       drawPosition();
       renderCandidates();
     } catch (error) {
