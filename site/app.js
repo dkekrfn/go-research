@@ -2478,8 +2478,10 @@ function initLearningExplorer() {
       console.error('[learning-explorer] 搜索失败：', error);
     } finally {
       searching = false;
-      runButton.disabled = false;
-      runButton.textContent = myRequest === requestId ? '重新分析' : '开始分析';
+      runButton.disabled = guessedMove < 0;
+      runButton.textContent = guessedMove < 0
+        ? '先在棋盘上猜一手'
+        : (myRequest === requestId ? '重新分析' : '开始分析');
     }
   });
 
