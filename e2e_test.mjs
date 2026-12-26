@@ -315,7 +315,7 @@ await page.waitForFunction(
 const learningSummary = (await page.textContent('#learning-summary')) || '';
 const learningCandidates = await page.locator('#learning-candidates .learning-candidate').count();
 const learningHeat = await page.locator('#learning-board .heat-cell').count();
-check(/AI 建议落点：|PASS/.test(learningSummary), '学习分析返回真实搜索结果：' + learningSummary);
+check(/AI 最终推荐|预测相同/.test(learningSummary), '学习分析返回真实搜索结果并对照用户预测：' + learningSummary);
 check(learningCandidates > 0, '候选位置列表已显示（' + learningCandidates + ' 个）');
 check((await page.textContent('#learning-candidate-detail')).includes('次访问'), '选中候选位置后显示访问次数与占比解释');
 check(learningHeat > 0, '预设棋盘显示搜索热力图（' + learningHeat + ' 个热力点）');
