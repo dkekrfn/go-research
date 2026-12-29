@@ -547,7 +547,13 @@ export class MCTSEngine {
           const selected = this._bestChild(expandedNode);
           if (selected) {
             node = selected;
-            value = rollout(node.board, this.rng, 120, this.leafEval);
+            if (node.board.isTerminal()) {
+              const score = node.board.score();
+              const margin = (score.black - score.white) / (node.board.size * node.board.size);
+              value = node.board.toPlay === BLACK ? margin : -margin;
+            } else {
+              value = rollout(node.board, this.rng, 120, this.leafEval);
+            }
           } else {
             value = evaluate(expandedNode.board);
           }
