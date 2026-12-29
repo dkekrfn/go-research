@@ -513,10 +513,13 @@ class MCTSEngine:
                     self._expand(node)
                 if node.children:
                     node = node.best_child(self.c_puct, self.rng)
-                    value = rollout(
-                        node.board, self.rng, self.max_rollout_moves,
-                        self.leaf_eval, self.value_fn
-                    )
+                    if node.board.is_terminal():
+                        value = score_terminal(node.board, node.board.to_play)
+                    else:
+                        value = rollout(
+                            node.board, self.rng, self.max_rollout_moves,
+                            self.leaf_eval, self.value_fn
+                        )
                 else:
                     # 非终局但没有可扩展着法的防御性兜底。
                     value = evaluate(node.board)
