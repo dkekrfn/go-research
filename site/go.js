@@ -543,11 +543,13 @@ export class MCTSEngine {
       } else {
         if (!node.children.size) this._expand(node);
         if (node.children.size) {
-          node = this._bestChild(node);
-          if (!node) {
-            value = evaluate(node.board);
-          } else {
+          const expandedNode = node;
+          const selected = this._bestChild(expandedNode);
+          if (selected) {
+            node = selected;
             value = rollout(node.board, this.rng, 120, this.leafEval);
+          } else {
+            value = evaluate(expandedNode.board);
           }
         } else {
           // 非终局但没有可扩展着法时，使用当前行棋方视角的启发式值。
