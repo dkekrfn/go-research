@@ -11,7 +11,7 @@ MCTS 的价值符号最容易出错：rollout 返回的价值是"从某一方视
 
 import unittest
 
-from go_board import BLACK, WHITE, Board
+from go_board import BLACK, EMPTY, WHITE, Board
 from mcts import MCTSEngine, evaluate, evaluate_for, rollout
 
 
@@ -155,7 +155,7 @@ class TestSearchInvariants(unittest.TestCase):
         """仅剩 pass 的局面进入终局后，后续模拟也应逐次完成终局价值回传。"""
         board = Board(9)
         board.cells = [BLACK] * board.n
-        board.cells[board.idx(4, 4)] = 0  # 唯一气；黑方填入会自杀
+        board.cells[board.idx(4, 4)] = EMPTY  # 唯一气；黑方填入会自杀
         board.to_play = BLACK
         board.consecutive_passes = 1
         board._analysis = None
