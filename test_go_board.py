@@ -104,23 +104,32 @@ class TestBasicRules(unittest.TestCase):
         self.assertEqual(b2.cells[b2.idx(4, 4)], BLACK)
 
     def test_ko_point_set(self):
-        """劫：提一子后形成劫争，下一手不能立即提回。"""
+        """标准单劫：提一子后形成劫点，下一手不能立即提回。"""
         b = Board(9)
-        # 构造经典劫形：
-        #   . X O .
-        #   X X O .
-        #   . X O .
-        # 黑下在 (1,2)? 简化：白子 (1,2) 唯一气是 (1,1)，黑下 (1,1) 提子
-        b.cells[b.idx(1, 2)] = WHITE
-        b.cells[b.idx(0, 2)] = BLACK
-        b.cells[b.idx(2, 2)] = BLACK
-        b.cells[b.idx(1, 3)] = BLACK
+        # 目标白子 (4,4) 只有 (4,5) 一口气。
+        # 黑棋在 (4,5) 提子后，周围三侧均被白棋封住，
+        # 因而新落下的黑子也只剩被提白子的原位置 (4,4) 一口气。
+        for point in [(3, 4), (5, 4), (4, 3)]:
+            b.cells[b.idx(*point)] = BLACK
+        b.cells[b.idx(4, 4)] = WHITE
+        for point in [(3, 5), (5, 5), (4, 6)]:
+            b.cells[b.idx(*point)] = WHITE
         b.to_play = BLACK
-        b2 = b.play((1, 1))
-        # 提掉白子后，黑子 (1,1) 只有一口气 (2,1)? 取决于布局
-        # 无论布局如何，若形成劫，ko_point 应被设置
-        if b2.ko_point is not None:
-            self.assertFalse(b2.is_legal(b2.ko_point))
+        b._analysis = None
+
+        capture_point = b.idx(4, 5)
+        recapture_point = b.idx(4, 4)
+        self.assertTrue(b.is_legal(capture_point))
+
+        after_capture = b.play((4, 5))
+        self.assertEqual(after_capture.cells[recapture_point], EMPTY)
+        self.assertEqual(after_capture.cells[capture_point], BLACK)
+        self.assertEqual(after_capture.ko_point, recapture_point)
+        self.assertFalse(after_capture.is_legal(recapture_point))
+
+        # 一手合法的其他着法后，简单劫禁点解除。
+        after_elsewhere = after_capture.play((0, 0))
+        self.assertIsNone(after_elsewhere.ko_point)
 
     def test_pass_increments_counter(self):
         b2 = self.b.play(None)
