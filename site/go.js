@@ -431,11 +431,13 @@ export class MCTSEngine {
     this.leafEval = leafEval;
     this.rng = mulberry32(seed);
     this.lastStats = null;
+    this.completedSimulations = 0;
   }
 
   _expand(node) {
-    if (node.children.size) return;
+    if (node.children.size || node.board.isTerminal()) return;
     const moves = node.board.legalMoves();
+    if (!moves.length) return;
     const prior = 1.0 / moves.length;
     for (const mv of moves) {
       // ⚠️ pass 的先验必须压低。
@@ -515,6 +517,7 @@ export class MCTSEngine {
       valueSum: 0,
       prior: 0,
     };
+    this.completedSimulations = 0;
     this._expand(root);
     return root;
   }
@@ -522,38 +525,45 @@ export class MCTSEngine {
   /** 跑 n 次模拟，就地更新搜索树。 */
   _runSimulations(root, n) {
     for (let sim = 0; sim < n; sim++) {
-      // --- 1. 选择 Selection ---
-      // 沿树向下走，直到到达一个"尚未展开"的叶节点。
-      // 注意：只要当前节点有子节点就必须继续深入，哪怕它只有一个孩子。
-      // （如果写成 `children.size > 1` 才继续，会导致只剩单一分支的
-      //   深层节点永远得不到访问，搜索深度被人为截断。）
+      // 1. Selection：到达未展开叶节点或终局节点。
       let node = root;
       while (node.children.size) {
         const child = this._bestChild(node);
         if (!child) break;
         node = child;
-        // 走到一个尚未展开的分支就停下（准备扩展）
-        if (!node.children.size) break;
+        if (node.board.isTerminal() || !node.children.size) break;
       }
 
-      // --- 2. 扩展 Expansion ---
-      if (!node.children.size) {
-        this._expand(node);
-        if (!node.children.size) break;
-        // 扩展后按 PUCT 选一个孩子继续（先验均匀时与随机等价，
-        // 但换成神经网络先验后，PUCT 选择才是正确做法）
-        node = this._bestChild(node);
-        if (!node) break;
+      // 2. Expansion / 3. Evaluation
+      let value;
+      if (node.board.isTerminal()) {
+        const score = node.board.score();
+        const margin = (score.black - score.white) / (node.board.size * node.board.size);
+        value = node.board.toPlay === BLACK ? margin : -margin;
+      } else {
+        if (!node.children.size) this._expand(node);
+        if (node.children.size) {
+          node = this._bestChild(node);
+          if (!node) {
+            value = evaluate(node.board);
+          } else {
+            value = rollout(node.board, this.rng, 120, this.leafEval);
+          }
+        } else {
+          // 非终局但没有可扩展着法时，使用当前行棋方视角的启发式值。
+          value = evaluate(node.board);
+        }
       }
-      // 3. 模拟
-      let value = rollout(node.board, this.rng, 120, this.leafEval);
-      // 4. 回传
-      while (node) {
-        node.visits++;
-        node.valueSum += value;
+
+      // 4. Backpropagation：模拟完成后沿整条路径回传。
+      let backpropNode = node;
+      while (backpropNode) {
+        backpropNode.visits++;
+        backpropNode.valueSum += value;
         value = -value;
-        node = node.parent;
+        backpropNode = backpropNode.parent;
       }
+      this.completedSimulations++;
     }
   }
 
@@ -580,7 +590,11 @@ export class MCTSEngine {
       qValues[mv] = child.visits ? -child.valueSum / child.visits : 0;
       total += child.visits;
     }
-    this.lastStats = { visits, qValues, total, branches: root.children.size };
+    this.lastStats = {
+      visits, qValues, total, branches: root.children.size,
+      requestedSimulations: this.simulations,
+      completedSimulations: this.completedSimulations,
+    };
 
     // 对外统一返回 (row, col)，与 Python 版一致（pass 返回 null）。
     // 之前返回的是棋盘索引，与 Python 的 (r,c) 语义不同，
@@ -592,7 +606,7 @@ export class MCTSEngine {
 
   search(board) {
     const root = this._makeRoot(board);
-    if (!root.children.size) return { move: null, root, stats: null };
+    if (!root.children.size) return this._finish(root);
     this._runSimulations(root, this.simulations);
     return this._finish(root);
   }
@@ -613,7 +627,7 @@ export class MCTSEngine {
    */
   async searchAsync(board, batchSize = 12) {
     const root = this._makeRoot(board);
-    if (!root.children.size) return { move: null, root, stats: null };
+    if (!root.children.size) return this._finish(root);
 
     let done = 0;
     while (done < this.simulations) {
