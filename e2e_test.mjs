@@ -47,7 +47,7 @@ const mctsInvariant = await page.evaluate(async () => {
   const terminalEngine = new MCTSEngine(1.5, 7, 3);
   const terminalResult = terminalEngine.search(terminal);
 
-  const forcedPass = new Board(9);
+  const forcedPass = new GoBoard(9);
   forcedPass.cells.fill(BLACK);
   forcedPass.cells[40] = 0; // 唯一气；黑方填入会自杀
   forcedPass.toPlay = BLACK;
