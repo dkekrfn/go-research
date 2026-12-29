@@ -11,7 +11,7 @@ MCTS 的价值符号最容易出错：rollout 返回的价值是"从某一方视
 
 import unittest
 
-from go_board import BLACK, WHITE, Board
+from go_board import BLACK, EMPTY, WHITE, Board
 from mcts import MCTSEngine, evaluate, evaluate_for, rollout
 
 
@@ -122,6 +122,55 @@ class TestSearchInvariants(unittest.TestCase):
         engine = MCTSEngine(simulations=60, seed=1)
         _, root = engine.search(b)
         self.assertEqual(sum(c.visits for c in root.children.values()), 60)
+
+    def test_completed_simulations_are_reported_exactly(self):
+        """实际完成次数、根节点访问次数与请求预算必须一致。"""
+        board = Board(9)
+        engine = MCTSEngine(simulations=37, seed=17)
+        _, root = engine.search(board)
+
+        self.assertEqual(engine.last_search_stats["requested_simulations"], 37)
+        self.assertEqual(engine.last_search_stats["completed_simulations"], 37)
+        self.assertEqual(
+            sum(child.visits for child in root.children.values()),
+            engine.last_search_stats["completed_simulations"],
+        )
+
+    def test_terminal_root_does_not_expand_or_claim_simulations(self):
+        """已经终局的根节点不应生成 pass 子节点，也不应虚报模拟次数。"""
+        board = Board(9)
+        board.consecutive_passes = 2
+        engine = MCTSEngine(simulations=11, seed=9)
+
+        move, root = engine.search(board)
+
+        self.assertIsNone(move)
+        self.assertEqual(root.children, {})
+        self.assertEqual(root.visits, 0)
+        self.assertEqual(engine.last_search_stats["requested_simulations"], 11)
+        self.assertEqual(engine.last_search_stats["completed_simulations"], 0)
+        self.assertEqual(engine.last_search_stats["total_simulations"], 0)
+
+    def test_forced_pass_to_terminal_still_completes_full_budget(self):
+        """仅剩 pass 的局面进入终局后，后续模拟也应逐次完成终局价值回传。"""
+        board = Board(9)
+        board.cells = [BLACK] * board.n
+        board.cells[board.idx(4, 4)] = EMPTY  # 唯一气；黑方填入会自杀
+        board.to_play = BLACK
+        board.consecutive_passes = 1
+        board._analysis = None
+
+        self.assertEqual(board.legal_move_indices(), [None])
+
+        engine = MCTSEngine(simulations=13, seed=5)
+        move, root = engine.search(board)
+
+        self.assertIsNone(move)
+        self.assertEqual(list(root.children), [None])
+        self.assertEqual(root.children[None].visits, 13)
+        self.assertEqual(root.visits, 13)
+        self.assertEqual(engine.last_search_stats["completed_simulations"], 13)
+        self.assertEqual(engine.last_search_stats["total_simulations"], 13)
 
     def test_search_actually_descends(self):
         """
