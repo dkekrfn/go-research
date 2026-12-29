@@ -37,6 +37,56 @@ page.on('response', (r) => {
 await page.goto(URL, { waitUntil: 'networkidle' });
 await page.waitForTimeout(1000);
 
+// --- 0. MCTS 终局与模拟预算不变量 ---
+console.log('[0] MCTS 终局与模拟预算');
+const mctsInvariant = await page.evaluate(async () => {
+  const { Board, MCTSEngine, BLACK } = await import('./go.js');
+
+  const terminal = new Board(9);
+  terminal.consecutivePasses = 2;
+  const terminalEngine = new MCTSEngine(1.5, 7, 3);
+  const terminalResult = terminalEngine.search(terminal);
+
+  const forcedPass = new Board(9);
+  forcedPass.cells.fill(BLACK);
+  forcedPass.toPlay = BLACK;
+  forcedPass.consecutivePasses = 1;
+  const syncEngine = new MCTSEngine(1.5, 13, 5);
+  const syncResult = syncEngine.search(forcedPass);
+  const syncChildVisits = [...syncResult.root.children.values()]
+    .reduce((sum, child) => sum + child.visits, 0);
+
+  const asyncEngine = new MCTSEngine(1.5, 13, 5);
+  const asyncResult = await asyncEngine.searchAsync(forcedPass, 3);
+  const asyncChildVisits = [...asyncResult.root.children.values()]
+    .reduce((sum, child) => sum + child.visits, 0);
+
+  return {
+    terminalMove: terminalResult.move,
+    terminalBranches: terminalResult.root.children.size,
+    terminalCompleted: terminalResult.stats?.completedSimulations,
+    syncMove: syncResult.move,
+    syncRequested: syncResult.stats?.requestedSimulations,
+    syncCompleted: syncResult.stats?.completedSimulations,
+    syncTotal: syncResult.stats?.total,
+    syncChildVisits,
+    asyncCompleted: asyncResult.stats?.completedSimulations,
+    asyncTotal: asyncResult.stats?.total,
+    asyncChildVisits,
+  };
+});
+check(mctsInvariant.terminalMove === null, '终局根节点不返回伪造着法');
+check(mctsInvariant.terminalBranches === 0, '终局根节点不扩展 pass 子节点');
+check(mctsInvariant.terminalCompleted === 0, '终局根节点完成模拟数为 0');
+check(mctsInvariant.syncMove === null, '仅剩 pass 的局面选择 pass');
+check(mctsInvariant.syncRequested === 13 && mctsInvariant.syncCompleted === 13,
+  `同步搜索准确完成 13 次（请求 ${mctsInvariant.syncRequested} / 完成 ${mctsInvariant.syncCompleted}）`);
+check(mctsInvariant.syncTotal === 13 && mctsInvariant.syncChildVisits === 13,
+  `同步搜索根分支访问数与完成数一致（${mctsInvariant.syncChildVisits}）`);
+check(mctsInvariant.asyncCompleted === 13 && mctsInvariant.asyncTotal === 13
+  && mctsInvariant.asyncChildVisits === 13,
+  `分批搜索准确完成 13 次（${mctsInvariant.asyncCompleted}，根访问 ${mctsInvariant.asyncChildVisits}）`);
+
 // --- 1. 遮罩层初始必须真正隐藏 ---
 console.log('[1] 遮罩层');
 const overlayInit = await page.evaluate(() => {
