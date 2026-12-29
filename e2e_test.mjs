@@ -49,8 +49,10 @@ const mctsInvariant = await page.evaluate(async () => {
 
   const forcedPass = new Board(9);
   forcedPass.cells.fill(BLACK);
+  forcedPass.cells[40] = 0; // 唯一气；黑方填入会自杀
   forcedPass.toPlay = BLACK;
   forcedPass.consecutivePasses = 1;
+  const forcedPassMoves = forcedPass.legalMoves();
   const syncEngine = new MCTSEngine(1.5, 13, 5);
   const syncResult = syncEngine.search(forcedPass);
   const syncChildVisits = [...syncResult.root.children.values()]
@@ -65,6 +67,7 @@ const mctsInvariant = await page.evaluate(async () => {
     terminalMove: terminalResult.move,
     terminalBranches: terminalResult.root.children.size,
     terminalCompleted: terminalResult.stats?.completedSimulations,
+    forcedPassMoves: forcedPassMoves.length,
     syncMove: syncResult.move,
     syncRequested: syncResult.stats?.requestedSimulations,
     syncCompleted: syncResult.stats?.completedSimulations,
@@ -78,6 +81,7 @@ const mctsInvariant = await page.evaluate(async () => {
 check(mctsInvariant.terminalMove === null, '终局根节点不返回伪造着法');
 check(mctsInvariant.terminalBranches === 0, '终局根节点不扩展 pass 子节点');
 check(mctsInvariant.terminalCompleted === 0, '终局根节点完成模拟数为 0');
+check(mctsInvariant.forcedPassMoves === 1, '测试局面确实只有 pass 合法');
 check(mctsInvariant.syncMove === null, '仅剩 pass 的局面选择 pass');
 check(mctsInvariant.syncRequested === 13 && mctsInvariant.syncCompleted === 13,
   `同步搜索准确完成 13 次（请求 ${mctsInvariant.syncRequested} / 完成 ${mctsInvariant.syncCompleted}）`);
