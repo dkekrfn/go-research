@@ -40,9 +40,9 @@ await page.waitForTimeout(1000);
 // --- 0. MCTS 终局与模拟预算不变量 ---
 console.log('[0] MCTS 终局与模拟预算');
 const mctsInvariant = await page.evaluate(async () => {
-  const { Board, MCTSEngine, BLACK } = await import('./go.js');
+  const { GoBoard, MCTSEngine, BLACK } = await import('./go.js');
 
-  const terminal = new Board(9);
+  const terminal = new GoBoard(9);
   terminal.consecutivePasses = 2;
   const terminalEngine = new MCTSEngine(1.5, 7, 3);
   const terminalResult = terminalEngine.search(terminal);
