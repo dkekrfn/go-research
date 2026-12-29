@@ -446,114 +446,101 @@ class MCTSEngine:
         self.last_search_stats: dict = {}
 
     def _expand(self, node: Node) -> None:
-        """展开节点：为所有合法着法建立子节点，先验概率取均匀分布。
-
-        ⚠️ **pass 的先验必须压低**，这是一个实测踩出来的坑。
-        pass（停一手）之后棋盘不变，所以它的子局面评估值恒定，
-        Q 值不会随访问次数下降。配合 PUCT 的探索项，
-        pass 分支会**吸走全部模拟次数**（实测 120 次模拟里 120 次都走 pass），
-        引擎直接躺平不动。
-
-        真实引擎（KataGo 等）也会限制 pass —— 开局不许 pass，
-        终局才允许。这里用同样的思路：给 pass 一个很小的先验，
-        让它只在别无选择时才被选中。
-        """
-        if node.children:
+        """展开非终局节点；终局节点没有后继着法。"""
+        if node.children or node.board.is_terminal():
             return
         moves = node.board.legal_move_indices()
-        n = len(moves)
-        if n == 0:
+        if not moves:
             return
         if self.prior_fn is not None:
             priors = self.prior_fn(node.board, moves)
-            # 先验漏掉任何合法着法都会让该分支的探索项变成 0，搜索直接塌缩。
-            # 与"能跑但很笨"的静默 bug 同性质，必须显式拦住。
             if set(priors) != set(moves):
                 raise ValueError("prior_fn 必须为每个合法着法（含 pass）提供先验")
         else:
             priors = {
-                m: (1.0 / n) * (0.05 if m is None else 1.0)
+                m: (1.0 / len(moves)) * (0.05 if m is None else 1.0)
                 for m in moves
             }
         for move in moves:
-            child_board = node.board.play(node.board.rowcol(move) if move is not None else None)
-            # 未指定神经网络先验时，pass 的先验压到普通着法的 1/20
-            move_prior = priors.get(move, 0.0)
-            child = Node(
+            child_board = node.board.play(
+                node.board.rowcol(move) if move is not None else None
+            )
+            node.children[move] = Node(
                 move=move,
                 board=child_board,
                 parent=node,
-                prior=move_prior,
+                prior=priors[move],
             )
-            node.children[move] = child
 
     def search(self, board: Board) -> tuple[tuple[int, int] | None, Node]:
         """
         对给定局面做 MCTS 搜索。
 
-        返回 (最佳着法, 根节点)。根节点的 children 的 visits 就是
-        "每个着法被评估了多少次"——这是展示 MCTS 搜索分布的关键数据。
+        completed_simulations 只统计真正完成价值回传的模拟。
+        正常非终局搜索中，根节点各孩子 visits 之和应等于该值。
         """
         root = Node(move=None, board=board.copy())
         self._expand(root)
+        completed = 0
 
-        if not root.children:
+        if root.board.is_terminal() or not root.children:
+            self.last_search_stats = {
+                "visits": {},
+                "requested_simulations": self.simulations,
+                "completed_simulations": 0,
+                "total_simulations": 0,
+                "q_values": {},
+            }
             return None, root
 
         for _ in range(self.simulations):
-            # --- 1. 选择 Selection ---
-            # 用 PUCT 从根一路走到叶节点。
-            # 关键点：这里的"未访问孩子"必须特殊处理 —— 它的 Q 未知，
-            # 但探索项 u 会因为分母 (1 + N_child) = 1 而偏大，
-            # 导致它在父节点还没积累足够统计量时就被反复选中，
-            # 搜索就停在浅层横向扩散。所以未访问的孩子要放在最后考虑。
+            # 1. Selection：走到未展开叶节点或终局节点。
             node = root
-            while True:
+            while node.children:
                 child = node.best_child(self.c_puct, self.rng)
                 if child is None:
                     break
                 node = child
-                # 走到一个尚未展开的节点就停下（它可能是刚选中的未访问分支）
-                if not node.children:
+                if node.board.is_terminal() or not node.children:
                     break
 
-            # --- 2. 扩展 Expansion ---
-            if not node.children:
-                self._expand(node)
+            # 2. Expansion / 3. Evaluation
+            if node.board.is_terminal():
+                # 终局节点不再扩展，也不再做随机 rollout。
+                value = score_terminal(node.board, node.board.to_play)
+            else:
                 if not node.children:
-                    # 死局（无处可下），无法展开，结束这次模拟
-                    break
-                # 展开后从孩子中选一个继续模拟。
-                # 这里用 PUCT 选而不是随机选：先验均匀时二者等价，
-                # 但一旦换成神经网络先验，PUCT 选择才是正确做法。
-                node = node.best_child(self.c_puct, self.rng)
+                    self._expand(node)
+                if node.children:
+                    node = node.best_child(self.c_puct, self.rng)
+                    value = rollout(
+                        node.board, self.rng, self.max_rollout_moves,
+                        self.leaf_eval, self.value_fn
+                    )
+                else:
+                    # 非终局但没有可扩展着法的防御性兜底。
+                    value = evaluate(node.board)
 
-            # --- 3. 模拟 Simulation ---
-            value = rollout(
-                node.board, self.rng, self.max_rollout_moves, self.leaf_eval, self.value_fn
-            )
-
-            # --- 4. 回传 Backpropagation ---
-            while node is not None:
-                node.visits += 1
-                # 价值从当前行棋方视角给，回传时逐层取反（父子行棋方相反）
-                node.value_sum += value
+            # 4. Backpropagation：每个已完成模拟必须完整回传。
+            backprop_node = node
+            while backprop_node is not None:
+                backprop_node.visits += 1
+                backprop_node.value_sum += value
                 value = -value
-                node = node.parent
+                backprop_node = backprop_node.parent
+            completed += 1
 
-        # 最终选子：访问次数最多的分支
         best = root.most_visited_child(self.rng)
-
-        # 记录搜索统计供可视化使用
         self.last_search_stats = {
             "visits": {str(m): c.visits for m, c in root.children.items()},
-            "total_simulations": self.simulations,
+            "requested_simulations": self.simulations,
+            "completed_simulations": completed,
+            "total_simulations": completed,
             "q_values": {
                 str(m): (-c.value_sum / c.visits) if c.visits else 0.0
                 for m, c in root.children.items()
             },
         }
-        # 对外统一返回 (row, col) 元组；pass 返回 None
         best_move = best.move
         if best_move is not None:
             best_move = root.board.rowcol(best_move)
