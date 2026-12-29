@@ -155,9 +155,12 @@ class TestSearchInvariants(unittest.TestCase):
         """仅剩 pass 的局面进入终局后，后续模拟也应逐次完成终局价值回传。"""
         board = Board(9)
         board.cells = [BLACK] * board.n
+        board.cells[board.idx(4, 4)] = 0  # 唯一气；黑方填入会自杀
         board.to_play = BLACK
         board.consecutive_passes = 1
         board._analysis = None
+
+        self.assertEqual(board.legal_move_indices(), [None])
 
         engine = MCTSEngine(simulations=13, seed=5)
         move, root = engine.search(board)
