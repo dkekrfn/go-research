@@ -110,13 +110,10 @@
     </details>
 
     <p class="section-lede" style="margin-top:2rem">
-      <strong>这张流程图就是围棋 AI 干活的顺序，没有例外。</strong>
-      区别只在两处，也就是图上标出来的两个格子：
-      第一步"选择"，AlphaGo 用策略网络给每个落点算概率（P(a) 不是均匀的），我用均匀分布；
-      第三步"模拟"到叶子，AlphaGo 用价值网络估胜率，我用手写公式。
-      换句话说，<strong>我的引擎就是一个把神经网络换成手写公式的 AlphaGo</strong>——
-      骨架一样，只在两个环节打了折扣。
-      第 06 节的实验要量的，就是这两个折扣各值多少棋力。
+      <strong>MCTS 是一种通用搜索框架，但不同围棋 AI 在搜索中使用的先验、叶子评估与训练方式并不相同。</strong>
+      本项目以均匀先验和手工启发式评估建立可解释的基线，并额外接入轻量 CNN，观察学习型策略先验与价值评估可能带来的变化。
+      这与 AlphaGo 的完整系统并不等同：AlphaGo 还结合了深度神经网络、自我对弈训练及更复杂的搜索机制。
+      因此，本项目定位为 MCTS/PUCT 围棋教学与实验原型，而不是 AlphaGo 的简化复刻。
     </p>
 
     <div class="explain-grid">
@@ -215,7 +212,7 @@
             <div><dt>手数</dt><dd id="info-moves">0</dd></div>
             <div><dt>AI 模拟次数</dt><dd id="info-sims">600</dd></div>
             <div><dt>AI 思考耗时</dt><dd id="info-time">—</dd></div>
-            <div><dt>AI 评估胜率</dt><dd id="info-eval">—</dd></div>
+            <div><dt>Top-1 访问占比</dt><dd id="info-eval">—</dd></div>
           </dl>
           <label class="slider-row">
             <span>AI 算力（模拟次数）</span>

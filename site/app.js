@@ -2055,41 +2055,8 @@ function fillWinRateStrip(data) {
 
 
 /* Hero preview: isolated legal-play demo. It never starts MCTS or touches GameController. */
-/* Desktop-only smooth scrolling. The RAF loop is visual/navigation-only and never touches MCTS. */
-function initLenisScroll() {
-  const desktop = window.matchMedia('(min-width: 768px)');
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let lenis = null, rafId = 0, disposed = false;
-  const stop = () => {
-    if (rafId) cancelAnimationFrame(rafId);
-    rafId = 0;
-    if (lenis) { lenis.destroy(); lenis = null; }
-  };
-  const start = async () => {
-    if (!desktop.matches || reduced.matches || lenis || disposed) return;
-    try {
-      const module = await import('https://cdn.jsdelivr.net/npm/lenis@1.3.32/+esm');
-      if (!desktop.matches || reduced.matches || disposed) return;
-      const Lenis = module.default || module.Lenis;
-      lenis = new Lenis({ duration: 1.05, smoothWheel: true, syncTouch: false });
-      const frame = (time) => {
-        if (!lenis) return;
-        lenis.raf(time);
-        rafId = requestAnimationFrame(frame);
-      };
-      rafId = requestAnimationFrame(frame);
-      window.__goResearchLenis = lenis;
-    } catch (error) {
-      console.warn('[research-site] Lenis unavailable; using native scrolling.', error);
-    }
-  };
-  const refresh = () => { stop(); start(); };
-  desktop.addEventListener?.('change', refresh);
-  reduced.addEventListener?.('change', refresh);
-  start();
-  window.addEventListener('pagehide', () => { disposed = true; stop(); }, { once: true });
-}
-
+/* Smooth scrolling is initialized once by motion.js. Keeping it out of app.js
+ * avoids two Lenis instances and two competing requestAnimationFrame loops. */
 function initHeroPreview() {
   const host = document.getElementById('hero-preview-board');
   const status = document.getElementById('hero-preview-status');
@@ -2300,7 +2267,6 @@ document.addEventListener('DOMContentLoaded', () => {
   safely('MCTS narrative', initMCTSNarrative);
   safely('Play focus', initPlayFocus);
   safely('Motion reveals', initMotionReveals);
-  safely('Lenis smooth scroll', initLenisScroll);
   safely('Changelog', fillChangelog);
   safely('Game controller', () => new GameController());
 });
