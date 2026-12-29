@@ -91,6 +91,38 @@ check(mctsInvariant.asyncCompleted === 13 && mctsInvariant.asyncTotal === 13
   && mctsInvariant.asyncChildVisits === 13,
   `分批搜索准确完成 13 次（${mctsInvariant.asyncCompleted}，根访问 ${mctsInvariant.asyncChildVisits}）`);
 
+// --- 0.1 标准单劫规则回归 ---
+console.log('[0.1] 标准单劫规则');
+const koInvariant = await page.evaluate(async () => {
+  const { GoBoard, BLACK, WHITE, EMPTY } = await import('./go.js');
+  const board = new GoBoard(9);
+  const idx = (r, c) => board.idx(r, c);
+  for (const [r, c] of [[3, 4], [5, 4], [4, 3]]) board.cells[idx(r, c)] = BLACK;
+  board.cells[idx(4, 4)] = WHITE;
+  for (const [r, c] of [[3, 5], [5, 5], [4, 6]]) board.cells[idx(r, c)] = WHITE;
+  board.toPlay = BLACK;
+  const capture = idx(4, 5);
+  const recapture = idx(4, 4);
+  const legalCapture = board.isLegal(capture);
+  const after = board.play(capture);
+  const immediateRecaptureLegal = after.isLegal(recapture);
+  const koPoint = after.koPoint;
+  const capturedStoneRemoved = after.cells[recapture] === EMPTY;
+  const capturingStonePresent = after.cells[capture] === BLACK;
+  const afterElsewhere = after.play(idx(0, 0));
+  return {
+    legalCapture, immediateRecaptureLegal, koPoint,
+    expectedKoPoint: recapture, capturedStoneRemoved, capturingStonePresent,
+    koClearedAfterOtherMove: afterElsewhere.koPoint === -1,
+  };
+});
+check(koInvariant.legalCapture, '标准劫形的提子着法合法');
+check(koInvariant.capturedStoneRemoved, '提子后目标白子被移除');
+check(koInvariant.capturingStonePresent, '提子后黑子留在劫点');
+check(koInvariant.koPoint === koInvariant.expectedKoPoint, 'koPoint 指向被提白子的原位置');
+check(!koInvariant.immediateRecaptureLegal, '禁止立即回提');
+check(koInvariant.koClearedAfterOtherMove, '其他着法后简单劫禁点解除');
+
 // --- 1. 遮罩层初始必须真正隐藏 ---
 console.log('[1] 遮罩层');
 const overlayInit = await page.evaluate(() => {
