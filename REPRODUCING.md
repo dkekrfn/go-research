@@ -64,7 +64,7 @@ python validate_results.py
 
 这两份 artifact 是 2026-12-31 的新实验记录，保留至 2027-01-30。技术报告的 4.8 节已记录本轮配置、结果和解释边界。
 
-**重要：** 这两份 artifact 目前仍是独立的补充实验记录，尚未替换仓库 `data_parts/` 中的历史分片，也未重建网站 `data.json`。因此，当前网站图表仍可能显示旧实验数据。正式发布前必须下载并核对 artifact，更新对应分片，再运行 `python build_site.py`、`python validate_results.py` 和完整 CI；不可只更新报告文字。
+**发布状态（2026-12-31 更新）：** 两份 artifact 已完成核对，并已替换 `data_parts/_part_policy_prior.json`、`data_parts/_part_value_net.json` 与 `data_parts/_part_featuresnr.json` 中对应的历史分片；`build_site.py` 已重新生成 `data.json`、`site/data.json`、内联页面数据及 `docs/`。发布数据提交：`0bb6d518a5e9a2f49802e86f8397d90dcf3c7322`。`validate_results.py` 在构建流程中通过。后续复现实验仍应保留新的 artifact 和旧分片来源说明，不要把不同采样口径的数据拼成连续趋势。
 
 
 ## 如何判断是不是同一份数据
