@@ -319,7 +319,7 @@ def main():
     print("=== 第 2 周（12/17）Q4：CNN 策略网络先验 ===")
     print("1) 自对弈采样（标签 = MCTS 访问分布）")
     samples = collect_policy_samples()
-    print("2) 训练 CNN 策略网络（留出 1 整局做测试）")
+    print("2) 训练 CNN 策略网络（留出 2 整局做测试）")
     net, losses, holdout = train_policy(samples)
     print(f"  留出局：{holdout}")
     print("3) 胜率对照：CNN 先验 vs 均匀先验")
