@@ -33,6 +33,19 @@ class TestBasicRules(unittest.TestCase):
         # 原棋盘不能被修改
         self.assertEqual(self.b.cells[self.b.idx(4, 4)], EMPTY)
 
+    def test_out_of_bounds_indices_and_coordinates_are_rejected(self):
+        b = Board(9)
+        self.assertFalse(b.is_legal(-1))
+        self.assertFalse(b.is_legal(b.n))
+        with self.assertRaises(ValueError):
+            b.idx(-1, 0)
+        with self.assertRaises(ValueError):
+            b.idx(0, b.size)
+        with self.assertRaises(ValueError):
+            b.play((-1, 0))
+        with self.assertRaises(ValueError):
+            b.play((0, b.size))
+
     def test_occupied_point_illegal(self):
         b2 = self.b.play((4, 4))
         self.assertFalse(b2.is_legal(b2.idx(4, 4)))
