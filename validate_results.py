@@ -46,22 +46,37 @@ def main():
         shard_count += 1
     require(shard_count > 0, f"检查了 {shard_count} 个实验数据分片")
 
+    def completed_count(row):
+        return int(row.get("completed_games", row["games"]))
+
     checks = [
         ("win_rate_vs_random", "mcts_wins"),
         ("win_rate", "mcts_wins"),
     ]
     for section, wins_key in checks:
         row = root_data[section]
-        wins, games = row[wins_key], row["games"]
-        require(len(row.get("detail", [])) == games,
-                f"{section} 明细局数与 games={games} 一致")
-        require(close(row["win_rate"], wins / games),
-                f"{section} 胜率与 {wins}/{games} 一致")
+        wins, requested = row[wins_key], row["games"]
+        completed = completed_count(row)
+        require(0 <= completed <= requested,
+                f"{section} 完成局数不超过请求局数")
+        require(len(row.get("detail", [])) == requested,
+                f"{section} 明细局数与请求局数={requested} 一致")
+        if row.get("detail") and "completed" in row["detail"][0]:
+            observed = sum(1 for game in row["detail"] if game.get("completed"))
+            require(observed == completed,
+                    f"{section} 明细中的完成局数与汇总一致")
+        expected_rate = wins / completed if completed else 0.0
+        require(close(row["win_rate"], expected_rate),
+                f"{section} 胜率与 {wins}/{completed} 完成局一致")
 
     scaling = root_data["scaling"]["points"]
     for point in scaling:
-        require(close(point["win_rate"], point["wins"] / point["games"]),
-                f"算力档 {point['simulations']} 的胜率与战绩一致")
+        completed = completed_count(point)
+        require(0 <= completed <= point["games"],
+                f"算力档 {point['simulations']} 完成局数不超过请求局数")
+        expected_rate = point["wins"] / completed if completed else 0.0
+        require(close(point["win_rate"], expected_rate),
+                f"算力档 {point['simulations']} 胜率与完成局战绩一致")
 
     for section, wins_key in (("policy_prior", "cnn_wins"), ("value_net", "value_net_wins")):
         row = root_data[section]["match"]
