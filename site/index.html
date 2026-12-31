@@ -19,11 +19,11 @@
       围棋国手
     </a>
     <div class="nav-links">
-      <a href="#howsearch">它怎么想</a>
-      <a href="#why-us">产品优势</a>
-      <a href="#play">你来下一子</a>
-      <a href="#takeaway">带它走</a>
-      <a href="#technical-report">完整报告</a>
+      <a href="#thesis">研究问题</a>
+      <a href="#whysearch">系统与算法</a>
+      <a href="#play">在线对弈</a>
+      <a href="#results">实验结果</a>
+      <a href="#limits">局限与报告</a>
       <a href="https://github.com/dkekrfn/go-research" target="_blank" rel="noopener">GitHub ↗</a>
     </div>
   </div>
@@ -33,13 +33,12 @@
 <div class="hero-opening-stone" aria-hidden="true"></div>
 <svg class="hero-opening-grid" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g><path style="--line-order:0" d="M450 450H800 M450 450H100"/><path style="--line-order:0" d="M450 450V800 M450 450V100"/><path style="--line-order:1" d="M450 362.5H800 M450 362.5H100"/><path style="--line-order:1" d="M362.5 450V800 M362.5 450V100"/><path style="--line-order:2" d="M450 537.5H800 M450 537.5H100"/><path style="--line-order:2" d="M537.5 450V800 M537.5 450V100"/><path style="--line-order:3" d="M450 275H800 M450 275H100"/><path style="--line-order:3" d="M275 450V800 M275 450V100"/><path style="--line-order:4" d="M450 625H800 M450 625H100"/><path style="--line-order:4" d="M625 450V800 M625 450V100"/><path style="--line-order:5" d="M450 187.5H800 M450 187.5H100"/><path style="--line-order:5" d="M187.5 450V800 M187.5 450V100"/><path style="--line-order:6" d="M450 712.5H800 M450 712.5H100"/><path style="--line-order:6" d="M712.5 450V800 M712.5 450V100"/><path style="--line-order:7" d="M450 100H800 M450 100H100"/><path style="--line-order:7" d="M100 450V800 M100 450V100"/><path style="--line-order:8" d="M450 800H800 M450 800H100"/><path style="--line-order:8" d="M800 450V800 M800 450V100"/></g></svg>
 <div class="hero-inner hero-inner--cinematic">
-<div class="hero-copy"><p class="eyebrow">人工智能概论 · 大作业 · 第三篇 32</p><h1>看得见 AI 思考过程的围棋人机</h1><p class="lede">别再只看 AI 落子。打开网页就能下，它每一步在权衡什么，全画给你看。</p><div class="hero-actions"><a class="btn btn--primary" href="#play">开一局</a><a class="hero-secondary" href="#howsearch">向下滚动，先看它怎么想</a></div><div class="hero-note"><span class="pill">先体验，再看证据</span><p>无需安装。先亲手下一局；完整实验、数据口径与研究结论统一收录在页面末尾的 PDF 报告中。</p></div></div>
+<div class="hero-copy"><p class="eyebrow">人工智能概论 · 大作业 · 第三篇 32</p><h1>看得见 AI 思考过程的围棋人机</h1><p class="lede">别再只看 AI 落子。打开网页就能下，它每一步在权衡什么，全画给你看。</p><div class="hero-actions"><a class="btn btn--primary" href="#play">开一局</a><a class="hero-secondary" href="#thesis">先看研究问题与实验</a></div><div class="hero-note"><span class="pill">可运行原型 · 可复查实验</span><p>从研究问题、搜索算法到对照实验，展示一个 9×9 围棋 AI 原型如何实现、测试与分析。</p></div></div>
 <div class="hero-preview-wrap"><div class="hero-preview-heading"><span class="live-dot"></span>随机落子演示 <span class="hero-preview-label">9 × 9 · 非 AI 搜索</span></div><div class="hero-preview-board" id="hero-preview-board" role="img" aria-label="随机合法着法演示棋盘，不代表 AI 搜索结果"></div><div class="hero-preview-foot"><span id="hero-preview-status">准备开始</span><span>独立棋盘 · 随机合法着法，不运行 MCTS</span></div></div>
 <div class="hero-stats" aria-label="研究数据概览"><div class="stat"><div class="stat-value" id="stat-winrate">—</div><div class="stat-label">MCTS 对纯随机对手胜率</div></div><div class="stat"><div class="stat-value" id="stat-snr">—</div><div class="stat-label">叶子值信噪比：rollout 10 → 120</div></div><div class="stat"><div class="stat-value" id="stat-tests">33</div><div class="stat-label">单元测试通过（规则 20 + 引擎 13）</div></div><div class="stat"><div class="stat-value" id="stat-branches">—</div><div class="stat-label">开局根节点候选分支</div></div></div>
 </div><a class="hero-scroll-cue" href="#howsearch" aria-label="向下滚动到它怎么想"><span></span><small>SCROLL TO EXPLORE</small></a></header>
 
 <main>
-<div class="act-divider act-divider--one"><span>第一幕</span><h2>它怎么想</h2><p>把搜索过程拆开，让 AI 的每一步决策都看得见。</p></div>
 <!-- ============ 01 MCTS 工作原理 ============ -->
 <section class="section" id="howsearch">
   <div class="section-inner">
@@ -98,7 +97,7 @@
         <div class="mcts-story-copy" aria-live="polite">
           <span class="story-step-kicker">SEARCH / LIVE</span>
           <h3>滚动，观察搜索循环</h3>
-          <p>示意动画解释四步流程；真实访问百分比会在第三幕实际对弈后同步到这里。</p>
+          <p>示意动画解释四步流程；真实访问百分比会在在线对弈后同步到这里。</p>
           <div class="mcts-story-stats" aria-live="polite">等待真实对弈搜索数据…</div>
         <article class="mcts-story-step" data-story-step="1"><span>① 选</span><h3>挑一个值得研究的方向</h3><p>沿搜索树选择值得继续探索的分支。</p></article>
         <article class="mcts-story-step" data-story-step="2"><span>② 展</span><h3>落子，推演新局面</h3><p>扩展叶节点，把新局面加入搜索树。</p></article>
@@ -131,12 +130,11 @@
   </div>
 </section>
 
-<div class="act-two-block">
-  <div class="act-two-heading"><span class="act-two-label">第二幕</span><strong>产品优势：打开即用、过程可视、支持互动，研究资料可查</strong></div>
+<div class="project-overview-block">
   <section class="section section--alt" id="why-us">
   <div class="section-inner">
-    <div class="section-head"><span class="section-num">02</span><h2>我们的产品优势</h2></div>
-    <p class="section-lede">我们把对弈、观察、实验和资料查阅整合在一个网页里，让学习者不必配置环境，也能直接上手、主动探索。</p>
+    <div class="section-head"><span class="section-num">PROJECT</span><h2>项目实现概览</h2></div>
+    <p class="section-lede">项目将规则内核、MCTS 搜索、评估模块、浏览器对弈与实验记录整合在一起；以下概览只描述已经实现并可从页面或仓库检查的能力。</p>
     <div class="value-grid value-grid--four">
       <article class="value-card"><span class="value-kicker">01 / 过程透明</span><h3>看见 AI 怎么想</h3><p>棋盘、候选落点、访问次数与热力分布同步呈现，重要信息不藏在后台，也不必靠猜测理解结果。</p></article>
       <article class="value-card"><span class="value-kicker">02 / 即开即用</span><h3>不用安装复杂环境</h3><p>无需安装或配置开发环境，打开网页即可开始对弈；中文界面把操作、说明和观察结果放在同一处。</p></article>
@@ -149,12 +147,11 @@
   </section>
 </div>
 
-<div class="act-divider act-divider--three"><span>第三幕</span><h2>你来下一子</h2><p>亲自落子，调节算力，观察搜索如何回应你的选择。</p></div>
 <!-- ============ 可玩棋盘 ============ -->
 <section class="section section--alt" id="play">
   <div class="section-inner">
     <div class="section-head play-title">
-      <span class="section-num">03 / PLAY</span>
+      <span class="section-num">LIVE / PLAY</span>
       <h2>你来下一子——它每步都想给你看</h2>
     </div>
 
@@ -262,10 +259,9 @@
   </div>
 </section>
 
-<div class="act-divider act-divider--four"><span>第四幕</span><h2>带它走</h2><p>把一次对弈带回课堂、棋桌与自己的探索。</p></div>
 <section class="section section--alt" id="takeaway">
   <div class="section-inner">
-    <div class="section-head"><span class="section-num">04</span><h2>谁在用它</h2></div>
+    <div class="section-head"><span class="section-num">SCOPE</span><h2>项目定位与方法边界</h2></div>
     <div class="takeaway-grid">
       <div><h3>AI 课的学生</h3><p>学完“围棋国手”那一节，来这里亲手验证。</p></div>
       <div><h3>围棋爱好者</h3><p>想知道 AI 为什么这样下，来开一局看热力图。</p></div>
@@ -309,8 +305,8 @@
 </section>
 
 
-<details class="research-appendix" id="research-appendix" ontoggle="if(this.open) requestAnimationFrame(() => window.dispatchEvent(new Event('resize')))">
-  <summary><span class="research-appendix-kicker">研究附录</span><span class="research-appendix-title">完整研究资料</span><small>实验对比 · 研究问题 · 技术脉络 · 完整数据 · 参考资料</small><span class="research-appendix-action">展开查看 <span aria-hidden="true">↓</span></span></summary>
+<details class="research-appendix" id="research-appendix" open ontoggle="if(this.open) requestAnimationFrame(() => window.dispatchEvent(new Event('resize')))">
+  <summary><span class="research-appendix-kicker">RESEARCH CONTENT</span><span class="research-appendix-title">研究过程与实验资料</span><small>研究问题 · 算法原理 · 实验方法 · 数据分析 · 局限与参考资料</small><span class="research-appendix-action">折叠研究内容 <span aria-hidden="true">↑</span></span></summary>
   <div class="research-appendix-content">
 
 
