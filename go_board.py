@@ -304,6 +304,8 @@ class Board:
         性能说明：规则 1、2 已在 _analyze() 里预算成查表（legal_no_rep），
         这里只做剩余的两项判断，所以是 O(1)。
         """
+        if self.is_terminal():
+            return False
         if not isinstance(i, int) or not 0 <= i < self.n:
             return False
         if self.cells[i] != EMPTY:
@@ -331,6 +333,8 @@ class Board:
         列出全部合法着法。列表中的 None 代表"停一手"(pass)。
         朴素但清晰的完整实现（用于测试与教学演示）。
         """
+        if self.is_terminal():
+            return []
         return [self.rowcol(i) for i in self.legal_move_indices() if i is not None] + [None]
 
     def legal_move_indices(self) -> list[int | None]:
@@ -340,6 +344,8 @@ class Board:
         一次遍历搞定：合法性表在 _analyze() 里已经预算好，
         这里只补上「劫禁止点」和「重复局面」两条（后者只在真实对局开启）。
         """
+        if self.is_terminal():
+            return []
         info = self._analyze()
         legal_no_rep = info["legal_no_rep"]
         ko = self.ko_point
@@ -374,6 +380,8 @@ class Board:
         """
         落子并返回新棋盘（不修改原棋盘）。action 为 None 表示停一手。
         """
+        if self.is_terminal():
+            raise ValueError("对局已经终局，不能继续落子或停一手")
         if action is None:
             new = self.copy()
             new.to_play = self._opponent(self.to_play)
