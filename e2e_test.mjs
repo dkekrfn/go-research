@@ -570,10 +570,8 @@ const actVisibility = await page.evaluate(() => {
       document.querySelector('#alphachip .case-h3')?.textContent.includes('芯片布局'),
     reportPdf: document.querySelector('#technical-report a[download]')?.getAttribute('href') || '',
     navLabels: [...document.querySelectorAll('.nav-links a[href^="#"]')].map(a => a.textContent.trim()),
-    navTargetsVisible: [...document.querySelectorAll('.nav-links a[href^="#"]')].every(a => {
-      const target = document.querySelector(a.getAttribute('href'));
-      return !!target && !target.closest('details:not([open])');
-    }),
+    navTargetsPresent: [...document.querySelectorAll('.nav-links a[href^="#"]')].every(a =>
+      !!document.querySelector(a.getAttribute('href'))),
   };
 });
 check(actVisibility.legacyDividersRemoved, '旧四幕分隔与过时章节编号已从主阅读层移除');
@@ -582,11 +580,17 @@ check(actVisibility.researchOrderValid && actVisibility.conclusionAfterArchive, 
 check(actVisibility.deepDivesCollapsed && actVisibility.deepDiveContentRetained, '技术时间线与 AlphaChip 长案例默认折叠但完整保留');
 check(JSON.stringify(actVisibility.navLabels) === JSON.stringify(['项目概览','决策机制','交互演示','研究实验','工程与报告','结论与应用']), '主导航精简为六个项目阅读入口');
 check(actVisibility.report, '页面末尾完整报告入口可见');
-check(await page.locator('#data-version-note').isVisible(), 'CNN 与特征 SNR 本轮重跑口径说明可见');
+await page.locator('#research-appendix').evaluate(el => { el.open = true; });
+check(await page.locator('#data-version-note').isVisible(), '展开研究档案后 CNN 与特征 SNR 本轮重跑口径说明可见');
 check((await page.locator('#thesis').textContent()).includes('本轮已重跑'), 'Q4/Q5 状态明确标注本轮已重跑');
-check(actVisibility.navTargetsVisible, '主导航所有章节入口均指向可见内容');
-check(actVisibility.appendixOpen && actVisibility.researchContained, '研究问题、实验和工程章节默认展开且保留在研究内容区');
+check(actVisibility.navTargetsPresent, '主导航所有章节入口均有对应内容目标');
+check(!actVisibility.appendixOpen && actVisibility.researchContained, '研究内容默认收起但完整保留在档案入口内');
 check(actVisibility.reportPdf.endsWith('reports/go-research-technical-report.pdf'), '完整 PDF 下载入口指向报告文件');
+
+// Navigation into a collapsed archive must reveal it before scrolling to the target.
+await page.locator('.nav-links a[href="#thesis"]').click();
+await page.waitForFunction(() => document.querySelector('#research-appendix')?.open === true);
+check(await page.locator('#thesis').isVisible(), '点击研究导航会自动展开档案并定位到研究问题');
 
 const disclosureState = await page.evaluate(() => ({
   candidateClosed: !document.querySelector('.mcts-demo-disclosure')?.open,
