@@ -654,8 +654,7 @@ const mobileState = await mobilePage.evaluate(() => {
       return r.right > width + 1 || r.left < -1;
     }))
     .sort((a,b) => Math.max(b.right-width, -b.left)-Math.max(a.right-width, -a.left))
-    .slice(0, 12)
-    .map(x => ({ tag:x.el.tagName, id:x.el.id, className:String(x.el.className).slice(0,100), left:x.left, right:x.right, width:x.width }));
+    .slice(0, 12);
   return {
     pin: getComputedStyle(document.querySelector('.mcts-story-pin')).position,
     overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -667,7 +666,7 @@ const mobileState = await mobilePage.evaluate(() => {
       return { tag:el.tagName, id:el.id, className:String(el.className).slice(0,80), left:Math.round(r.left), right:Math.round(r.right), width:Math.round(r.width), scrollWidth:el.scrollWidth, clientWidth:el.clientWidth, overflowX:getComputedStyle(el).overflowX };
     }),
     offenders: offenders.map(x => ({
-      ...x,
+      tag:x.el.tagName, id:x.el.id, className:String(x.el.className).slice(0,100), left:x.left, right:x.right, width:x.width,
       ancestors: (() => { const a=[]; let p=x.el.parentElement; while(p && a.length<5){ const r=p.getBoundingClientRect(); a.push({tag:p.tagName,id:p.id,className:String(p.className).slice(0,60),left:Math.round(r.left),right:Math.round(r.right),overflowX:getComputedStyle(p).overflowX,scrollWidth:p.scrollWidth,clientWidth:p.clientWidth}); p=p.parentElement; } return a; })()
     })),
   };
