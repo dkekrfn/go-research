@@ -4,7 +4,7 @@
 
 ## 环境
 
-- Python 3.11+（当前记录数据由 Python 3.13 运行）
+- Python 3.11+。历史记录数据由 Python 3.13 运行；GitHub Actions 手动复现实验固定使用 Python 3.11。两者的运行环境会分别写入新结果的 `run_metadata`，比较结果时应保留这一差异。
 - 项目主要实验代码使用 Python 标准库；PDF 报告构建另需 `reportlab` 与 `markdown`
 - 不需要下载职业棋谱或外部模型权重
 
@@ -42,6 +42,17 @@ python validate_results.py
 | 特征级 SNR | 40 条独立随机自对弈轨迹（每条最多 300 手）各抽取 1 个局面；每局面 8 条 rollout 轨迹、重复测量 | `experiment_feature_snr.py` 中各采样函数的 seed 默认值；总配置写入 `data_parts/_part_featuresnr.json` |
 
 以上种子是脚本中的默认/显式种子入口。历史数据文件没有为每个子实验单独序列化完整 seed manifest，因此不能仅凭历史 `data.json` 证明每个随机流。新运行会写入 `run_metadata`，记录 UTC 时间、Git commit、完整 Python 版本、解释器实现、平台信息、参数和 seed manifest；策略网络、价值网络也会在各自 config 中保留关键随机种子。历史结果不会被追溯补写种子，避免把当前默认值误当成历史真实运行配置。
+
+## GitHub Actions 手动复现实验
+
+仓库提供两项手动工作流，适合在不占用本地设备的情况下重跑当前版本实验：
+
+- [CNN 策略与价值网络](https://github.com/dkekrfn/go-research/actions/workflows/run-cnn-experiments.yml)：选择 `policy`、`value` 或 `both`。默认运行两项，依次执行策略网络和价值网络实验。
+- [特征级 SNR](https://github.com/dkekrfn/go-research/actions/workflows/run-feature-snr.yml)：默认使用 40 个独立轨迹局面和种子 `20261217`。
+
+工作流均从触发时的仓库提交运行，并将 JSON 结果作为 GitHub Actions artifact 保存 30 天。CNN 工作流上传两个数据分片和原始日志；SNR 工作流上传单个结果 JSON。
+
+**注意：** artifact 不会自动覆盖仓库中的历史数据，也不会自动更新网站或技术报告。下载结果后，应先核对其中的 `run_metadata`、配置、样本量和完成局数，再有选择地更新 `data_parts/`，运行 `python build_site.py` 与 `python validate_results.py`，并人工审阅报告中的解释和局限。历史结果应保留版本说明，不要静默替换。
 
 ## 如何判断是不是同一份数据
 
