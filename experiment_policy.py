@@ -37,6 +37,7 @@ from cnn import SmallCNN
 from go_board import BLACK, WHITE, Board
 from mcts import MCTSEngine
 from experiments import BOARD_SIZE, KOMI, ROLLOUT_MAIN, play_game
+from run_metadata import build_run_metadata
 
 
 # ---------------------------------------------------------------------------
@@ -342,7 +343,31 @@ def main():
             "cnn": "3x9x9 -> conv3x3(8,tanh) -> 1x1(1) -> masked softmax",
             "pass_prior_discount": 0.05,
             "policy_target": "non-pass visits normalized over 81 board points; pass excluded",
+            "seed_manifest": {
+                "self_play_base_seed": 3000,
+                "training_and_shuffle_seed": 42,
+                "match_base_seed": 4000,
+                "efficiency_base_seed": 5000,
+                "reference_base_seed": 9000,
+            },
         },
+        "run_metadata": build_run_metadata(
+            seed_manifest={
+                "self_play_base_seed": 3000,
+                "training_and_shuffle_seed": 42,
+                "match_base_seed": 4000,
+                "efficiency_base_seed": 5000,
+                "reference_base_seed": 9000,
+            },
+            parameters={
+                "train_games": TRAIN_GAMES,
+                "snapshots_per_game": SNAPSHOTS_PER_GAME,
+                "label_simulations": SIM_LABEL,
+                "match_games": MATCH_GAMES,
+                "epochs": EPOCHS,
+                "learning_rate": LR,
+            },
+        ),
         "train": {
             "samples": len(samples),
             "initial_loss": losses[0],
