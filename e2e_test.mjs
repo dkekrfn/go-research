@@ -46,6 +46,10 @@ const mctsInvariant = await page.evaluate(async () => {
   terminal.consecutivePasses = 2;
   const terminalEngine = new MCTSEngine(1.5, 7, 3);
   const terminalResult = terminalEngine.search(terminal);
+  let terminalMoveThrows = false;
+  try { terminal.play(40); } catch (error) { terminalMoveThrows = true; }
+  const terminalLegalMoves = terminal.legalMoves();
+  const terminalPointLegal = terminal.isLegal(40);
 
   const forcedPass = new GoBoard(9);
   forcedPass.cells.fill(BLACK);
@@ -67,6 +71,9 @@ const mctsInvariant = await page.evaluate(async () => {
     terminalMove: terminalResult.move,
     terminalBranches: terminalResult.root.children.size,
     terminalCompleted: terminalResult.stats?.completedSimulations,
+    terminalMoveThrows,
+    terminalLegalMoves: terminalLegalMoves.length,
+    terminalPointLegal,
     forcedPassMoves: forcedPassMoves.length,
     syncMove: syncResult.move,
     syncRequested: syncResult.stats?.requestedSimulations,
@@ -81,6 +88,9 @@ const mctsInvariant = await page.evaluate(async () => {
 check(mctsInvariant.terminalMove === null, '终局根节点不返回伪造着法');
 check(mctsInvariant.terminalBranches === 0, '终局根节点不扩展 pass 子节点');
 check(mctsInvariant.terminalCompleted === 0, '终局根节点完成模拟数为 0');
+check(mctsInvariant.terminalMoveThrows, '终局后规则内核拒绝继续落子');
+check(mctsInvariant.terminalLegalMoves === 0, '终局后合法着法列表为空');
+check(!mctsInvariant.terminalPointLegal, '终局后单点合法性判断为 false');
 check(mctsInvariant.forcedPassMoves === 1, '测试局面确实只有 pass 合法');
 check(mctsInvariant.syncMove === null, '仅剩 pass 的局面选择 pass');
 check(mctsInvariant.syncRequested === 13 && mctsInvariant.syncCompleted === 13,
