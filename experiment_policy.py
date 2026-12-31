@@ -36,7 +36,7 @@ import time
 from cnn import SmallCNN
 from go_board import BLACK, WHITE, Board
 from mcts import MCTSEngine
-from experiments import BOARD_SIZE, KOMI, ROLLOUT_MAIN
+from experiments import BOARD_SIZE, KOMI, ROLLOUT_MAIN, play_game
 
 
 # ---------------------------------------------------------------------------
@@ -205,10 +205,11 @@ def play_match(
     sims: int = SIM_SAMPLE,
     base_seed: int = 4000,
 ):
-    """CNN 先验 vs 均匀先验，黑白各半。返回逐局明细与胜率。"""
+    """CNN 先验 vs 均匀先验；复用统一对局终局与截断判定。"""
     prior_fn = lambda board, moves: net.legal_priors(board, moves)
     details = []
     cnn_wins = 0
+    completed_games = 0
 
     for g in range(games):
         cnn_is_black = (g % 2 == 0)
@@ -218,38 +219,37 @@ def play_match(
             WHITE: MCTSEngine(simulations=sims, max_rollout_moves=ROLLOUT_MAIN, seed=base_seed + g * 2 + 1,
                               prior_fn=prior_fn if not cnn_is_black else None),
         }
-        board = Board(BOARD_SIZE)
-        t0 = time.perf_counter()
-        moves = 0
-        for _ in range(200):
-            if board.is_terminal() or board.is_exhausted():
-                break
-            action, _ = mk_engines[board.to_play].search(board)
-            board = board.play(action)
-            moves += 1
-        b, w = board.score(KOMI)
-        winner = "black" if b > w else ("white" if w > b else "draw")
-        cnn_win = (winner == "black") == cnn_is_black if winner != "draw" else False
-        cnn_wins += int(cnn_win)
+        result = play_game(mk_engines[BLACK], mk_engines[WHITE], size=BOARD_SIZE, komi=KOMI)
+        winner = result.winner
+        cnn_win = result.completed and winner == ("black" if cnn_is_black else "white")
+        if result.completed:
+            completed_games += 1
+            cnn_wins += int(cnn_win)
         details.append({
             "game": g + 1,
             "cnn_color": "black" if cnn_is_black else "white",
             "winner": winner,
             "cnn_win": cnn_win,
-            "black_score": b,
-            "white_score": w,
-            "moves": moves,
-            "seconds": round(time.perf_counter() - t0, 2),
+            "black_score": result.black_score,
+            "white_score": result.white_score,
+            "moves": result.moves,
+            "seconds": round(result.seconds, 2),
+            "completed": result.completed,
+            "termination_reason": result.termination_reason,
         })
-        print(f"  对局 {g+1}/{games}: CNN({'黑' if cnn_is_black else '白'}) {'胜' if cnn_win else '负'} "
-              f"黑{b:.1f}:白{w:.1f} {moves}手 {details[-1]['seconds']}s")
+        status = "未完成" if not result.completed else ("胜" if cnn_win else "负")
+        print(f"  对局 {g+1}/{games}: CNN({'黑' if cnn_is_black else '白'}) {status} "
+              f"黑{result.black_score:.1f}:白{result.white_score:.1f} {result.moves}手 {result.seconds:.2f}s")
 
+    win_rate = cnn_wins / completed_games if completed_games else 0.0
     return {
         "simulations": sims,
         "games": games,
+        "completed_games": completed_games,
+        "incomplete_games": games - completed_games,
         "cnn_wins": cnn_wins,
-        "win_rate": cnn_wins / games,
-        "ci95_lower": clopper_pearson_lower(cnn_wins, games),
+        "win_rate": win_rate,
+        "ci95_lower": clopper_pearson_lower(cnn_wins, completed_games),
         "detail": details,
     }
 
