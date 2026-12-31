@@ -59,6 +59,8 @@ class GameResult:
     moves: int
     seconds: float
     move_log: list = field(default_factory=list)
+    completed: bool = True
+    termination_reason: str = "terminal"
 
 
 def play_game(
@@ -83,8 +85,10 @@ def play_game(
     t0 = time.perf_counter()
     move_log = []
 
+    termination_reason = None
     for _ in range(max_moves):
         if board.is_terminal():
+            termination_reason = "terminal"
             break
 
         # 停手规则（必须固定并写进评估口径）：
@@ -96,6 +100,7 @@ def play_game(
         if board.is_exhausted():
             board = board.play(None)
             board = board.play(None)  # 双方各停一手 -> 终局
+            termination_reason = "exhausted"
             break
 
         engine = black_engine if board.to_play == BLACK else white_engine
@@ -114,9 +119,15 @@ def play_game(
             print(board.to_ascii())
             print()
 
+    if termination_reason is None:
+        termination_reason = "terminal" if board.is_terminal() else "move_limit"
+    completed = termination_reason in ("terminal", "exhausted")
+
     elapsed = time.perf_counter() - t0
     black_score, white_score = board.score(komi)
-    if black_score > white_score:
+    if not completed:
+        winner = "incomplete"
+    elif black_score > white_score:
         winner = "black"
     elif white_score > black_score:
         winner = "white"
@@ -132,6 +143,8 @@ def play_game(
         moves=board.move_number,
         seconds=elapsed,
         move_log=move_log,
+        completed=completed,
+        termination_reason=termination_reason,
     )
 
 
@@ -216,8 +229,9 @@ def experiment_win_rate(
         res = play_game(black, white, size=size)
         # 注意：res.winner 是 'black'/'white' 字符串，引擎方颜色也要转成字符串再比
         mcts_won = res.winner == ("black" if mcts_is_black else "white")
-        total += 1
-        mcts_wins += 1 if mcts_won else 0
+        if res.completed:
+            total += 1
+            mcts_wins += 1 if mcts_won else 0
 
         print(
             f"  局{g+1}: MCTS执{'黑' if mcts_is_black else '白'} "
@@ -233,6 +247,8 @@ def experiment_win_rate(
             "white_score": res.white_score,
             "moves": res.moves,
             "seconds": round(res.seconds, 2),
+            "completed": res.completed,
+            "termination_reason": res.termination_reason,
         })
 
     win_rate = mcts_wins / total if total else 0.0
@@ -240,7 +256,9 @@ def experiment_win_rate(
 
     return {
         "simulations": simulations,
-        "games": total,
+        "games": games,
+        "completed_games": total,
+        "incomplete_games": games - total,
         "opponent": opponent,
         "rollout": rollout,
         "mcts_wins": mcts_wins,
@@ -273,6 +291,7 @@ def experiment_scaling(
 
     for sims in sim_counts:
         wins = 0
+        completed_games = 0
         for g in range(games):
             mcts_is_black = (g % 2 == 0)
             mcts = MCTSEngine(
@@ -281,10 +300,12 @@ def experiment_scaling(
             base = _make_opponent(opponent, seed + 500 + g)
             black, white = (mcts, base) if mcts_is_black else (base, mcts)
             res = play_game(black, white, size=size)
-            if res.winner == ("black" if mcts_is_black else "white"):
-                wins += 1
-        rate = wins / games
-        rows.append({"simulations": sims, "games": games, "wins": wins, "win_rate": rate})
+            if res.completed:
+                completed_games += 1
+                if res.winner == ("black" if mcts_is_black else "white"):
+                    wins += 1
+        rate = wins / completed_games if completed_games else 0.0
+        rows.append({"simulations": sims, "games": games, "completed_games": completed_games, "incomplete_games": games - completed_games, "wins": wins, "win_rate": rate})
         print(f"  模拟 {sims:>4} 次 -> 胜率 {wins}/{games} = {rate:.0%}")
 
     return {"points": rows, "opponent": opponent, "rollout": rollout}
@@ -372,6 +393,7 @@ def experiment_leaf_eval(
         for leaf in ("heuristic", "score"):
             for sims in (60, 200):
                 wins = 0
+                completed_games = 0
                 for g in range(games):
                     mcts_is_black = (g % 2 == 0)
                     mcts = MCTSEngine(
@@ -383,14 +405,18 @@ def experiment_leaf_eval(
                     base = GreedyEngine(seed=seed + 100 + g)
                     black, white = (mcts, base) if mcts_is_black else (base, mcts)
                     res = play_game(black, white, size=size)
-                    if res.winner == ("black" if mcts_is_black else "white"):
-                        wins += 1
-                rate = wins / games
+                    if res.completed:
+                        completed_games += 1
+                        if res.winner == ("black" if mcts_is_black else "white"):
+                            wins += 1
+                rate = wins / completed_games if completed_games else 0.0
                 rows.append({
                     "leaf_eval": leaf,
                     "simulations": sims,
                     "rollout": rollout_len,
                     "games": games,
+                    "completed_games": completed_games,
+                    "incomplete_games": games - completed_games,
                     "wins": wins,
                     "win_rate": rate,
                 })
@@ -437,6 +463,7 @@ def experiment_compute_ladder(
 
     for strong_sims, weak_sims in pairs:
         strong_wins = 0
+        completed_games = 0
         for g in range(games):
             strong_is_black = (g % 2 == 0)
             strong = MCTSEngine(
@@ -447,13 +474,17 @@ def experiment_compute_ladder(
             )
             black, white = (strong, weak) if strong_is_black else (weak, strong)
             res = play_game(black, white, size=size, max_moves=max_moves)
-            if res.winner == ("black" if strong_is_black else "white"):
-                strong_wins += 1
-        rate = strong_wins / games
+            if res.completed:
+                completed_games += 1
+                if res.winner == ("black" if strong_is_black else "white"):
+                    strong_wins += 1
+        rate = strong_wins / completed_games if completed_games else 0.0
         rows.append({
             "strong": strong_sims,
             "weak": weak_sims,
             "games": games,
+            "completed_games": completed_games,
+            "incomplete_games": games - completed_games,
             "strong_wins": strong_wins,
             "win_rate": rate,
             "rollout": rollout,
@@ -499,6 +530,7 @@ def experiment_rollout_sweep(
 
     for rlen in rollouts:
         wins = 0
+        completed_games = 0
         t0 = time.perf_counter()
         for g in range(games):
             mcts_is_black = (g % 2 == 0)
@@ -508,13 +540,17 @@ def experiment_rollout_sweep(
             base = _make_opponent(opponent, seed + 700 + g)
             black, white = (mcts, base) if mcts_is_black else (base, mcts)
             res = play_game(black, white, size=size)
-            if res.winner == ("black" if mcts_is_black else "white"):
-                wins += 1
-        rate = wins / games
+            if res.completed:
+                completed_games += 1
+                if res.winner == ("black" if mcts_is_black else "white"):
+                    wins += 1
+        rate = wins / completed_games if completed_games else 0.0
         dt = time.perf_counter() - t0
         rows.append({
             "rollout": rlen,
             "games": games,
+            "completed_games": completed_games,
+            "incomplete_games": games - completed_games,
             "wins": wins,
             "win_rate": rate,
             "seconds": round(dt, 1),
@@ -547,6 +583,7 @@ def experiment_leaf_focus(
 
     for leaf in ("heuristic", "score"):
         wins = 0
+        completed_games = 0
         detail = []
         for g in range(games):
             mcts_is_black = (g % 2 == 0)
@@ -559,7 +596,8 @@ def experiment_leaf_focus(
             base = GreedyEngine(seed=seed + 500 + g)
             black, white = (mcts, base) if mcts_is_black else (base, mcts)
             res = play_game(black, white, size=size)
-            won = res.winner == ("black" if mcts_is_black else "white")
+            won = res.completed and res.winner == ("black" if mcts_is_black else "white")
+            completed_games += 1 if res.completed else 0
             wins += 1 if won else 0
             detail.append({
                 "game": g + 1,
@@ -569,13 +607,17 @@ def experiment_leaf_focus(
                 "white_score": res.white_score,
                 "moves": res.moves,
                 "seconds": round(res.seconds, 2),
+                "completed": res.completed,
+                "termination_reason": res.termination_reason,
             })
-        rate = wins / games
+        rate = wins / completed_games if completed_games else 0.0
         rows.append({
             "leaf_eval": leaf,
             "simulations": simulations,
             "rollout": rollout,
             "games": games,
+            "completed_games": completed_games,
+            "incomplete_games": games - completed_games,
             "wins": wins,
             "win_rate": rate,
             "detail": detail,
