@@ -66,6 +66,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          sed -i 's/[[:space:]]*$//' site/index.html docs/index.html
           git add data_parts/_part_policy_prior.json data_parts/_part_value_net.json data_parts/_part_featuresnr.json data.json site/data.json site/index.html site/app.js docs TECHNICAL_REPORT.md
           git diff --cached --check
           git commit -m "Publish verified CNN and feature SNR reruns"
