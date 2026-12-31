@@ -282,27 +282,25 @@ console.log('\n[3] AI 应手');
 //
 // 注意：不能拿"等待前后手数增加了"当判据 —— info-time 是在 AI 落子之后才写入的，
 // 轮询捕获到它时 AI 的手数已经算进去了，两次读数会相同（间歇性假失败）。
-// 可靠判据是**棋盘上的棋子数**：人 1 颗 + AI 1 颗 = 2 颗。
+// AI 可能选择 pass；因此不能用棋子数判断是否完成应手。
+// GoBoard.moveNumber 对普通落子和 pass 都递增，等待它超过玩家落子后的手数更可靠。
 await page
   .waitForFunction(
-    () => {
-      const t = document.getElementById('info-time')?.textContent?.trim();
-      return t && t !== '—';
-    },
-    null,
+    (afterHuman) => Number(document.getElementById('info-moves')?.textContent) > Number(afterHuman),
+    movesAfterHuman,
     { timeout: 15000 },
   )
   .catch(() => {});
 
 const aiTime = (await page.textContent('#info-time'))?.trim();
 const aiEval = (await page.textContent('#info-eval'))?.trim();
-const stonesAfterAI = await page.locator('#board .stone').count();
+const movesAfterAI = (await page.textContent('#info-moves'))?.trim();
 
 check(aiTime && aiTime !== '—', `AI 思考耗时已显示（${aiTime}）`);
 check(aiEval && aiEval !== '—', `AI 评估胜率已显示（${aiEval}）`);
 check(
-  stonesAfterAI >= 2,
-  `AI 落了子（棋盘上 ${stonesAfterAI} 颗：人 1 + AI 1）`,
+  Number(movesAfterAI) > Number(movesAfterHuman),
+  `AI 完成一次应手（手数 ${movesAfterHuman} → ${movesAfterAI}，包含 pass）`,
 );
 const ledgerAfterAI = Number(await page.textContent('#session-turns'));
 const ledgerSims = Number((await page.textContent('#session-sims')).replace(/,/g, ''));
@@ -556,8 +554,8 @@ const actVisibility = await page.evaluate(() => {
 });
 check(actVisibility.acts, '研究模块分隔与系统能力区均可见');
 check(actVisibility.report, '页面末尾完整报告入口可见');
-check(await page.locator('#data-version-note').isVisible(), 'CNN 与特征 SNR 历史数据版本说明可见');
-check((await page.locator('#thesis').textContent()).includes('待按新口径重跑'), 'Q4/Q5 状态明确标注历史数据待重跑');
+check(await page.locator('#data-version-note').isVisible(), 'CNN 与特征 SNR 本轮重跑口径说明可见');
+check((await page.locator('#thesis').textContent()).includes('本轮已重跑'), 'Q4/Q5 状态明确标注本轮已重跑');
 check(actVisibility.navTargetsVisible, '主导航所有章节入口均指向可见内容');
 check(actVisibility.appendixOpen && actVisibility.researchContained, '研究问题、实验和工程章节默认展开且保留在研究内容区');
 check(actVisibility.reportPdf.endsWith('reports/go-research-technical-report.pdf'), '完整 PDF 下载入口指向报告文件');
