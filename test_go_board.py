@@ -338,6 +338,18 @@ class TestGameFlow(unittest.TestCase):
         b = b.play(None)
         self.assertTrue(b.is_terminal())
 
+    def test_no_moves_are_legal_after_terminal(self):
+        """双方连续 pass 终局后，规则内核不再允许任何后续动作。"""
+        b = Board(9).play(None).play(None)
+        self.assertTrue(b.is_terminal())
+        self.assertFalse(b.is_legal(b.idx(4, 4)))
+        self.assertEqual(b.legal_move_indices(), [])
+        self.assertEqual(b.legal_moves(), [])
+        with self.assertRaises(ValueError):
+            b.play((4, 4))
+        with self.assertRaises(ValueError):
+            b.play(None)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
