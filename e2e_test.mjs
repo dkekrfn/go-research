@@ -211,10 +211,10 @@ const storyReplay = await page.evaluate(async () => {
   for (const fraction of [0.1, 0.35, 0.6, 0.85, 1.05]) forward.push(await sample(fraction));
   const backward = [];
   for (const fraction of [0.6, 0.35, 0.1]) backward.push(await sample(fraction));
-  // Restore the page's initial disclosure state so later default-collapsed checks
-  // measure the UI default rather than the setup performed by this replay test.
+  // Restore the default UI state: the core MCTS overview is open,
+  // while the longer live story remains collapsed.
   demo.open = false;
-  detail.open = false;
+  detail.open = true;
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   return { forward, backward, range, storyHeight: story.offsetHeight };
 });
@@ -522,6 +522,34 @@ check(archiveEntry.title === '研究问题、实验数据与工程记录' &&
   archiveEntry.action?.includes('打开完整档案') && !archiveEntry.duplicateDivider,
   '研究档案入口常驻可见、信息明确，且不再重复设置大标题分隔区');
 
+const mctsOverview = await page.evaluate(() => ({
+  open: document.querySelector('#mcts-detail')?.open,
+  diagramVisible: !!document.querySelector('#mcts-diagram') &&
+    getComputedStyle(document.querySelector('#mcts-diagram')).display !== 'none',
+}));
+check(mctsOverview.open && mctsOverview.diagramVisible,
+  'MCTS 四步流程图默认展开，首次访问无需额外点击');
+
+// Hero CTA points into the collapsed research archive; it must open the
+// containing details before navigating to the experiment section.
+const heroAnchorPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+await heroAnchorPage.goto(URL, { waitUntil: 'networkidle' });
+await heroAnchorPage.locator('.hero-secondary').click();
+await heroAnchorPage.waitForFunction(() =>
+  document.querySelector('#research-appendix')?.open === true &&
+  location.hash === '#results',
+  null,
+  { timeout: 3000 },
+).catch(() => {});
+const heroAnchorState = await heroAnchorPage.evaluate(() => ({
+  archiveOpen: document.querySelector('#research-appendix')?.open,
+  hash: location.hash,
+  targetExists: !!document.querySelector('#results'),
+}));
+check(heroAnchorState.archiveOpen && heroAnchorState.hash === '#results' && heroAnchorState.targetExists,
+  '首页“查看实验数据与结论”自动展开研究档案并定位到实验数据');
+await heroAnchorPage.close();
+
 // --- 6b. 动态填写的结论不能停在占位符上 ---
 // 第 06 节结尾那段"手工权重站不站得住"是数据驱动的，
 // 如果 deep_label_stability 没进 data.json，它会永远停在"正在从实验数据生成…"
@@ -595,11 +623,11 @@ check(await page.locator('#thesis').isVisible(), '点击研究导航会自动展
 
 const disclosureState = await page.evaluate(() => ({
   candidateClosed: !document.querySelector('.mcts-demo-disclosure')?.open,
-  explanationClosed: !document.querySelector('.mcts-explanation-disclosure')?.open,
+  explanationOpen: !!document.querySelector('.mcts-explanation-disclosure')?.open,
   actTwoVisible: !!document.querySelector('.act-two-block') && !!document.querySelector('.act-two-heading') && getComputedStyle(document.querySelector('.act-two-block')).display !== 'none',
 }));
 check(disclosureState.candidateClosed, '实时候选演示默认收起');
-check(disclosureState.explanationClosed, '算法详解默认收起');
+check(disclosureState.explanationOpen, '算法详解默认展开');
 check(disclosureState.actTwoVisible, '系统能力区直接展示');
 const appendixCanvasVisible = await page.locator('#chart-snr').evaluate(el => el.getBoundingClientRect().width > 0);
 check(appendixCanvasVisible, '研究内容默认展开后图表获得可见绘图区');
