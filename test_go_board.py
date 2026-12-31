@@ -131,6 +131,13 @@ class TestBasicRules(unittest.TestCase):
         after_elsewhere = after_capture.play((0, 0))
         self.assertIsNone(after_elsewhere.ko_point)
 
+        # Python 规则内核采用 situational superko（局面 + 下一手行棋方）。
+        # 双方各停一手后，简单劫点虽已解除，但立即回提会重现原局面，
+        # 因此仍应被重复局面规则禁止。
+        after_two_passes = after_capture.play(None).play(None)
+        self.assertIsNone(after_two_passes.ko_point)
+        self.assertFalse(after_two_passes.is_legal(recapture_point))
+
     def test_pass_increments_counter(self):
         b2 = self.b.play(None)
         self.assertEqual(b2.consecutive_passes, 1)
