@@ -3869,3 +3869,38 @@ main > .act-two-block { order: 15; }
 .section-num {
   display: none !important;
 }
+
+/* Long historical and transfer case studies stay available without dominating the main reading path. */
+.archive-deep-dive {
+  margin: 18px 0 26px;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.archive-deep-dive > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 2px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.7;
+  cursor: pointer;
+  list-style: none;
+}
+.archive-deep-dive > summary::-webkit-details-marker { display: none; }
+.archive-deep-dive > summary::after {
+  content: "＋";
+  flex: 0 0 auto;
+  color: var(--accent);
+  font-size: 18px;
+}
+.archive-deep-dive[open] > summary::after { content: "−"; }
+.archive-deep-dive[open] > summary { color: var(--ink); }
+.archive-deep-dive > ol,
+.archive-deep-dive > h3,
+.archive-deep-dive > p,
+.archive-deep-dive > div,
+.archive-deep-dive > .table-wrap {
+  margin-top: 18px;
+}
