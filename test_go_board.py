@@ -116,6 +116,13 @@ class TestBasicRules(unittest.TestCase):
             b.cells[b.idx(*point)] = WHITE
         b.to_play = BLACK
         b._analysis = None
+        # 测试通过直接写 cells 构造局面，必须同步重建 Zobrist hash/history；
+        # 否则后续重复局面断言可能只是碰巧命中错误的初始哈希。
+        b.hash = 0
+        for i, color in enumerate(b.cells):
+            if color != EMPTY:
+                b.hash ^= b._zobrist[i][color - 1]
+        b.history = {b._position_key()}
 
         capture_point = b.idx(4, 5)
         recapture_point = b.idx(4, 4)
