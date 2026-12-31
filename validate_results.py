@@ -28,6 +28,15 @@ def require(condition: bool, message: str):
     print(f"[ok] {message}")
 
 
+def completed_count(row):
+    return int(row.get("completed_games", row["games"]))
+
+
+def result_token(row, wins_key):
+    """Report-facing wins/denominator token; denominator is completed games."""
+    return f"{row[wins_key]}/{completed_count(row)}"
+
+
 def main():
     root_data = load(ROOT / "data.json")
     site_data = load(ROOT / "site" / "data.json")
@@ -45,13 +54,6 @@ def main():
                     f"{path.relative_to(ROOT)} 的 {key} 已合并进 data.json")
         shard_count += 1
     require(shard_count > 0, f"检查了 {shard_count} 个实验数据分片")
-
-    def completed_count(row):
-        return int(row.get("completed_games", row["games"]))
-
-    def result_token(row, wins_key):
-        """Report-facing wins/denominator token; denominator is completed games."""
-        return f"{row[wins_key]}/{completed_count(row)}"
 
     checks = [
         ("win_rate_vs_random", "mcts_wins"),
