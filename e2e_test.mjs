@@ -186,6 +186,56 @@ check(heroPreviewCopy.heading.includes('随机落子演示') && heroPreviewCopy.
 check(heroPreviewCopy.foot.includes('不运行 MCTS'), 'Hero 说明明确标注预览不运行 MCTS');
 check(heroPreviewCopy.label.includes('不代表 AI 搜索结果'), 'Hero 棋盘无障碍标签不误导为 AI 搜索');
 
+// --- 0.3 MCTS 滚动叙事必须可逆，手机端不得 pin ---
+console.log('[0.3] MCTS 滚动叙事');
+const storyReplay = await page.evaluate(async () => {
+  const detail = document.querySelector('#mcts-detail');
+  const demo = document.querySelector('.mcts-demo-disclosure');
+  const story = document.querySelector('#mcts-story');
+  const board = story?.querySelector('.mcts-story-board');
+  if (!detail || !demo || !story || !board) return { missing: true };
+  detail.open = true;
+  demo.open = true;
+  // Disable Lenis interpolation only inside this deterministic scroll test.
+  window.__goResearchLenis?.destroy();
+  window.__goResearchLenis = null;
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const start = window.scrollY + story.getBoundingClientRect().top;
+  const range = Math.max(1, story.offsetHeight - window.innerHeight);
+  const sample = async (fraction) => {
+    window.scrollTo({ top: start + range * fraction, behavior: 'instant' });
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return Number(board.dataset.step);
+  };
+  const forward = [];
+  for (const fraction of [0.1, 0.35, 0.6, 0.85, 1.05]) forward.push(await sample(fraction));
+  const backward = [];
+  for (const fraction of [0.6, 0.35, 0.1]) backward.push(await sample(fraction));
+  return { forward, backward, range, storyHeight: story.offsetHeight };
+});
+check(!storyReplay.missing, 'MCTS 演示结构存在且可展开');
+check(storyReplay.forward?.join(',') === '0,1,2,3,4',
+  `向下滚动依次进入 0/1/2/3/4（实测 ${storyReplay.forward?.join('/')}）`);
+check(storyReplay.backward?.join(',') === '2,1,0',
+  `向上滚动可回放到前序步骤（实测 ${storyReplay.backward?.join('/')}）`);
+
+const mobileStoryPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+await mobileStoryPage.goto(URL, { waitUntil: 'networkidle' });
+const mobileStory = await mobileStoryPage.evaluate(() => {
+  document.querySelector('#mcts-detail')?.setAttribute('open', '');
+  document.querySelector('.mcts-demo-disclosure')?.setAttribute('open', '');
+  const pin = document.querySelector('.mcts-story-pin');
+  const story = document.querySelector('#mcts-story');
+  return {
+    position: pin ? getComputedStyle(pin).position : null,
+    display: story ? getComputedStyle(story).display : null,
+    minHeight: story ? getComputedStyle(story).minHeight : null,
+  };
+});
+check(mobileStory.position === 'relative', `手机端棋盘不使用 sticky pin（${mobileStory.position}）`);
+check(mobileStory.display === 'block', `手机端叙事降级为普通文档流（${mobileStory.display}）`);
+await mobileStoryPage.close();
+
 // --- 1. 遮罩层初始必须真正隐藏 ---
 console.log('[1] 遮罩层');
 const overlayInit = await page.evaluate(() => {
