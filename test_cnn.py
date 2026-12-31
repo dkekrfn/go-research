@@ -15,6 +15,7 @@ import random
 import unittest
 
 from cnn import Conv2D, SmallCNN, encode_board
+from experiment_policy import policy_target_from_visits
 from go_board import BLACK, WHITE, Board
 
 
@@ -108,6 +109,16 @@ class TestSmallCNN(unittest.TestCase):
         net = SmallCNN("value", seed=9)
         losses = [net.train_step(b, 0.8) for _ in range(120)]
         self.assertLess(losses[-1], losses[0] * 0.2)
+
+    def test_policy_target_normalizes_non_pass_visits(self):
+        # CNN 只有 81 个落点输出；pass 访问次数不能进入标签分母。
+        target = policy_target_from_visits({0: 3, 1: 1, None: 6})
+        self.assertIsNotNone(target)
+        self.assertAlmostEqual(sum(target), 1.0, places=12)
+        self.assertAlmostEqual(target[0], 0.75, places=12)
+        self.assertAlmostEqual(target[1], 0.25, places=12)
+        self.assertEqual(sum(1 for value in target if value > 0), 2)
+        self.assertIsNone(policy_target_from_visits({None: 10}))
 
     def test_train_step_reduces_policy_loss(self):
         b = Board(9)

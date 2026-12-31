@@ -75,6 +75,24 @@ def clopper_pearson_lower(wins: int, n: int, alpha: float = 0.05) -> float:
     return lo
 
 
+
+def policy_target_from_visits(
+    visits: dict[int | None, int],
+    board_size: int = BOARD_SIZE,
+) -> list[float] | None:
+    """将根节点访问次数转换为 81 点策略标签；pass 不属于 CNN 的 81 点输出。"""
+    non_pass_total = sum(count for move, count in visits.items() if move is not None)
+    if non_pass_total <= 0:
+        return None
+    target = [0.0] * (board_size * board_size)
+    for move, count in visits.items():
+        if move is not None and count > 0:
+            if not 0 <= move < board_size * board_size:
+                raise ValueError(f"非法棋盘索引: {move}")
+            target[move] = count / non_pass_total
+    return target
+
+
 # ---------------------------------------------------------------------------
 # 1. 自对弈采样（标签 = MCTS 根节点访问分布）
 # ---------------------------------------------------------------------------
@@ -103,13 +121,10 @@ def collect_policy_samples(
                 break
             _, root = engine.search(board)
             visits = {m: c.visits for m, c in root.children.items()}
-            total = sum(visits.values())
-            # 只记录有合法落点的局面：只剩 pass 时没有落子策略可学
-            if total > 0 and any(v > 0 for m, v in visits.items() if m is not None):
-                target = [0.0] * 81
-                for m, v in visits.items():
-                    if m is not None:
-                        target[m] = v / total
+            target = policy_target_from_visits(visits)
+            # 只记录至少有一个被访问的落点；pass 不在 81 点 CNN 输出中，
+            # 因此必须从分母中排除，保证策略标签在棋盘落点上归一化为 1。
+            if target is not None:
                 records.append((board.copy(), target))
             # 复用同一次搜索的选子结果，避免重复搜索（保证标签与落子一致）
             best = root.most_visited_child(engine.rng)
@@ -326,6 +341,7 @@ def main():
             "lr": LR,
             "cnn": "3x9x9 -> conv3x3(8,tanh) -> 1x1(1) -> masked softmax",
             "pass_prior_discount": 0.05,
+            "policy_target": "non-pass visits normalized over 81 board points; pass excluded",
         },
         "train": {
             "samples": len(samples),
