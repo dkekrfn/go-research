@@ -49,6 +49,10 @@ def main():
     def completed_count(row):
         return int(row.get("completed_games", row["games"]))
 
+    def result_token(row, wins_key):
+        """Report-facing wins/denominator token; denominator is completed games."""
+        return f"{row[wins_key]}/{completed_count(row)}"
+
     checks = [
         ("win_rate_vs_random", "mcts_wins"),
         ("win_rate", "mcts_wins"),
@@ -61,8 +65,10 @@ def main():
                 f"{section} 完成局数不超过请求局数")
         require(len(row.get("detail", [])) == requested,
                 f"{section} 明细局数与请求局数={requested} 一致")
-        if row.get("detail") and "completed" in row["detail"][0]:
-            observed = sum(1 for game in row["detail"] if game.get("completed"))
+        if row.get("detail") and any("completed" in game for game in row["detail"]):
+            require(all(isinstance(game.get("completed"), bool) for game in row["detail"]),
+                    f"{section} 每条明细都明确标记 completed")
+            observed = sum(1 for game in row["detail"] if game["completed"])
             require(observed == completed,
                     f"{section} 明细中的完成局数与汇总一致")
         expected_rate = wins / completed if completed else 0.0
@@ -85,8 +91,10 @@ def main():
                 f"{section} 完成局数不超过请求局数")
         require(len(row.get("detail", [])) == row["games"],
                 f"{section} 明细局数与请求局数={row['games']} 一致")
-        if row.get("detail") and "completed" in row["detail"][0]:
-            observed = sum(1 for game in row["detail"] if game.get("completed"))
+        if row.get("detail") and any("completed" in game for game in row["detail"]):
+            require(all(isinstance(game.get("completed"), bool) for game in row["detail"]),
+                    f"{section} 每条明细都明确标记 completed")
+            observed = sum(1 for game in row["detail"] if game["completed"])
             require(observed == completed,
                     f"{section} 明细中的完成局数与汇总一致")
         expected_rate = row[wins_key] / completed if completed else 0.0
@@ -95,14 +103,21 @@ def main():
 
     # 报告为人工撰写的解释文本；若数据更新，CI 会要求同步审阅并更新这些数字。
     required_report_values = [
-        f"{root_data['win_rate_vs_random']['mcts_wins']}/{root_data['win_rate_vs_random']['games']}",
-        f"{root_data['win_rate']['mcts_wins']}/{root_data['win_rate']['games']}",
+        result_token(root_data["win_rate_vs_random"], "mcts_wins"),
+        result_token(root_data["win_rate"], "mcts_wins"),
         " → ".join(f"{round(p['win_rate'] * 100):.0f}%" for p in scaling),
-        f"{root_data['policy_prior']['match']['cnn_wins']}/{root_data['policy_prior']['match']['games']}",
-        f"{root_data['value_net']['match']['value_net_wins']}/{root_data['value_net']['match']['games']}",
+        result_token(root_data["policy_prior"]["match"], "cnn_wins"),
+        result_token(root_data["value_net"]["match"], "value_net_wins"),
     ]
     for value in required_report_values:
         require(value in report, f"技术报告包含最新关键结果：{value}")
+
+    if "run_metadata" in root_data:
+        meta = root_data["run_metadata"]
+        require(meta.get("schema_version") == 1, "run_metadata schema_version=1")
+        for key in ("created_at_utc", "python_version", "python_implementation",
+                    "platform", "seed_manifest", "parameters"):
+            require(key in meta, f"run_metadata 包含 {key}")
 
     print("\n实验数据一致性检查通过。注意：此检查不代替重新运行实验。")
 
