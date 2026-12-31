@@ -40,7 +40,7 @@ from experiment_policy import clopper_pearson_lower
 from go_board import BLACK, WHITE, Board
 from mcts import MCTSEngine, evaluate, evaluate_for, rollout_board
 from pretrain import _snr_from_values
-from experiments import BOARD_SIZE, KOMI, ROLLOUT_MAIN
+from experiments import BOARD_SIZE, KOMI, ROLLOUT_MAIN, play_game
 
 
 TRAIN_GAMES = 8
@@ -73,13 +73,22 @@ def collect_value_samples(
     base_seed: int = 6000,
 ):
     samples = []
+    completed_games = 0
+    incomplete_games = 0
     for g in range(games):
         engine = MCTSEngine(simulations=sims, max_rollout_moves=ROLLOUT_MAIN, seed=base_seed + g)
         board = Board(BOARD_SIZE)
         records = []
+        termination_reason = None
 
         for _ in range(200):
-            if board.is_terminal() or board.is_exhausted():
+            if board.is_terminal():
+                termination_reason = "terminal"
+                break
+            if board.is_exhausted():
+                board = board.play(None)
+                board = board.play(None)
+                termination_reason = "exhausted"
                 break
             records.append(board.copy())
             _, root = engine.search(board)
@@ -87,9 +96,25 @@ def collect_value_samples(
             action = root.board.rowcol(best.move) if best.move is not None else None
             board = board.play(action)
 
+        if termination_reason is None:
+            if board.is_terminal():
+                termination_reason = "terminal"
+            elif board.is_exhausted():
+                board = board.play(None)
+                board = board.play(None)
+                termination_reason = "exhausted"
+            else:
+                termination_reason = "move_limit"
+
+        if termination_reason == "move_limit":
+            incomplete_games += 1
+            print(f"  自对弈第 {g+1}/{games} 局：达到 200 手上限，丢弃未完成终局标签")
+            continue
+
+        completed_games += 1
         b, w = board.score(KOMI)
         net_score = (b - w) / (BOARD_SIZE * BOARD_SIZE)
-        # 同一局所有快照共享同一个终局比分（口径限制见模块 docstring）
+        # 同一局所有快照共享同一个已完成终局的比分标签。
         if len(records) > snapshots_per_game:
             idxs = sorted(set(
                 round(i * (len(records) - 1) / (snapshots_per_game - 1))
@@ -101,8 +126,13 @@ def collect_value_samples(
             rec = records[i]
             label = net_score if rec.to_play == BLACK else -net_score
             samples.append((rec, max(-1.0, min(1.0, label)), g))
-        print(f"  自对弈第 {g+1}/{games} 局：{len(records)} 手，终局 黑{b:.1f}:白{w:.1f}，取 {len(idxs)} 个快照")
-    return samples
+        print(f"  自对弈第 {g+1}/{games} 局：完成（{termination_reason}），{len(records)} 手，取 {len(idxs)} 个快照")
+
+    return samples, {
+        "requested_games": games,
+        "completed_games": completed_games,
+        "incomplete_games": incomplete_games,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -160,9 +190,11 @@ def train_value(samples, epochs: int = EPOCHS, lr: float = LR, test_game: int | 
 
 
 def play_match(net: SmallCNN, games: int = MATCH_GAMES, sims: int = SIM_SAMPLE, base_seed: int = 7000):
+    """价值网络评估 vs 手工评估；复用统一对局终局与截断判定。"""
     vf = value_eval_fn(net)
     details = []
     net_wins = 0
+    completed_games = 0
 
     for g in range(games):
         net_is_black = (g % 2 == 0)
@@ -178,38 +210,37 @@ def play_match(net: SmallCNN, games: int = MATCH_GAMES, sims: int = SIM_SAMPLE, 
                 value_fn=vf,
             ),
         }
-        board = Board(BOARD_SIZE)
-        t0 = time.perf_counter()
-        moves = 0
-        for _ in range(200):
-            if board.is_terminal() or board.is_exhausted():
-                break
-            action, _ = mk[board.to_play].search(board)
-            board = board.play(action)
-            moves += 1
-        b, w = board.score(KOMI)
-        winner = "black" if b > w else ("white" if w > b else "draw")
-        net_win = (winner == "black") == net_is_black if winner != "draw" else False
-        net_wins += int(net_win)
+        result = play_game(mk[BLACK], mk[WHITE], size=BOARD_SIZE, komi=KOMI)
+        winner = result.winner
+        net_win = result.completed and winner == ("black" if net_is_black else "white")
+        if result.completed:
+            completed_games += 1
+            net_wins += int(net_win)
         details.append({
             "game": g + 1,
             "value_net_color": "black" if net_is_black else "white",
             "winner": winner,
             "value_net_win": net_win,
-            "black_score": b,
-            "white_score": w,
-            "moves": moves,
-            "seconds": round(time.perf_counter() - t0, 2),
+            "black_score": result.black_score,
+            "white_score": result.white_score,
+            "moves": result.moves,
+            "seconds": round(result.seconds, 2),
+            "completed": result.completed,
+            "termination_reason": result.termination_reason,
         })
-        print(f"  对局 {g+1}/{games}: 价值网({'黑' if net_is_black else '白'}) {'胜' if net_win else '负'} "
-              f"黑{b:.1f}:白{w:.1f} {moves}手 {details[-1]['seconds']}s")
+        status = "未完成" if not result.completed else ("胜" if net_win else "负")
+        print(f"  对局 {g+1}/{games}: 价值网({'黑' if net_is_black else '白'}) {status} "
+              f"黑{result.black_score:.1f}:白{result.white_score:.1f} {result.moves}手 {result.seconds:.2f}s")
 
+    win_rate = net_wins / completed_games if completed_games else 0.0
     return {
         "simulations": sims,
         "games": games,
+        "completed_games": completed_games,
+        "incomplete_games": games - completed_games,
         "value_net_wins": net_wins,
-        "win_rate": net_wins / games,
-        "ci95_lower": clopper_pearson_lower(net_wins, games),
+        "win_rate": win_rate,
+        "ci95_lower": clopper_pearson_lower(net_wins, completed_games),
         "detail": details,
     }
 
@@ -277,6 +308,7 @@ def main():
             "simulations": SIM_SAMPLE,
             "train_games": TRAIN_GAMES,
             "snapshots_per_game": SNAPSHOTS_PER_GAME,
+            "self_play_sampling": sampling,
             "epochs": EPOCHS,
             "lr": LR,
             "cnn": "3x9x9 -> conv3x3(8,tanh) -> 1x1(1) -> global-avg -> tanh",
@@ -284,7 +316,7 @@ def main():
         },
         "train": {
             "samples": len(samples),
-            "independent_games": TRAIN_GAMES - 1,
+            "independent_games": len({sample[2] for sample in samples}) - 1,
             "initial_loss": losses[0],
             "final_loss": losses[-1],
             "holdout": holdout,
