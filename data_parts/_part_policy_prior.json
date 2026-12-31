@@ -53,9 +53,9 @@
       "holdout": {
         "test_games": 2,
         "test_positions": 48,
-        "uniform_baseline_ce": 2.87882248975844,
+        "cross_entropy_status": "withdrawn: previous implementation computed argmax-only negative log probability, not full soft-label cross entropy",
         "holdout_top1_agreement": 0.0625,
-        "holdout_cross_entropy": 2.860355562253963
+        "holdout_top1_agreement": 0.0625
       }
     },
     "match": {
