@@ -3,6 +3,7 @@
 import unittest
 
 from experiments import play_game
+from experiment_value import collect_value_samples
 
 
 class AlwaysPassEngine:
@@ -24,6 +25,13 @@ class GameTerminationTests(unittest.TestCase):
         self.assertEqual(result.termination_reason, "move_limit")
         self.assertEqual(result.winner, "incomplete")
         self.assertEqual(result.moves, 0)
+
+    def test_value_sampler_returns_completion_metadata(self):
+        samples, stats = collect_value_samples(games=0)
+        self.assertEqual(samples, [])
+        self.assertEqual(stats["requested_games"], 0)
+        self.assertEqual(stats["completed_games"], 0)
+        self.assertEqual(stats["incomplete_games"], 0)
 
 
 if __name__ == "__main__":
