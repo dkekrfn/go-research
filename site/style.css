@@ -3889,3 +3889,66 @@ main > .act-two-block { order: 15; }
 .archive-deep-dive > .table-wrap {
   margin-top: 18px;
 }
+
+
+/* Research archive entry: visible as a compact destination, not a second section divider. */
+.research-appendix {
+  max-width: 1180px;
+  margin: 28px auto 44px;
+  padding: 0 24px;
+  border: 0;
+}
+.research-appendix > summary {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  grid-template-areas: "kicker title action" "kicker meta action";
+  align-items: center;
+  gap: 5px 18px;
+  min-height: 0;
+  padding: 20px 24px;
+  border: 1px solid rgba(127,227,208,.28);
+  border-left: 4px solid var(--mint,#7fe3d0);
+  border-radius: 12px;
+  background: linear-gradient(120deg,rgba(127,227,208,.055),rgba(255,255,255,.018));
+  list-style: none;
+}
+.research-appendix > summary::-webkit-details-marker { display:none; }
+.research-appendix > summary::after { content:none; }
+.research-appendix-kicker {
+  grid-area:kicker;
+  padding:7px 10px;
+  border:1px solid rgba(127,227,208,.32);
+  border-radius:5px;
+  color:var(--mint,#7fe3d0);
+  font-size:11px;
+  font-weight:750;
+  letter-spacing:.08em;
+}
+.research-appendix-title { grid-area:title; color:var(--ink); font-size:clamp(17px,2vw,21px); font-weight:700; line-height:1.35; }
+.research-appendix > summary small { grid-area:meta; color:var(--ink-soft); font-size:13px; line-height:1.5; }
+.research-appendix-action {
+  grid-area:action;
+  color:var(--mint,#7fe3d0);
+  font-size:14px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.research-appendix-action span { display:inline-block; transition:transform .18s ease; }
+.research-appendix[open] .research-appendix-action span { transform:rotate(90deg); }
+.research-appendix-content { padding:8px 0 28px; }
+@media(max-width:640px) {
+  .research-appendix { margin:22px 0 34px; padding:0 18px; }
+  .research-appendix > summary {
+    grid-template-columns:auto minmax(0,1fr);
+    grid-template-areas:"kicker title" "meta meta" "action action";
+    gap:9px 12px;
+    padding:17px 16px;
+  }
+  .research-appendix-kicker { font-size:10px; padding:5px 7px; }
+  .research-appendix-title { font-size:17px; }
+  .research-appendix > summary small { font-size:12px; }
+  .research-appendix-action { padding-top:3px; font-size:13px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .research-appendix-action span { transition:none; }
+}
