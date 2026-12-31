@@ -510,6 +510,22 @@ for (const c of chartStatus) {
 const scalingChart = chartStatus.find((c) => c.id === 'chart-scaling');
 check(scalingChart?.hasChart === true, '算力-胜率曲线（chart-scaling）数据已装载');
 
+
+ // Archive reading guide: remove obsolete four-part dividers and provide a clear internal route.
+const archiveGuide = await page.evaluate(() => ({
+  links: [...document.querySelectorAll('.archive-index-grid a')].map(a => ({
+    href: a.getAttribute('href'),
+    title: a.querySelector('strong')?.textContent.trim()
+  })),
+  legacyLast: document.querySelector('#research-appendix .legacy-copy')?.parentElement?.lastElementChild?.classList.contains('legacy-copy') ?? false,
+  partDividers: document.querySelectorAll('#research-appendix .part-divider').length,
+}));
+check(archiveGuide.links.length === 6 &&
+  archiveGuide.links.every(item => item.href && document.querySelector(item.href)),
+  '研究档案提供六个有效的内部阅读入口');
+check(archiveGuide.partDividers === 0, '移除档案内部过时的四部分隔标题');
+check(archiveGuide.legacyLast, '旧版产品说明保留为档案末尾的可选历史材料');
+
 // Research archive starts closed but remains a clearly labeled, compact entry.
 const archiveEntry = await page.evaluate(() => ({
   open: document.querySelector('#research-appendix')?.open,

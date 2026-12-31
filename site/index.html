@@ -273,6 +273,22 @@
     <span class="research-appendix-action">打开完整档案 <span aria-hidden="true">→</span></span>
   </summary>
   <div class="research-appendix-content">
+<nav class="archive-index" aria-label="研究档案目录">
+  <div class="archive-index-head">
+    <span class="archive-index-kicker">READING GUIDE</span>
+    <strong>从研究问题到证据，再到工程记录</strong>
+    <p>建议按以下顺序阅读；补充案例和历史材料不影响理解主研究。</p>
+  </div>
+  <div class="archive-index-grid">
+    <a href="#thesis"><span>01 / QUESTION</span><strong>研究问题与假设</strong><small>六项问题、研究范围与待验证假设</small></a>
+    <a href="#whysearch"><span>02 / METHOD</span><strong>搜索机制与技术背景</strong><small>MCTS、评估方法及其设计依据</small></a>
+    <a href="#results"><span>03 / EVIDENCE</span><strong>实验数据与结果</strong><small>配置、样本、对照结果和解释</small></a>
+    <a href="#limits"><span>04 / LIMITS</span><strong>局限与后续计划</strong><small>当前证据边界、未解决问题</small></a>
+    <a href="#changelog"><span>05 / ENGINEERING</span><strong>工程记录与迭代</strong><small>更新日志、实现演进和验证记录</small></a>
+    <a href="#lineage"><span>06 / REFERENCES</span><strong>技术脉络与参考资料</strong><small>相关研究、案例与延伸阅读</small></a>
+  </div>
+</nav>
+
 
 
 
@@ -280,27 +296,8 @@
 
 
 <!-- ============ 第 I 部分 ============ -->
-<details class="legacy-copy"><summary>原有产品说明与补充问答（完整保留）</summary>
-  <div class="legacy-copy-grid">
-    <article><b>看得见 · 不止给出落点</b><p>棋盘、候选点和搜索访问分布一起呈现，让你观察算力集中到哪些变化上。</p></article>
-    <article><b>能动手 · 真实对弈，不是动画演示</b><p>直接与浏览器端 MCTS 引擎对弈，可新开局、悔棋、停一手，并调整模拟次数。</p></article>
-    <article><b>可验证 · 体验背后有实验</b><p>实验图表、数据口径、代码与测试公开；同时明确标出样本量和 9 路棋盘的局限。</p></article>
-  </div>
-  <p><b>它不是什么：</b>不是职业棋力引擎，也不以击败商业围棋平台为目标。它的价值在于教学、观察和复现 MCTS 的决策机制。</p>
-  <p>研究与开发：从公开代码和实验数据出发，复跑结果、检查口径，再尝试替换策略先验或叶子评估。</p>
-  <p>全部实验数字来自本仓库代码与记录。我们同时展示结果、采集口径和局限，不把有限样本包装成普遍结论。</p>
-  <h4>补充问题</h4>
-  <p><b>这里的百分比是 AI 的胜率吗？</b>不是。棋盘旁的百分比表示某个候选点分到的模拟次数占比，不是策略网络输出概率，也不是该手的胜率。</p>
-  <p><b>能否复现研究结果？</b>可以从仓库中的实验脚本、数据文件和测试开始。不同设备运行时间可能不同，具体实验口径请查看页面末尾的完整 PDF 报告。</p>
-</details>
-<div class="part-divider" data-part="I">
-  <div class="part-divider-inner">
-    <span class="part-num">Part I</span>
-    <span class="part-range">第 01 – 05 节</span>
-    <h2 class="part-title">围棋 AI 怎么工作</h2>
-    <p class="part-desc">先看清这台机器是怎么下棋的：MCTS 的四步循环、这项研究要回答什么、它站在什么样的历史起点上。</p>
-  </div>
-</div>
+
+
 
 <section class="section" id="thesis">
   <div class="section-inner">
@@ -1436,28 +1433,14 @@
 <!-- ============ 搜索可视化 ============ -->
 
 <!-- ============ 第 II 部分 ============ -->
-<div class="part-divider" data-part="II">
-  <div class="part-divider-inner">
-    <span class="part-num">Part II</span>
-    <span class="part-range">第 06 – 07 节</span>
-    <h2 class="part-title">动手做</h2>
-    <p class="part-desc">从零实现一套围棋 AI 并把它跑起来。这一部分是可以上手玩的东西——所有结论都建立在这些能运行的代码上。</p>
-  </div>
-</div>
+
 
 <!-- ============ 叶子评估对照 ============ -->
 
 <!-- ============ 实验数据 ============ -->
 
 <!-- ============ 第 III 部分 ============ -->
-<div class="part-divider" data-part="III">
-  <div class="part-divider-inner">
-    <span class="part-num">Part III</span>
-    <span class="part-range">第 08 – 11 节</span>
-    <h2 class="part-title">研究发现与交代</h2>
-    <p class="part-desc">这组对照实验测出了什么、这份研究的边界在哪、接下来打算做什么，以及全部参考资料。</p>
-  </div>
-</div>
+
 
 <!-- ============ 局限 ============ -->
 
@@ -1469,14 +1452,7 @@
 <!-- ============ 参考资料 ============ -->
 
 <!-- ============ 第 IV 部分 ============ -->
-<div class="part-divider" data-part="IV">
-  <div class="part-divider-inner">
-    <span class="part-num">Part IV</span>
-    <span class="part-range">第 12 节</span>
-    <h2 class="part-title">走进真实产线</h2>
-    <p class="part-desc">同一套算法骨架，从棋盘搬进了芯片制造。AlphaChip 至今仍在给谷歌和联发科的芯片做布局，而且用的是开源代码。</p>
-  </div>
-</div>
+
 
 <!-- ============ AlphaChip 应用专章 ============ -->
 
@@ -1485,7 +1461,22 @@
 </section>
 
 
+  
+<div class="archive-history-label">可选历史材料</div>
+<details class="legacy-copy"><summary>历史版项目说明与补充问答（可选阅读）</summary>
+  <div class="legacy-copy-grid">
+    <article><b>看得见 · 不止给出落点</b><p>棋盘、候选点和搜索访问分布一起呈现，让你观察算力集中到哪些变化上。</p></article>
+    <article><b>能动手 · 真实对弈，不是动画演示</b><p>直接与浏览器端 MCTS 引擎对弈，可新开局、悔棋、停一手，并调整模拟次数。</p></article>
+    <article><b>可验证 · 体验背后有实验</b><p>实验图表、数据口径、代码与测试公开；同时明确标出样本量和 9 路棋盘的局限。</p></article>
   </div>
+  <p><b>它不是什么：</b>不是职业棋力引擎，也不以击败商业围棋平台为目标。它的价值在于教学、观察和复现 MCTS 的决策机制。</p>
+  <p>研究与开发：从公开代码和实验数据出发，复跑结果、检查口径，再尝试替换策略先验或叶子评估。</p>
+  <p>全部实验数字来自本仓库代码与记录。我们同时展示结果、采集口径和局限，不把有限样本包装成普遍结论。</p>
+  <h4>补充问题</h4>
+  <p><b>这里的百分比是 AI 的胜率吗？</b>不是。棋盘旁的百分比表示某个候选点分到的模拟次数占比，不是策略网络输出概率，也不是该手的胜率。</p>
+  <p><b>能否复现研究结果？</b>可以从仓库中的实验脚本、数据文件和测试开始。不同设备运行时间可能不同，具体实验口径请查看页面末尾的完整 PDF 报告。</p>
+</details>
+</div>
 </details>
 
 <section class="section section--alt" id="takeaway">
