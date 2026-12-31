@@ -86,6 +86,14 @@ def main():
         require(close(point["win_rate"], expected_rate),
                 f"算力档 {point['simulations']} 胜率与完成局战绩一致")
 
+    policy_holdout = root_data["policy_prior"]["train"]["holdout"]
+    require("holdout_cross_entropy" not in policy_holdout,
+            "不发布旧实现计算的无效 Policy 交叉熵")
+    require("uniform_baseline_ce" not in policy_holdout,
+            "不发布与无效交叉熵配套的均匀基线数值")
+    require("cross_entropy_status" in policy_holdout,
+            "Policy 交叉熵撤下原因有明确记录")
+
     for section, wins_key in (("policy_prior", "cnn_wins"), ("value_net", "value_net_wins")):
         row = root_data[section]["match"]
         completed = completed_count(row)
