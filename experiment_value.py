@@ -290,7 +290,9 @@ def main():
     t0 = time.perf_counter()
     print("=== 第 3 周（12/24）Q5：自对弈 → 价值网络 → 替换手工评估 ===")
     print("1) 自对弈采样（标签 = 终局净胜目）")
-    samples = collect_value_samples()
+    samples, sampling = collect_value_samples()
+    if len({sample[2] for sample in samples}) < 2:
+        raise RuntimeError("完成的自对弈局数不足 2，无法进行整局留出训练/测试")
     print("2) 训练 CNN 价值网络（留出 1 整局，与手工评估直接对比）")
     net, losses, holdout = train_value(samples)
     print(f"  留出局：{holdout}")
