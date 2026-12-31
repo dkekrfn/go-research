@@ -545,7 +545,7 @@ check(experimentState === 'ready', `实验数据完成加载（状态：${experi
 const labDetails = await page.locator('#lab-random-detail').textContent();
 check(!!labDetails && !labDetails.includes('等待实验数据'), `实验对比卡片不再停留在占位文案（${labDetails?.trim()}）`);
 
-// Research showcase: substantive chapters are visible by default, not buried in a collapsed appendix.
+// Research showcase: chapters remain in a clearly labeled archive, collapsed until requested.
 const actVisibility = await page.evaluate(() => {
   const visible = (selector) => {
     const el = document.querySelector(selector);
@@ -588,6 +588,7 @@ check(!actVisibility.appendixOpen && actVisibility.researchContained, '研究内
 check(actVisibility.reportPdf.endsWith('reports/go-research-technical-report.pdf'), '完整 PDF 下载入口指向报告文件');
 
 // Navigation into a collapsed archive must reveal it before scrolling to the target.
+await page.locator('#research-appendix').evaluate(el => { el.open = false; });
 await page.locator('.nav-links a[href="#thesis"]').click();
 await page.waitForFunction(() => document.querySelector('#research-appendix')?.open === true);
 check(await page.locator('#thesis').isVisible(), '点击研究导航会自动展开档案并定位到研究问题');
