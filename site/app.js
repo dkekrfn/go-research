@@ -1057,7 +1057,7 @@ function makeCharts(data) {
               borderRadius: 2,
             },
             {
-              label: '随机终局计分',
+              label: '终局计分优先（未终局回退启发式）',
               data: infoPoints.map((p) => Number(p.score.snr.toFixed(2))),
               backgroundColor: 'rgba(255, 139, 152, 0.5)',
               borderColor: 'rgba(255, 139, 152, 0.85)',
@@ -1316,7 +1316,7 @@ function makeCharts(data) {
               borderRadius: 2,
             },
             {
-              label: '随机终局计分',
+              label: '终局计分优先（未终局回退启发式）',
               data: pick('score'),
               backgroundColor: 'rgba(255, 139, 152, 0.5)',
               borderColor: 'rgba(255, 139, 152, 0.85)',
@@ -1385,7 +1385,7 @@ function makeCharts(data) {
         const gap = Math.abs(Math.round((hRow.win_rate - sRow.win_rate) * 100));
         note.innerHTML = `同样的引擎、同样的基线、同样的算力，<strong>只换叶子评估方式</strong>：` +
           `启发式评估 <strong>${hRow.wins}/${hRow.games}</strong> 局，` +
-          `随机终局计分 <strong>${sRow.wins}/${sRow.games}</strong> 局。` +
+          `终局计分优先（未终局回退启发式） <strong>${sRow.wins}/${sRow.games}</strong> 局。` +
           `机制上说得通：随机 rollout 结束时棋盘已被重新瓜分，` +
           `终局比分不再反映原局面的优劣，MCTS 拿到的学习信号更弱。` +
           `但这一格差 ${gap} 个百分点，而两档合起来的标准误就有 ±${se}%——` +
@@ -1697,7 +1697,7 @@ function fillChangelog() {
     },
     {
       date: '2026-12-10',
-      body: '<strong>核心对照实验</strong> — 叶子用"随机终局计分"时，rollout 短到走不到终局，这两种策略退化成同一件事。改用长 rollout 才测出真实差距：随机走子把棋盘重新瓜分，终局比分几乎不携带原局面信息。',
+      body: '<strong>核心对照实验</strong> — 叶子用"终局计分优先（未终局回退启发式）"时，rollout 短到走不到终局，这两种策略退化成同一件事。改用长 rollout 才测出真实差距：随机走子把棋盘重新瓜分，终局比分几乎不携带原局面信息。',
     },
     {
       date: '2026-12-10',
@@ -1965,7 +1965,7 @@ function fillThesisCards(data) {
     put(
       'q-answer-2',
       `同样算力下，启发式叶子评估 <strong>${heurAt.wins}/${heurAt.games}</strong> 局，` +
-        `随机终局计分 <strong>${scoreAt.wins}/${scoreAt.games}</strong> 局。` +
+        `终局计分优先（未终局回退启发式） <strong>${scoreAt.wins}/${scoreAt.games}</strong> 局。` +
         `随机 rollout 会把棋盘重新瓜分，终局比分几乎不携带原局面信息。` +
         `<strong>决定棋力的是评估质量，不是搜索深度。</strong>`,
     );
