@@ -77,6 +77,15 @@ def clopper_pearson_lower(wins: int, n: int, alpha: float = 0.05) -> float:
 
 
 
+def _apply_project_stop(board: Board) -> tuple[Board, str | None]:
+    """Apply the same terminal / near-full stop protocol used by play_game()."""
+    if board.is_terminal():
+        return board, "terminal"
+    if board.is_exhausted():
+        return board.play(None).play(None), "exhausted"
+    return board, None
+
+
 def policy_target_from_visits(
     visits: dict[int | None, int],
     board_size: int = BOARD_SIZE,
@@ -112,6 +121,9 @@ def collect_policy_samples(
     每局用不同种子，且训练/测试按 game_id 划分（整局不重叠）。
     """
     samples = []
+    completed_games = 0
+    incomplete_games = 0
+    termination_counts = {"terminal": 0, "exhausted": 0, "move_limit": 0}
     for g in range(games):
         engine = MCTSEngine(simulations=sims, max_rollout_moves=ROLLOUT_MAIN, seed=base_seed + g)
         board = Board(BOARD_SIZE)
@@ -132,6 +144,15 @@ def collect_policy_samples(
             action = root.board.rowcol(best.move) if best.move is not None else None
             board = board.play(action)
 
+        if termination_reason is None:
+            board, stop_reason = _apply_project_stop(board)
+            termination_reason = stop_reason or "move_limit"
+        termination_counts[termination_reason] += 1
+        if termination_reason == "move_limit":
+            incomplete_games += 1
+        else:
+            completed_games += 1
+
         # 均匀取快照：避免相邻步高度相关
         if len(records) > snapshots_per_game:
             idxs = [round(i * (len(records) - 1) / (snapshots_per_game - 1)) for i in range(snapshots_per_game)]
@@ -140,8 +161,14 @@ def collect_policy_samples(
             idxs = list(range(len(records)))
         for i in idxs:
             samples.append((records[i][0], records[i][1], g))
-        print(f"  采样第 {g+1}/{games} 局：{len(records)} 步，取 {len(idxs)} 个快照")
-    return samples
+        print(f"  采样第 {g+1}/{games} 局：{len(records)} 步，取 {len(idxs)} 个快照，终止={termination_reason}")
+    print(f"  自对弈终止统计：完成 {completed_games}/{games}，未完成 {incomplete_games}，原因={termination_counts}")
+    return samples, {
+        "requested_games": games,
+        "completed_games": completed_games,
+        "incomplete_games": incomplete_games,
+        "termination_counts": termination_counts,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -318,7 +345,7 @@ def main():
     t0 = time.perf_counter()
     print("=== 第 2 周（12/17）Q4：CNN 策略网络先验 ===")
     print("1) 自对弈采样（标签 = MCTS 访问分布）")
-    samples = collect_policy_samples()
+    samples, self_play_stats = collect_policy_samples()
     print("2) 训练 CNN 策略网络（留出 2 整局做测试）")
     net, losses, holdout = train_policy(samples)
     print(f"  留出局：{holdout}")
@@ -369,6 +396,7 @@ def main():
             },
         ),
         "train": {
+            "self_play": self_play_stats,
             "samples": len(samples),
             "initial_loss": losses[0],
             "final_loss": losses[-1],
