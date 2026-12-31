@@ -59,8 +59,8 @@ class GameResult:
     moves: int
     seconds: float
     move_log: list = field(default_factory=list)
-    completed: bool = True
-    termination_reason: str = "terminal"
+    completed: bool
+    termination_reason: str
 
 
 def play_game(
