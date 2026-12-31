@@ -3862,3 +3862,10 @@ main > .act-two-block { order: 15; }
   .hero-research-question strong { font-size: 14px; }
   .hero-method-line { gap: 6px; font-size: 11px; }
 }
+
+/* Simplified research narrative: remove legacy act dividers and stale section numbering. */
+.research-section-intro,
+.part-divider,
+.section-num {
+  display: none !important;
+}

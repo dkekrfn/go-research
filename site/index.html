@@ -14,19 +14,17 @@
 
 <nav class="nav">
   <div class="nav-inner">
-    <a class="brand" href="#top">
+    <a class="brand" href="#top" aria-label="返回项目首页">
       <span class="brand-mark"></span>
       围棋国手
     </a>
     <div class="nav-links" aria-label="研究内容导航">
-      <a href="#top">项目总览</a>
-      <a href="#howsearch">核心技术</a>
-      <a href="#thesis">研究问题</a>
-      <a href="#play">交互实验室</a>
-      <a href="#results">实验结果</a>
-      <a href="#changelog">工程记录</a>
-      <a href="#takeaway">应用与总结</a>
-      <a href="#technical-report">技术报告</a>
+      <a href="#top">项目概览</a>
+      <a href="#howsearch">决策机制</a>
+      <a href="#play">交互演示</a>
+      <a href="#thesis">研究实验</a>
+      <a href="#technical-report">工程与报告</a>
+      <a href="#takeaway">结论与应用</a>
       <a href="https://github.com/dkekrfn/go-research" target="_blank" rel="noopener">GitHub ↗</a>
     </div>
   </div>
@@ -266,54 +264,11 @@
 </section>
 
 <div class="research-section-intro act-divider act-divider--four"><span>03 / APPLICATIONS</span><h2>应用与研究总结</h2><p>明确系统能支持的教学与实验场景，也交代目前尚未解决的问题。</p></div>
-<section class="section section--alt" id="takeaway">
-  <div class="section-inner">
-    <div class="section-head"><span class="section-num">04</span><h2>当前可落地的应用场景</h2></div>
-    <div class="takeaway-grid">
-      <div><h3>搜索算法教学</h3><p>用交互棋盘和 MCTS 搜索循环讲解 Selection、Expansion、Simulation、Backpropagation。</p></div>
-      <div><h3>小规模算法实验</h3><p>比较搜索预算、Rollout 深度、评估函数与 CNN 实验结果，并检查样本量和数据口径。</p></div>
-      <div><h3>回合制游戏原型</h3><p>借鉴状态—动作—搜索—评估的工程拆分；迁移到其他游戏仍需重写规则、动作空间与评估机制。</p></div>
-    </div>
-    <div class="application-heading"><span class="eyebrow">WHERE THE METHOD CAN GO</span><h3>从棋类同族，到游戏决策，再到真实世界</h3><p>每次迁移都要说清：哪些方法可以继承，哪些模型必须重做。</p></div>
-    <div class="application-grid">
-      <article class="application-card">
-        <span class="application-index">01 / NEAR TRANSFER</span><h4>其他棋类与 AI 教具</h4>
-        <p class="application-proof"><b>真实案例：</b>AlphaZero 用同一套自我对弈与搜索框架处理围棋、国际象棋和将棋。</p>
-        <p><b>继承：</b>MCTS 搜索、算力预算、候选分支可视化。</p><p><b>必须替换：</b>规则内核、合法着法生成、终局与计分逻辑。</p>
-        <p class="application-fit">项目关系：当前 go_board.py 与搜索层分离，适合做五子棋等规则迁移原型；新棋种仍需重新测试与调参。</p>
-      </article>
-      <article class="application-card">
-        <span class="application-index">02 / GAME DECISION</span><h4>棋牌游戏与电子游戏 AI</h4>
-        <p class="application-proof"><b>真实案例：</b>微软 Suphx（麻将）、DouZero（斗地主）、AlphaStar（星际争霸 II）、OpenAI Five（Dota 2）。</p>
-        <p><b>继承：</b>搜索预算管理、自我对弈评估、候选动作解释与对照实验。</p><p><b>必须替换：</b>状态表示、动作空间、奖励设计；部分场景还需要强化学习或专用策略网络。</p>
-        <p class="application-fit">项目关系：模拟次数可作为本项目的搜索强度旋钮；但它只是可控预算，不代表所有游戏都能靠增加模拟次数变强。</p>
-      </article>
-      <article class="application-card">
-        <span class="application-index">03 / BEYOND GAMES</span><h4>语言推理与复杂决策</h4>
-        <p class="application-proof"><b>真实案例：</b>Tree of Thoughts 展示了语言模型的多路径生成、评估与回溯；o1 类推理模型也体现了测试时增加计算的方向。</p>
-        <p><b>继承：</b>把多个候选路径展开、比较、分配额外计算，并把过程可视化。</p><p><b>必须替换：</b>文本状态、步骤生成器、评价器与停止条件。它们不等同于围棋 MCTS。</p>
-        <p class="application-fit">项目关系：棋盘热力图可迁移为推理路径/候选步骤的资源分配图，帮助用户看见“算力花在哪里”。</p>
-      </article>
-    </div>
-    <div class="alphachip-bridge"><div><span class="application-index">INDUSTRIAL EVIDENCE</span><h3>AlphaChip：方法走出棋盘的真实案例</h3><p>芯片布局被建模为逐步放置的决策任务，结合强化学习与图神经网络学习布局策略。它不是把本项目的 MCTS 原样搬进芯片，而是证明“把复杂任务建模为状态—动作—反馈，并用学习方法优化决策”能够进入真实工程流程。</p></div><a href="#alphachip">查看 AlphaChip 案例 ↗</a></div>
-    <p class="takeaway-quote">本项目当前交付的是一个可运行、可测量、可解释的围棋搜索原型；上面的迁移方向是技术路线，不是已经完成的商业部署。</p>
-    <section class="takeaway-data" aria-labelledby="takeaway-data-title">
-      <div class="takeaway-data-head"><span class="eyebrow">MEASURED ON THIS PROJECT</span><h3 id="takeaway-data-title">算力增加，表现如何变化？</h3><p>同一套 MCTS 引擎，对照单步贪心基线。数据来自仓库实验记录；完整口径与样本说明见 PDF。</p></div>
-      <div class="takeaway-chart-wrap"><canvas id="chart-takeaway-scaling" role="img" aria-label="折线图：40、100、200、400 次模拟下，对贪心基线的胜率"></canvas></div>
-      <p class="takeaway-data-note" id="takeaway-data-note">正在读取项目实验数据…</p>
-    </section>
-    <div class="takeaway-faq"><h3>常见问题</h3>
-      <details><summary>9 路能代表真实棋力吗？</summary><p>不能，这正是我们如实写进局限声明的。</p></details>
-      <details><summary>和野狐比谁强？</summary><p>棋力它赢。但你想看懂 AI，这里没有对手。</p></details>
-      <details><summary>能部署到课堂吗？</summary><p>可以，无需安装，浏览器即开即用。课堂展示与复现实验的完整材料见 PDF 报告。</p></details>
-    </div>
-    <div class="takeaway-actions"><a class="btn btn--primary" href="#play">现在就开一局</a><a href="#technical-report">查看完整实验报告</a></div>
-  </div>
-</section>
+
 
 
 <details class="research-appendix" id="research-appendix" open ontoggle="if(this.open) requestAnimationFrame(() => window.dispatchEvent(new Event('resize')))">
-  <summary><span class="research-appendix-kicker">研究内容</span><span class="research-appendix-title">实验中心与技术档案</span><small>核心技术 · 研究问题 · 实验结果 · 工程记录 · 局限与参考资料</small><span class="research-appendix-action">内容默认展开 <span aria-hidden="true">↓</span></span></summary>
+  <summary><span class="research-appendix-kicker">研究内容</span><span class="research-appendix-title">研究实验与技术档案</span><small>研究问题 · 实验方法与结果 · 局限 · 工程记录 · 参考资料</small><span class="research-appendix-action">展开 / 收起档案 <span aria-hidden="true">↓</span></span></summary>
   <div class="research-appendix-content">
 
 
@@ -344,39 +299,6 @@
   </div>
 </div>
 
-<section class="lab-overview" id="lab" aria-labelledby="lab-title">
-  <div class="lab-inner">
-    <div class="lab-heading">
-      <div><span class="lab-kicker">GO RESEARCH / BENCHMARK EXPLORER</span><h2 id="lab-title">把研究结果放到同一张实验台上</h2><p>不是只展示一个胜率：每组结果都附带对手、样本量与实验入口。不同组的设置不同，不应直接当作同场排名。</p></div>
-      <a class="lab-all-link" href="#results">浏览全部实验 <span aria-hidden="true">↗</span></a>
-    </div>
-    <div class="lab-grid">
-      <a class="lab-card lab-card--featured" href="#results" data-lab-card="random">
-        <span class="lab-card-top"><span class="lab-index">01 / BASELINE</span><span class="lab-status">基线对照</span></span>
-        <span class="lab-card-title">MCTS vs 纯随机</span><span class="lab-card-desc">先确认搜索引擎能否稳定胜过随机落子。</span>
-        <span class="lab-metric" id="lab-random-rate">—</span><span class="lab-meter"><i id="lab-random-bar"></i></span><span class="lab-foot" id="lab-random-detail">等待实验数据</span>
-      </a>
-      <a class="lab-card" href="#results" data-lab-card="greedy">
-        <span class="lab-card-top"><span class="lab-index">02 / SEARCH</span><span class="lab-status">搜索收益</span></span>
-        <span class="lab-card-title">MCTS vs 贪心基线</span><span class="lab-card-desc">同一评估函数，只比较是否进行树搜索。</span>
-        <span class="lab-metric" id="lab-greedy-rate">—</span><span class="lab-meter"><i id="lab-greedy-bar"></i></span><span class="lab-foot" id="lab-greedy-detail">等待实验数据</span>
-      </a>
-      <a class="lab-card" href="#nn-results" data-lab-card="policy">
-        <span class="lab-card-top"><span class="lab-index">03 / POLICY</span><span class="lab-status">神经网络先验</span></span>
-        <span class="lab-card-title">CNN 策略先验</span><span class="lab-card-desc">将学习到的落子偏好接入 PUCT 搜索。</span>
-        <span class="lab-metric" id="lab-policy-rate">—</span><span class="lab-meter"><i id="lab-policy-bar"></i></span><span class="lab-foot" id="lab-policy-detail">等待实验数据</span>
-      </a>
-      <a class="lab-card" href="#nn-results" data-lab-card="value">
-        <span class="lab-card-top"><span class="lab-index">04 / VALUE</span><span class="lab-status">神经网络评估</span></span>
-        <span class="lab-card-title">CNN 价值网络</span><span class="lab-card-desc">用自对弈训练的价值估计替换手工评估。</span>
-        <span class="lab-metric" id="lab-value-rate">—</span><span class="lab-meter"><i id="lab-value-bar"></i></span><span class="lab-foot" id="lab-value-detail">等待实验数据</span>
-      </a>
-    </div>
-    <div class="lab-disclaimer"><span class="lab-disclaimer-mark">i</span><span>读数提示：胜率来自各自实验配置和对手，样本量有限；卡片用于定位研究证据，不代表跨实验的公平排行榜。</span><a href="#limits">查看方法与局限 →</a></div>
-  </div>
-</section>
-
-<!-- ============ 研究问题 ============ -->
 <section class="section" id="thesis">
   <div class="section-inner">
     <div class="section-head">
@@ -457,108 +379,7 @@
     </div>
   </div>
 </section>
-<!-- ============ 技术脉络 ============ -->
-<section class="section" id="lineage">
-  <div class="section-inner">
-    <div class="section-head">
-      <span class="section-num">03</span>
-      <h2>技术脉络</h2>
-    </div>
 
-    <p class="section-lede">
-      围棋 AI 不是突然出现的。这条时间线上的每一步，都在回答同一个问题：
-      <em>如何在不可能的搜索空间里做出好决策？</em>
-    </p>
-
-    <ol class="timeline">
-      <span class="tl-axis" aria-hidden="true"></span>
-      <li class="tl-item">
-        <span class="tl-dot" aria-hidden="true"></span>
-        <span class="tl-year">1970s</span>
-        <div class="tl-body">
-          <h3>围棋被视为 AI 的"最后堡垒"</h3>
-          <p>标准搜索法在此完全失效。国际象棋靠"棋子价值 + 王安全"就能剪枝，围棋没有这种启发信息，整块棋的价值依赖全局形势。</p>
-        </div>
-      </li>
-      <li class="tl-item">
-        <span class="tl-dot" aria-hidden="true"></span>
-        <span class="tl-year">2012</span>
-        <div class="tl-body">
-          <h3>卷积神经网络进入围棋</h3>
-          <p>用 CNN 学习棋盘的空间模式成为可能，但仍只有弱对弈能力——因为缺少搜索，AI 看不到一步之外的深远后果。</p>
-        </div>
-      </li>
-      <li class="tl-item">
-        <span class="tl-dot" aria-hidden="true"></span>
-        <span class="tl-year">2016</span>
-        <div class="tl-body">
-          <h3>AlphaGo 击败李世石</h3>
-          <p>策略网络 + 价值网络 + MCTS 三者结合，4:1 胜世界冠军。这一年围棋界被重新洗牌，人类开始用 AI 研究定式。</p>
-        </div>
-      </li>
-      <li class="tl-item tl-item--hot">
-        <span class="tl-dot" aria-hidden="true"></span>
-        <span class="tl-year">2017</span>
-        <div class="tl-body">
-          <h3>乌镇三番棋：柯洁三战皆负</h3>
-          <p>
-            当时的"中国第一棋手"、世界排名最高的柯洁，在浙江乌镇的主场，
-            面对的是从李世石手里赢来的 AlphaGo 版本。
-            <strong>三番棋，柯洁一局未胜</strong>——第一局被小胜半目，
-            后两局连败 ½ 子。
-          </p>
-          <p>
-            这一战和一年前的李世石之战不同：李世石是在"AI 能不能下围棋"
-            的悬念里输的，而柯洁是在<strong>自己最强的领域</strong>、
-            在无数中国观众面前输的。
-            它把"AI 会不会取代职业棋手"从技术讨论变成了公共话题。
-          </p>
-        </div>
-      </li>
-      <li class="tl-item">
-        <span class="tl-dot" aria-hidden="true"></span>
-        <span class="tl-year">2017</span>
-        <div class="tl-body">
-          <h3>AlphaGo Zero：扔掉人类棋谱</h3>
-          <p>只用规则和自我对弈，三天后 100:0 击败击败李世石的那个版本。人类经验被证明不是必需品。</p>
-        </div>
-      </li>
-      <li class="tl-item">
-        <span class="tl-dot" aria-hidden="true"></span>
-        <span class="tl-year">2017–18</span>
-        <div class="tl-body">
-          <h3>AlphaZero：一套方法打三个游戏</h3>
-          <p>围棋、国际象棋、将棋共用同一套"搜索 + 自我对弈"框架，差别只在规则和棋种。</p>
-        </div>
-      </li>
-      <li class="tl-item">
-        <span class="tl-dot" aria-hidden="true"></span>
-        <span class="tl-year">2019–20</span>
-        <div class="tl-body">
-          <h3>MuZero：连规则都不给</h3>
-          <p>不预设规则、不重建棋盘，只学习一个对决策有用的内部模型。这是"通用智能"方向的一次关键尝试。</p>
-        </div>
-      </li>
-      <li class="tl-item">
-        <span class="tl-dot" aria-hidden="true"></span>
-        <span class="tl-year">2020→</span>
-        <div class="tl-body">
-          <h3>KataGo：把 MCTS 做得可教学、可分析</h3>
-          <p>开源引擎，把 MCTS + 神经网络完整落地。成为研究与教学的公共基础设施。</p>
-        </div>
-      </li>
-      <li class="tl-item tl-item--now">
-        <span class="tl-dot" aria-hidden="true"></span>
-        <span class="tl-year">2024→</span>
-        <div class="tl-body">
-          <h3>AlphaChip：这套方法论进了芯片生产线</h3>
-          <p>把芯片布局当棋下，价值网络换成一个 GNN。已用于谷歌每一代 TPU 与联发科旗舰芯片 —— 详见下一章。</p>
-        </div>
-      </li>
-    </ol>
-  </div>
-</section>
-<!-- ============ 搜索可视化 ============ -->
 <section class="section" id="whysearch">
   <div class="section-inner">
     <div class="section-head">
@@ -602,17 +423,39 @@
     </div>
   </div>
 </section>
-<!-- ============ 第 II 部分 ============ -->
-<div class="part-divider" data-part="II">
-  <div class="part-divider-inner">
-    <span class="part-num">Part II</span>
-    <span class="part-range">第 06 – 07 节</span>
-    <h2 class="part-title">动手做</h2>
-    <p class="part-desc">从零实现一套围棋 AI 并把它跑起来。这一部分是可以上手玩的东西——所有结论都建立在这些能运行的代码上。</p>
-  </div>
-</div>
 
-<!-- ============ 叶子评估对照 ============ -->
+<section class="lab-overview" id="lab" aria-labelledby="lab-title">
+  <div class="lab-inner">
+    <div class="lab-heading">
+      <div><span class="lab-kicker">GO RESEARCH / BENCHMARK EXPLORER</span><h2 id="lab-title">把研究结果放到同一张实验台上</h2><p>不是只展示一个胜率：每组结果都附带对手、样本量与实验入口。不同组的设置不同，不应直接当作同场排名。</p></div>
+      <a class="lab-all-link" href="#results">浏览全部实验 <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="lab-grid">
+      <a class="lab-card lab-card--featured" href="#results" data-lab-card="random">
+        <span class="lab-card-top"><span class="lab-index">01 / BASELINE</span><span class="lab-status">基线对照</span></span>
+        <span class="lab-card-title">MCTS vs 纯随机</span><span class="lab-card-desc">先确认搜索引擎能否稳定胜过随机落子。</span>
+        <span class="lab-metric" id="lab-random-rate">—</span><span class="lab-meter"><i id="lab-random-bar"></i></span><span class="lab-foot" id="lab-random-detail">等待实验数据</span>
+      </a>
+      <a class="lab-card" href="#results" data-lab-card="greedy">
+        <span class="lab-card-top"><span class="lab-index">02 / SEARCH</span><span class="lab-status">搜索收益</span></span>
+        <span class="lab-card-title">MCTS vs 贪心基线</span><span class="lab-card-desc">同一评估函数，只比较是否进行树搜索。</span>
+        <span class="lab-metric" id="lab-greedy-rate">—</span><span class="lab-meter"><i id="lab-greedy-bar"></i></span><span class="lab-foot" id="lab-greedy-detail">等待实验数据</span>
+      </a>
+      <a class="lab-card" href="#nn-results" data-lab-card="policy">
+        <span class="lab-card-top"><span class="lab-index">03 / POLICY</span><span class="lab-status">神经网络先验</span></span>
+        <span class="lab-card-title">CNN 策略先验</span><span class="lab-card-desc">将学习到的落子偏好接入 PUCT 搜索。</span>
+        <span class="lab-metric" id="lab-policy-rate">—</span><span class="lab-meter"><i id="lab-policy-bar"></i></span><span class="lab-foot" id="lab-policy-detail">等待实验数据</span>
+      </a>
+      <a class="lab-card" href="#nn-results" data-lab-card="value">
+        <span class="lab-card-top"><span class="lab-index">04 / VALUE</span><span class="lab-status">神经网络评估</span></span>
+        <span class="lab-card-title">CNN 价值网络</span><span class="lab-card-desc">用自对弈训练的价值估计替换手工评估。</span>
+        <span class="lab-metric" id="lab-value-rate">—</span><span class="lab-meter"><i id="lab-value-bar"></i></span><span class="lab-foot" id="lab-value-detail">等待实验数据</span>
+      </a>
+    </div>
+    <div class="lab-disclaimer"><span class="lab-disclaimer-mark">i</span><span>读数提示：胜率来自各自实验配置和对手，样本量有限；卡片用于定位研究证据，不代表跨实验的公平排行榜。</span><a href="#limits">查看方法与局限 →</a></div>
+  </div>
+</section>
+
 <section class="section" id="leaf">
   <div class="section-inner">
     <div class="section-head">
@@ -804,7 +647,7 @@
     </div>
   </div>
 </section>
-<!-- ============ 实验数据 ============ -->
+
 <section class="section section--alt" id="results">
   <div class="section-inner">
     <div class="section-head">
@@ -938,17 +781,7 @@
     <div id="nn-results" class="nn-results"></div>
   </div>
 </section>
-<!-- ============ 第 III 部分 ============ -->
-<div class="part-divider" data-part="III">
-  <div class="part-divider-inner">
-    <span class="part-num">Part III</span>
-    <span class="part-range">第 08 – 11 节</span>
-    <h2 class="part-title">研究发现与交代</h2>
-    <p class="part-desc">这组对照实验测出了什么、这份研究的边界在哪、接下来打算做什么，以及全部参考资料。</p>
-  </div>
-</div>
 
-<!-- ============ 局限 ============ -->
 <section class="section section--alt" id="limits">
   <div class="section-inner">
     <div class="section-head">
@@ -1063,7 +896,7 @@
     </p>
   </div>
 </section>
-<!-- ============ 迭代计划 ============ -->
+
 <section class="section" id="roadmap">
   <div class="section-inner">
     <div class="section-head">
@@ -1155,7 +988,6 @@
   </div>
 </section>
 
-<!-- ============ 更新日志 ============ -->
 <section class="section section--alt" id="changelog">
   <div class="section-inner">
     <div class="section-head">
@@ -1166,7 +998,108 @@
     <ul class="changelog" id="changelog-list"></ul>
   </div>
 </section>
-<!-- ============ 参考资料 ============ -->
+
+<section class="section" id="lineage">
+  <div class="section-inner">
+    <div class="section-head">
+      <span class="section-num">03</span>
+      <h2>技术脉络</h2>
+    </div>
+
+    <p class="section-lede">
+      围棋 AI 不是突然出现的。这条时间线上的每一步，都在回答同一个问题：
+      <em>如何在不可能的搜索空间里做出好决策？</em>
+    </p>
+
+    <ol class="timeline">
+      <span class="tl-axis" aria-hidden="true"></span>
+      <li class="tl-item">
+        <span class="tl-dot" aria-hidden="true"></span>
+        <span class="tl-year">1970s</span>
+        <div class="tl-body">
+          <h3>围棋被视为 AI 的"最后堡垒"</h3>
+          <p>标准搜索法在此完全失效。国际象棋靠"棋子价值 + 王安全"就能剪枝，围棋没有这种启发信息，整块棋的价值依赖全局形势。</p>
+        </div>
+      </li>
+      <li class="tl-item">
+        <span class="tl-dot" aria-hidden="true"></span>
+        <span class="tl-year">2012</span>
+        <div class="tl-body">
+          <h3>卷积神经网络进入围棋</h3>
+          <p>用 CNN 学习棋盘的空间模式成为可能，但仍只有弱对弈能力——因为缺少搜索，AI 看不到一步之外的深远后果。</p>
+        </div>
+      </li>
+      <li class="tl-item">
+        <span class="tl-dot" aria-hidden="true"></span>
+        <span class="tl-year">2016</span>
+        <div class="tl-body">
+          <h3>AlphaGo 击败李世石</h3>
+          <p>策略网络 + 价值网络 + MCTS 三者结合，4:1 胜世界冠军。这一年围棋界被重新洗牌，人类开始用 AI 研究定式。</p>
+        </div>
+      </li>
+      <li class="tl-item tl-item--hot">
+        <span class="tl-dot" aria-hidden="true"></span>
+        <span class="tl-year">2017</span>
+        <div class="tl-body">
+          <h3>乌镇三番棋：柯洁三战皆负</h3>
+          <p>
+            当时的"中国第一棋手"、世界排名最高的柯洁，在浙江乌镇的主场，
+            面对的是从李世石手里赢来的 AlphaGo 版本。
+            <strong>三番棋，柯洁一局未胜</strong>——第一局被小胜半目，
+            后两局连败 ½ 子。
+          </p>
+          <p>
+            这一战和一年前的李世石之战不同：李世石是在"AI 能不能下围棋"
+            的悬念里输的，而柯洁是在<strong>自己最强的领域</strong>、
+            在无数中国观众面前输的。
+            它把"AI 会不会取代职业棋手"从技术讨论变成了公共话题。
+          </p>
+        </div>
+      </li>
+      <li class="tl-item">
+        <span class="tl-dot" aria-hidden="true"></span>
+        <span class="tl-year">2017</span>
+        <div class="tl-body">
+          <h3>AlphaGo Zero：扔掉人类棋谱</h3>
+          <p>只用规则和自我对弈，三天后 100:0 击败击败李世石的那个版本。人类经验被证明不是必需品。</p>
+        </div>
+      </li>
+      <li class="tl-item">
+        <span class="tl-dot" aria-hidden="true"></span>
+        <span class="tl-year">2017–18</span>
+        <div class="tl-body">
+          <h3>AlphaZero：一套方法打三个游戏</h3>
+          <p>围棋、国际象棋、将棋共用同一套"搜索 + 自我对弈"框架，差别只在规则和棋种。</p>
+        </div>
+      </li>
+      <li class="tl-item">
+        <span class="tl-dot" aria-hidden="true"></span>
+        <span class="tl-year">2019–20</span>
+        <div class="tl-body">
+          <h3>MuZero：连规则都不给</h3>
+          <p>不预设规则、不重建棋盘，只学习一个对决策有用的内部模型。这是"通用智能"方向的一次关键尝试。</p>
+        </div>
+      </li>
+      <li class="tl-item">
+        <span class="tl-dot" aria-hidden="true"></span>
+        <span class="tl-year">2020→</span>
+        <div class="tl-body">
+          <h3>KataGo：把 MCTS 做得可教学、可分析</h3>
+          <p>开源引擎，把 MCTS + 神经网络完整落地。成为研究与教学的公共基础设施。</p>
+        </div>
+      </li>
+      <li class="tl-item tl-item--now">
+        <span class="tl-dot" aria-hidden="true"></span>
+        <span class="tl-year">2024→</span>
+        <div class="tl-body">
+          <h3>AlphaChip：这套方法论进了芯片生产线</h3>
+          <p>把芯片布局当棋下，价值网络换成一个 GNN。已用于谷歌每一代 TPU 与联发科旗舰芯片 —— 详见下一章。</p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
 <section class="section" id="refs">
   <div class="section-inner">
     <div class="section-head">
@@ -1249,17 +1182,7 @@
     </div>
   </div>
 </section>
-<!-- ============ 第 IV 部分 ============ -->
-<div class="part-divider" data-part="IV">
-  <div class="part-divider-inner">
-    <span class="part-num">Part IV</span>
-    <span class="part-range">第 12 节</span>
-    <h2 class="part-title">走进真实产线</h2>
-    <p class="part-desc">同一套算法骨架，从棋盘搬进了芯片制造。AlphaChip 至今仍在给谷歌和联发科的芯片做布局，而且用的是开源代码。</p>
-  </div>
-</div>
 
-<!-- ============ AlphaChip 应用专章 ============ -->
 <section class="section" id="alphachip">
   <div class="section-inner">
     <div class="section-head">
@@ -1497,12 +1420,109 @@
   </div>
 </section>
 
+<!-- ============ 研究问题 ============ -->
+
+<!-- ============ 技术脉络 ============ -->
+
+<!-- ============ 搜索可视化 ============ -->
+
+<!-- ============ 第 II 部分 ============ -->
+<div class="part-divider" data-part="II">
+  <div class="part-divider-inner">
+    <span class="part-num">Part II</span>
+    <span class="part-range">第 06 – 07 节</span>
+    <h2 class="part-title">动手做</h2>
+    <p class="part-desc">从零实现一套围棋 AI 并把它跑起来。这一部分是可以上手玩的东西——所有结论都建立在这些能运行的代码上。</p>
+  </div>
+</div>
+
+<!-- ============ 叶子评估对照 ============ -->
+
+<!-- ============ 实验数据 ============ -->
+
+<!-- ============ 第 III 部分 ============ -->
+<div class="part-divider" data-part="III">
+  <div class="part-divider-inner">
+    <span class="part-num">Part III</span>
+    <span class="part-range">第 08 – 11 节</span>
+    <h2 class="part-title">研究发现与交代</h2>
+    <p class="part-desc">这组对照实验测出了什么、这份研究的边界在哪、接下来打算做什么，以及全部参考资料。</p>
+  </div>
+</div>
+
+<!-- ============ 局限 ============ -->
+
+<!-- ============ 迭代计划 ============ -->
+
+
+<!-- ============ 更新日志 ============ -->
+
+<!-- ============ 参考资料 ============ -->
+
+<!-- ============ 第 IV 部分 ============ -->
+<div class="part-divider" data-part="IV">
+  <div class="part-divider-inner">
+    <span class="part-num">Part IV</span>
+    <span class="part-range">第 12 节</span>
+    <h2 class="part-title">走进真实产线</h2>
+    <p class="part-desc">同一套算法骨架，从棋盘搬进了芯片制造。AlphaChip 至今仍在给谷歌和联发科的芯片做布局，而且用的是开源代码。</p>
+  </div>
+</div>
+
+<!-- ============ AlphaChip 应用专章 ============ -->
+
+
 
 </section>
 
 
   </div>
 </details>
+
+<section class="section section--alt" id="takeaway">
+  <div class="section-inner">
+    <div class="section-head"><span class="section-num">04</span><h2>当前可落地的应用场景</h2></div>
+    <div class="takeaway-grid">
+      <div><h3>搜索算法教学</h3><p>用交互棋盘和 MCTS 搜索循环讲解 Selection、Expansion、Simulation、Backpropagation。</p></div>
+      <div><h3>小规模算法实验</h3><p>比较搜索预算、Rollout 深度、评估函数与 CNN 实验结果，并检查样本量和数据口径。</p></div>
+      <div><h3>回合制游戏原型</h3><p>借鉴状态—动作—搜索—评估的工程拆分；迁移到其他游戏仍需重写规则、动作空间与评估机制。</p></div>
+    </div>
+    <div class="application-heading"><span class="eyebrow">WHERE THE METHOD CAN GO</span><h3>从棋类同族，到游戏决策，再到真实世界</h3><p>每次迁移都要说清：哪些方法可以继承，哪些模型必须重做。</p></div>
+    <div class="application-grid">
+      <article class="application-card">
+        <span class="application-index">01 / NEAR TRANSFER</span><h4>其他棋类与 AI 教具</h4>
+        <p class="application-proof"><b>真实案例：</b>AlphaZero 用同一套自我对弈与搜索框架处理围棋、国际象棋和将棋。</p>
+        <p><b>继承：</b>MCTS 搜索、算力预算、候选分支可视化。</p><p><b>必须替换：</b>规则内核、合法着法生成、终局与计分逻辑。</p>
+        <p class="application-fit">项目关系：当前 go_board.py 与搜索层分离，适合做五子棋等规则迁移原型；新棋种仍需重新测试与调参。</p>
+      </article>
+      <article class="application-card">
+        <span class="application-index">02 / GAME DECISION</span><h4>棋牌游戏与电子游戏 AI</h4>
+        <p class="application-proof"><b>真实案例：</b>微软 Suphx（麻将）、DouZero（斗地主）、AlphaStar（星际争霸 II）、OpenAI Five（Dota 2）。</p>
+        <p><b>继承：</b>搜索预算管理、自我对弈评估、候选动作解释与对照实验。</p><p><b>必须替换：</b>状态表示、动作空间、奖励设计；部分场景还需要强化学习或专用策略网络。</p>
+        <p class="application-fit">项目关系：模拟次数可作为本项目的搜索强度旋钮；但它只是可控预算，不代表所有游戏都能靠增加模拟次数变强。</p>
+      </article>
+      <article class="application-card">
+        <span class="application-index">03 / BEYOND GAMES</span><h4>语言推理与复杂决策</h4>
+        <p class="application-proof"><b>真实案例：</b>Tree of Thoughts 展示了语言模型的多路径生成、评估与回溯；o1 类推理模型也体现了测试时增加计算的方向。</p>
+        <p><b>继承：</b>把多个候选路径展开、比较、分配额外计算，并把过程可视化。</p><p><b>必须替换：</b>文本状态、步骤生成器、评价器与停止条件。它们不等同于围棋 MCTS。</p>
+        <p class="application-fit">项目关系：棋盘热力图可迁移为推理路径/候选步骤的资源分配图，帮助用户看见“算力花在哪里”。</p>
+      </article>
+    </div>
+    <div class="alphachip-bridge"><div><span class="application-index">INDUSTRIAL EVIDENCE</span><h3>AlphaChip：方法走出棋盘的真实案例</h3><p>芯片布局被建模为逐步放置的决策任务，结合强化学习与图神经网络学习布局策略。它不是把本项目的 MCTS 原样搬进芯片，而是证明“把复杂任务建模为状态—动作—反馈，并用学习方法优化决策”能够进入真实工程流程。</p></div><a href="#alphachip">查看 AlphaChip 案例 ↗</a></div>
+    <p class="takeaway-quote">本项目当前交付的是一个可运行、可测量、可解释的围棋搜索原型；上面的迁移方向是技术路线，不是已经完成的商业部署。</p>
+    <section class="takeaway-data" aria-labelledby="takeaway-data-title">
+      <div class="takeaway-data-head"><span class="eyebrow">MEASURED ON THIS PROJECT</span><h3 id="takeaway-data-title">算力增加，表现如何变化？</h3><p>同一套 MCTS 引擎，对照单步贪心基线。数据来自仓库实验记录；完整口径与样本说明见 PDF。</p></div>
+      <div class="takeaway-chart-wrap"><canvas id="chart-takeaway-scaling" role="img" aria-label="折线图：40、100、200、400 次模拟下，对贪心基线的胜率"></canvas></div>
+      <p class="takeaway-data-note" id="takeaway-data-note">正在读取项目实验数据…</p>
+    </section>
+    <div class="takeaway-faq"><h3>常见问题</h3>
+      <details><summary>9 路能代表真实棋力吗？</summary><p>不能，这正是我们如实写进局限声明的。</p></details>
+      <details><summary>和野狐比谁强？</summary><p>棋力它赢。但你想看懂 AI，这里没有对手。</p></details>
+      <details><summary>能部署到课堂吗？</summary><p>可以，无需安装，浏览器即开即用。课堂展示与复现实验的完整材料见 PDF 报告。</p></details>
+    </div>
+    <div class="takeaway-actions"><a class="btn btn--primary" href="#play">现在就开一局</a><a href="#technical-report">查看完整实验报告</a></div>
+  </div>
+</section>
 
 <section class="technical-report" id="technical-report" aria-labelledby="technical-report-title">
 <div class="technical-report-inner"><div class="report-eyebrow">GO RESEARCH LAB / FIELD NOTES 2026</div>
