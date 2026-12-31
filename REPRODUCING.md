@@ -41,13 +41,14 @@ python validate_results.py
 | CNN 价值网络 | 8 局自对弈、每局最多 16 个快照、40 模拟、留出 1 局 | `collect_value_samples` 默认 base_seed=6000 |
 | 特征级 SNR | 40 条独立随机自对弈轨迹（每条最多 300 手）各抽取 1 个局面；每局面 8 条 rollout 轨迹、重复测量 | `experiment_feature_snr.py` 中各采样函数的 seed 默认值；总配置写入 `data_parts/_part_featuresnr.json` |
 
-以上种子是脚本中的默认/显式种子入口。历史数据文件没有为每个子实验单独序列化完整 seed manifest，因此不能仅凭 `data.json` 证明每个历史随机流；严谨复现应同时固定 Git 提交、Python 版本和脚本参数。后续实验建议将每个 seed 与运行环境一并写入对应结果 JSON 的 `config` 或 `meta` 字段。
+以上种子是脚本中的默认/显式种子入口。历史数据文件没有为每个子实验单独序列化完整 seed manifest，因此不能仅凭历史 `data.json` 证明每个随机流。新运行会写入 `run_metadata`，记录 UTC 时间、Git commit、完整 Python 版本、解释器实现、平台信息、参数和 seed manifest；策略网络、价值网络也会在各自 config 中保留关键随机种子。历史结果不会被追溯补写种子，避免把当前默认值误当成历史真实运行配置。
 
 ## 如何判断是不是同一份数据
 
 - 页面底部的 data fingerprint 是合并后 JSON 内容的 SHA-256 短指纹。
 - `data.json` 与 `site/data.json` 应完全一致。
 - `data_parts/*.json` 是实验分片来源；构建脚本会把它们合并到发布数据。
+- 新实验的 `run_metadata` 用于追踪运行环境和随机种子；它不能替代固定代码版本、输入数据和运行参数，也不能证明实验本身无偏。
 - `python validate_results.py` 会检查数据文件一致性、分片是否已合并、胜率是否与胜局/总局数吻合，以及技术报告中的关键结果是否同步。
 - 该检查只验证数据链条和文档一致性，不会重新跑对局，也不证明实验方法没有偏差。
 

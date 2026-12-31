@@ -23,7 +23,7 @@ jobs:
           python-version: "3.11"
 
       - name: Run unit tests (rules kernel + MCTS correctness + CNN gradients)
-        run: python -m unittest test_go_board test_mcts_correctness test_cnn test_experiments -v
+        run: python -m unittest test_go_board test_mcts_correctness test_cnn test_experiments test_run_metadata -v
 
       - name: Validate experiment data and report consistency
         run: python validate_results.py

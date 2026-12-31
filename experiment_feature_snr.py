@@ -51,6 +51,7 @@ import time
 from go_board import BLACK, Board
 from mcts import HAND_WEIGHTS, evaluate, extract_features
 from pretrain import _snr_from_values, measure_snr
+from run_metadata import build_run_metadata
 
 
 FEATURE_NAMES = ["territory", "liberty", "center"]
@@ -326,7 +327,23 @@ def run(
             "n_repeat": n_repeat,
             "rollout_lengths": rollout_lengths,
             "hand_weights": list(HAND_WEIGHTS),
+            "seed": seed,
+            "seed_derivation": "sample_positions=seed; feature repeats=seed+rollout+rep*1000; combo=seed+rollout; weight_sensitivity=seed+31",
         },
+        "run_metadata": build_run_metadata(
+            seed_manifest={
+                "base_seed": seed,
+                "feature_repeat_seed_formula": "seed + rollout_length + repeat_index * 1000",
+                "combo_seed_formula": "seed + rollout_length",
+                "weight_sensitivity_seed": seed + 31,
+            },
+            parameters={
+                "n_positions_requested": n_positions,
+                "rollouts_per": rollouts_per,
+                "n_repeat": n_repeat,
+                "rollout_lengths": rollout_lengths,
+            },
+        ),
         "points": rows,
         "noise_growth": noise_growth,
         "combo_noise_growth": round(cg, 2),
