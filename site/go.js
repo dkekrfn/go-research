@@ -66,7 +66,13 @@ export class GoBoard {
     this.history = new Set([this._positionKey()]);
   }
 
-  idx(r, c) { return r * this.size + c; }
+  idx(r, c) {
+    if (!Number.isInteger(r) || !Number.isInteger(c) ||
+        r < 0 || r >= this.size || c < 0 || c >= this.size) {
+      throw new RangeError(`坐标越界: (${r}, ${c})`);
+    }
+    return r * this.size + c;
+  }
 
   _positionKey(toPlay = this.toPlay) {
     return `${this.cells.join('')}:${toPlay}`;
@@ -134,6 +140,7 @@ export class GoBoard {
 
   /** 落点是否合法 */
   isLegal(i) {
+    if (!Number.isInteger(i) || i < 0 || i >= this.n) return false;
     if (this.cells[i] !== EMPTY) return false;
     if (this.koPoint === i) return false;
 
@@ -170,7 +177,7 @@ export class GoBoard {
   /** 落子，返回新棋盘；-1 或 null 表示停一手 */
   play(move) {
     const nb = this.copy();
-    if (move === null || move === undefined || move < 0) {
+    if (move === null || move === undefined || move === -1) {
       nb.toPlay = this._opponent(this.toPlay);
       nb.lastMove = -1;
       nb.moveNumber++;
@@ -180,6 +187,9 @@ export class GoBoard {
       return nb;
     }
 
+    if (!Number.isInteger(move) || move < 0 || move >= this.n) {
+      throw new RangeError(`落子下标越界: ${move}`);
+    }
     const color = this.toPlay;
     const opp = this._opponent(color);
     const captured = this.capturesAt(move);

@@ -99,6 +99,8 @@ class Board:
         return nbrs
 
     def idx(self, r: int, c: int) -> int:
+        if not (0 <= r < self.size and 0 <= c < self.size):
+            raise ValueError(f"坐标越界: {(r, c)}")
         return r * self.size + c
 
     def rowcol(self, i: int) -> tuple[int, int]:
@@ -302,6 +304,8 @@ class Board:
         性能说明：规则 1、2 已在 _analyze() 里预算成查表（legal_no_rep），
         这里只做剩余的两项判断，所以是 O(1)。
         """
+        if not isinstance(i, int) or not 0 <= i < self.n:
+            return False
         if self.cells[i] != EMPTY:
             return False
         if self.ko_point is not None and i == self.ko_point:
