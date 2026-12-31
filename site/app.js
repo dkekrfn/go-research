@@ -1827,7 +1827,7 @@ function fillResearchOverview(data) {
     const detail = document.getElementById('lab-' + key + '-detail');
     if (metric) metric.textContent = pct + '%';
     if (bar) bar.style.width = Math.max(0, Math.min(100, pct)) + '%';
-    if (detail) detail.textContent = (row[wins] ?? '—') + '/' + (row.games ?? '—') + ' 胜 · ' + label + ' · ' + (row.simulations ?? '—') + ' 次模拟';
+    if (detail) { const completed = row.completed_games ?? row.games ?? 0; detail.textContent = (row[wins] ?? '—') + '/' + completed + ' 胜 · 完成 ' + completed + '/' + (row.games ?? '—') + ' 局 · ' + label + ' · ' + (row.simulations ?? '—') + ' 次模拟'; }
   });
 }
 
@@ -2043,10 +2043,10 @@ function fillWinRateStrip(data) {
   };
 
   const rnd = data?.win_rate_vs_random;
-  if (rnd) set('ws-random', rnd.win_rate, `${rnd.mcts_wins}/${rnd.games}`);
+  if (rnd) set('ws-random', rnd.win_rate, `${rnd.mcts_wins}/${rnd.completed_games ?? rnd.games}`);
 
   const greedy = data?.win_rate;
-  if (greedy) set('ws-greedy', greedy.win_rate, `${greedy.mcts_wins}/${greedy.games}`);
+  if (greedy) set('ws-greedy', greedy.win_rate, `${greedy.mcts_wins}/${greedy.completed_games ?? greedy.games}`);
 
   const ladder = data?.ladder?.points || [];
   if (ladder.length) {
