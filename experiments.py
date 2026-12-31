@@ -121,7 +121,14 @@ def play_game(
             print()
 
     if termination_reason is None:
-        termination_reason = "terminal" if board.is_terminal() else "move_limit"
+        if board.is_terminal():
+            termination_reason = "terminal"
+        elif board.is_exhausted():
+            board = board.play(None)
+            board = board.play(None)
+            termination_reason = "exhausted"
+        else:
+            termination_reason = "move_limit"
     completed = termination_reason in ("terminal", "exhausted")
 
     elapsed = time.perf_counter() - t0
