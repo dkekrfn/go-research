@@ -213,7 +213,13 @@ def train_policy(
         best = max(priors, key=priors.get)
         tbest = max(range(81), key=lambda i: target[i])
         top1 += 1.0 if best == tbest else 0.0
-        ce -= math.log(max(priors.get(tbest, 1e-12), 1e-12))
+        # Full soft-target cross entropy: -sum_i target_i * log(prior_i).
+        # The previous argmax-only calculation was not cross entropy.
+        ce -= sum(
+            target[i] * math.log(max(priors.get(i, 1e-12), 1e-12))
+            for i in range(len(target))
+            if target[i] > 0
+        )
         uniform_ce += math.log(n_legal)
     metrics = {
         "test_games": test_games,
