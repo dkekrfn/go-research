@@ -522,6 +522,34 @@ check(archiveEntry.title === '研究问题、实验数据与工程记录' &&
   archiveEntry.action?.includes('打开完整档案') && !archiveEntry.duplicateDivider,
   '研究档案入口常驻可见、信息明确，且不再重复设置大标题分隔区');
 
+const mctsOverview = await page.evaluate(() => ({
+  open: document.querySelector('#mcts-detail')?.open,
+  diagramVisible: !!document.querySelector('#mcts-diagram') &&
+    getComputedStyle(document.querySelector('#mcts-diagram')).display !== 'none',
+}));
+check(mctsOverview.open && mctsOverview.diagramVisible,
+  'MCTS 四步流程图默认展开，首次访问无需额外点击');
+
+// Hero CTA points into the collapsed research archive; it must open the
+// containing details before navigating to the experiment section.
+const heroAnchorPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+await heroAnchorPage.goto(URL, { waitUntil: 'networkidle' });
+await heroAnchorPage.locator('.hero-secondary').click();
+await heroAnchorPage.waitForFunction(() =>
+  document.querySelector('#research-appendix')?.open === true &&
+  location.hash === '#results',
+  null,
+  { timeout: 3000 },
+).catch(() => {});
+const heroAnchorState = await heroAnchorPage.evaluate(() => ({
+  archiveOpen: document.querySelector('#research-appendix')?.open,
+  hash: location.hash,
+  targetExists: !!document.querySelector('#results'),
+}));
+check(heroAnchorState.archiveOpen && heroAnchorState.hash === '#results' && heroAnchorState.targetExists,
+  '首页“查看实验数据与结论”自动展开研究档案并定位到实验数据');
+await heroAnchorPage.close();
+
 // --- 6b. 动态填写的结论不能停在占位符上 ---
 // 第 06 节结尾那段"手工权重站不站得住"是数据驱动的，
 // 如果 deep_label_stability 没进 data.json，它会永远停在"正在从实验数据生成…"
