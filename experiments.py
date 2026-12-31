@@ -49,11 +49,11 @@ ROLLOUT_LONG = 120
 
 @dataclass
 class GameResult:
-    """一局对局的结果记录。"""
+    """一局对局的结果记录；达到步数上限的局不视为有效胜负样本。"""
 
     black_engine: str
     white_engine: str
-    winner: str          # 'black' / 'white' / 'draw'
+    winner: str          # 'black' / 'white' / 'draw' / 'incomplete'
     black_score: float
     white_score: float
     moves: int
@@ -80,6 +80,7 @@ def play_game(
       - 终局：棋盘上剩余可下点 <= 2 时双方各停一手
       - 计分：区域法，不做死活判定
       - 每手无时间限制，按引擎自己的设定模拟次数
+      - 达到 max_moves 仍未终局时标记为 incomplete，不将当前盘面比分当作胜负
     """
     board = Board(size)
     t0 = time.perf_counter()
@@ -235,7 +236,7 @@ def experiment_win_rate(
 
         print(
             f"  局{g+1}: MCTS执{'黑' if mcts_is_black else '白'} "
-            f"-> {res.winner} 胜 "
+            f"-> {res.winner if res.completed else '未完成'} "
             f"({res.black_score:.1f} : {res.white_score:.1f}), "
             f"{res.moves}手, {res.seconds:.1f}秒"
         )
@@ -306,7 +307,7 @@ def experiment_scaling(
                     wins += 1
         rate = wins / completed_games if completed_games else 0.0
         rows.append({"simulations": sims, "games": games, "completed_games": completed_games, "incomplete_games": games - completed_games, "wins": wins, "win_rate": rate})
-        print(f"  模拟 {sims:>4} 次 -> 胜率 {wins}/{games} = {rate:.0%}")
+        print(f"  模拟 {sims:>4} 次 -> 胜率 {wins}/{completed_games} 完成局 = {rate:.0%}（未完成 {games - completed_games} 局）")
 
     return {"points": rows, "opponent": opponent, "rollout": rollout}
 
@@ -451,8 +452,8 @@ def experiment_compute_ladder(
     参数说明（与主实验不同，此处单独记录）：
       - rollout = 10：MCTS 对 MCTS 的对局很长，两边引擎都要跑模拟，
         rollout 缩短是唯一能负担得起算力阶梯实验的办法。
-      - 单局上限与其它实验一致（200 手），不做截断 —— 早期版本截断在 120 手时，
-        对局被强行切断、比分在未定型时就计入结果，胜率出现自相矛盾的非单调结果。
+      - 单局最多 200 手。若达到上限仍未终局，该局标记为 incomplete，
+        不进入强弱方胜率的分母；结果中同时报告未完成局数。
       这两个参数在本实验内部**完全一致**，因此不影响"只变模拟次数"的对照有效性。
     """
     if pairs is None:
@@ -492,7 +493,8 @@ def experiment_compute_ladder(
         })
         print(
             f"  MCTS({strong_sims}) vs MCTS({weak_sims}) "
-            f"-> 强方胜率 {strong_wins}/{games} = {rate:.0%}"
+            f"-> 强方胜率 {strong_wins}/{completed_games} 完成局 = {rate:.0%} "
+            f"（未完成 {games - completed_games} 局）"
         )
 
     return {"points": rows, "rollout": rollout, "max_moves": max_moves}
@@ -623,7 +625,7 @@ def experiment_leaf_focus(
             "detail": detail,
         })
         label = "启发式评估" if leaf == "heuristic" else "随机终局计分"
-        print(f"  叶子={label:<10} -> 胜率 {wins}/{games} = {rate:.0%}")
+        print(f"  叶子={label:<10} -> 胜率 {wins}/{completed_games} 完成局 = {rate:.0%}（未完成 {games - completed_games} 局）")
 
     return {"points": rows, "opponent": "greedy"}
 
