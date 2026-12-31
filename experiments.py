@@ -78,7 +78,7 @@ def play_game(
     协议（评估口径，必须固定并在报告里写明）：
       - 棋盘：9x9
       - 贴目：komi = 7.5（白方）
-      - 终局：棋盘上剩余可下点 <= 2 时双方各停一手
+      - 对局停止：双方连续 pass；或触发项目近满盘条件（空点数 <= 2，自动补双方 pass）
       - 计分：区域法，不做死活判定
       - 每手无时间限制，按引擎自己的设定模拟次数
       - 达到 max_moves 仍未终局时标记为 incomplete，不将当前盘面比分当作胜负
@@ -95,10 +95,9 @@ def play_game(
 
         # 停手规则（必须固定并写进评估口径）：
         # 双方都不愿意 pass 时棋局会一直拖下去，因此规定：
-        # 当棋盘上剩余可下点很少（<= 2 个空点）时，双方都停手终局。
-        # 这与真实围棋"无处可下即终局"的规则一致。
-        #
-        # 判定走 Board.is_exhausted()，与 pretrain.py 的续弈、JS 端 go.js 共用同一口径。
+        # 项目近满盘提前停止条件：空点数 <= 2 时自动补双方各一次 pass。
+        # 这是为限制对局长度设定的实验代理，不等价于标准围棋的“无合法着法”。
+        # 判定走 Board.is_exhausted()，与训练采样、JS 端 go.js 共用同一口径。
         if board.is_exhausted():
             board = board.play(None)
             board = board.play(None)  # 双方各停一手 -> 终局
@@ -824,7 +823,7 @@ def main() -> None:
     data = {
         "board_size": BOARD_SIZE,
         "komi": KOMI,
-        "protocol": "区域法计分，不做死活判定；剩余可下点<=2 时双方各停一手终局",
+        "protocol": "区域法计分，不做死活判定；双方连续 pass 或空点数<=2触发项目近满盘提前停止",
         "rollout_main": ROLLOUT_MAIN,
     }
 

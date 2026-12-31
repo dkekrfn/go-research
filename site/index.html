@@ -842,7 +842,7 @@
       <ul>
         <li><strong>棋盘</strong>　9×9（非标准 19 路）</li>
         <li><strong>贴目</strong>　komi = 7.5，白方</li>
-        <li><strong>终局</strong>　棋盘剩余空点 ≤ 2 时双方各停一手</li>
+        <li><strong>停止条件</strong>　双方连续 pass；或空点 ≤ 2 时触发项目近满盘提前停止（非标准围棋终局规则）</li>
         <li><strong>计分</strong>　区域法：棋子数 + 被棋子完全围住的空点；不做死活判定；靠边缘未围死的区域不计归属</li>
         <li><strong>基线</strong>　贪心引擎（单步评估、无搜索）与纯随机引擎</li>
         <li><strong>算力</strong>　每次决策的 MCTS 模拟次数</li>
@@ -1519,7 +1519,7 @@
 <script id="data-inline" type="application/json">{
   "board_size": 9,
   "komi": 7.5,
-  "protocol": "区域法计分，不做死活判定；剩余可下点<=2 时双方各停一手终局",
+  "protocol": "区域法计分，不做死活判定；双方连续 pass 或空点<=2触发项目近满盘提前停止",
   "rollout_main": 30,
   "win_rate": {
     "simulations": 200,
