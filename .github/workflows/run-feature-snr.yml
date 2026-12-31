@@ -1,0 +1,64 @@
+name: Run feature SNR experiment
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Base random seed"
+        required: true
+        default: "20261217"
+      n_positions:
+        description: "Independent self-play trajectories / positions"
+        required: true
+        default: "40"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: feature-snr-experiment
+  cancel-in-progress: false
+
+jobs:
+  run-feature-snr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run feature SNR experiment
+        env:
+          FEATURE_SNR_SEED: ${{ inputs.seed }}
+          FEATURE_SNR_POSITIONS: ${{ inputs.n_positions }}
+        run: |
+          python - <<'PY'
+          import os
+          from experiment_feature_snr import run
+          import json
+          from pathlib import Path
+
+          result = run(
+              n_positions=int(os.environ["FEATURE_SNR_POSITIONS"]),
+              seed=int(os.environ["FEATURE_SNR_SEED"]),
+          )
+          output = Path("feature_snr_result.json")
+          output.write_text(
+              json.dumps({"feature_snr": result}, ensure_ascii=False, indent=2),
+              encoding="utf-8",
+          )
+          print(f"Saved {output}")
+          PY
+
+      - name: Upload reproducible result
+        uses: actions/upload-artifact@v4
+        with:
+          name: feature-snr-${{ github.run_id }}
+          path: feature_snr_result.json
+          if-no-files-found: error
+          retention-days: 30
