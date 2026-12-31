@@ -56,17 +56,17 @@ from pretrain import _snr_from_values, measure_snr
 FEATURE_NAMES = ["territory", "liberty", "center"]
 
 
-def sample_positions(n: int, size: int, seed: int) -> list[Board]:
+def sample_positions(n: int, size: int, seed: int) -> tuple[list[Board], list[int]]:
     """
-    采样测试局面。
+    从随机对局采样局面，并保留来源 game_id。
 
-    用随机对局采样：这里不需要标签，只要局面在分布上有代表性。
-    每局取多个快照，但**快照之间统计独立**这件事不重要 ——
-    SNR 测的是"同一局面内不同轨迹"vs"不同局面之间"，
-    与快照数量无关。
+    每局取多个快照，因此同一局的局面并非独立样本。点估计仍按局面计算，
+    但不确定性必须按整局聚类重采样，不能把快照数量当成独立对局数。
     """
     rng = random.Random(seed)
     positions: list[Board] = []
+    game_ids: list[int] = []
+    game_id = 0
     while len(positions) < n:
         b = Board(size)
         game: list[Board] = []
@@ -88,9 +88,50 @@ def sample_positions(n: int, size: int, seed: int) -> list[Board]:
         step = max(1, len(game) // 8)
         for snap in game[::step]:
             positions.append(snap)
+            game_ids.append(game_id)
             if len(positions) >= n:
                 break
-    return positions[:n]
+        game_id += 1
+    return positions[:n], game_ids[:n]
+
+
+def cluster_bootstrap_snr(
+    per_pos: list[dict],
+    game_ids: list[int],
+    seed: int = 20261231,
+    n_bootstrap: int = 1000,
+) -> dict:
+    """按来源对局整簇重采样，估计 SNR 点估计的 95% percentile 区间。"""
+    if len(per_pos) != len(game_ids):
+        raise ValueError("per_pos 与 game_ids 长度必须一致")
+    groups = sorted(set(game_ids))
+    if len(groups) < 2:
+        raise ValueError("cluster bootstrap 至少需要两个来源对局")
+    if n_bootstrap < 100:
+        raise ValueError("n_bootstrap 至少为 100")
+
+    by_game = {gid: [per_pos[i] for i, value in enumerate(game_ids) if value == gid]
+               for gid in groups}
+    rng = random.Random(seed)
+    estimates = []
+    for _ in range(n_bootstrap):
+        sampled = [rng.choice(groups) for _ in groups]
+        rows = [row for gid in sampled for row in by_game[gid]]
+        estimates.append(_snr_from_values(rows)["snr"])
+
+    estimates.sort()
+    def percentile(p: float) -> float:
+        index = (len(estimates) - 1) * p
+        lo, hi = int(index), min(int(index) + 1, len(estimates) - 1)
+        frac = index - lo
+        return estimates[lo] * (1 - frac) + estimates[hi] * frac
+
+    return {
+        "ci95_lower": round(percentile(0.025), 4),
+        "ci95_upper": round(percentile(0.975), 4),
+        "bootstrap_replicates": n_bootstrap,
+        "independent_clusters": len(groups),
+    }
 
 
 def feature_snr(
@@ -99,6 +140,7 @@ def feature_snr(
     rollout_len: int,
     rollouts_per: int = 8,
     seed: int = 555,
+    game_ids: list[int] | None = None,
 ) -> dict:
     """
     测单个特征的 SNR。
@@ -119,7 +161,12 @@ def feature_snr(
             vals.append(extract_features(final_board)[feature_index])
         per_pos.append({"values": vals})
 
-    return _snr_from_values(per_pos)
+    stats = _snr_from_values(per_pos)
+    if game_ids is not None:
+        stats["cluster_bootstrap_95"] = cluster_bootstrap_snr(
+            per_pos, game_ids, seed=seed + 991, n_bootstrap=1000
+        )
+    return stats
 
 
 def weight_sensitivity(
@@ -231,8 +278,8 @@ def run(
     print("=" * 70)
 
     print(f"\n[1] 采样 {n_positions} 个局面…")
-    positions = sample_positions(n_positions, 9, seed)
-    print(f"    完成 ({time.perf_counter() - t0:.0f}s)")
+    positions, game_ids = sample_positions(n_positions, 9, seed)
+    print(f"    完成：{len(positions)} 个局面，来自 {len(set(game_ids))} 局 ({time.perf_counter() - t0:.0f}s)")
 
     # ---- 1. 单特征 SNR ----
     print(f"\n[2] 测每个特征单独的 SNR（每档 {rollouts_per} 条轨迹 × {n_repeat} 次重复）")
@@ -248,7 +295,8 @@ def run(
             reps = []
             for rep in range(n_repeat):
                 reps.append(feature_snr(
-                    positions, fi, rlen, rollouts_per, seed=seed + rlen + rep * 1000))
+                    positions, fi, rlen, rollouts_per, seed=seed + rlen + rep * 1000,
+                    game_ids=game_ids))
             m = sum(r["snr"] for r in reps) / len(reps)
             sd = (sum((r["snr"] - m) ** 2 for r in reps) / len(reps)) ** 0.5
             entry["features"][name] = {
@@ -256,6 +304,9 @@ def run(
                 "snr_sd": round(sd, 4),
                 "sigma_mu": round(sum(r["sigma_mu"] for r in reps) / len(reps), 4),
                 "sigma_within": round(sum(r["sigma_within"] for r in reps) / len(reps), 4),
+                "cluster_ci95_lower": round(sum(r["cluster_bootstrap_95"]["ci95_lower"] for r in reps) / len(reps), 4),
+                "cluster_ci95_upper": round(sum(r["cluster_bootstrap_95"]["ci95_upper"] for r in reps) / len(reps), 4),
+                "independent_clusters": len(set(game_ids)),
             }
 
         combo = measure_snr_repeated(
@@ -324,6 +375,8 @@ def run(
     return {
         "config": {
             "n_positions": len(positions),
+            "source_games": len(set(game_ids)),
+            "sampling_unit": "random-game; multiple snapshots per game are clustered",
             "rollouts_per": rollouts_per,
             "n_repeat": n_repeat,
             "rollout_lengths": rollout_lengths,
