@@ -143,6 +143,27 @@ const superkoInvariant = await page.evaluate(async () => {
 check(superkoInvariant.simpleKoCleared, '双方停一手后简单劫禁点解除');
 check(superkoInvariant.repeatedPositionRejected, 'situational superko 仍禁止重现原局面');
 
+const boundsInvariant = await page.evaluate(async () => {
+  const { GoBoard } = await import('./go.js');
+  const board = new GoBoard(9);
+  let invalidPlayThrows = false;
+  try { board.play(-2); } catch (error) { invalidPlayThrows = error instanceof RangeError; }
+  let invalidCoordinateThrows = false;
+  try { board.idx(0, 9); } catch (error) { invalidCoordinateThrows = error instanceof RangeError; }
+  return {
+    negativeIndexRejected: !board.isLegal(-2),
+    highIndexRejected: !board.isLegal(board.n),
+    invalidPlayThrows,
+    invalidCoordinateThrows,
+    passStillWorks: board.play(-1).consecutivePasses === 1,
+  };
+});
+check(boundsInvariant.negativeIndexRejected, '负数落子下标判为非法');
+check(boundsInvariant.highIndexRejected, '超出棋盘的落子下标判为非法');
+check(boundsInvariant.invalidPlayThrows, '除 -1 外的负数 play 抛出范围错误');
+check(boundsInvariant.invalidCoordinateThrows, '越界坐标抛出范围错误');
+check(boundsInvariant.passStillWorks, '-1 仍代表 pass');
+
 // --- 1. 遮罩层初始必须真正隐藏 ---
 console.log('[1] 遮罩层');
 const overlayInit = await page.evaluate(() => {
