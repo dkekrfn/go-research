@@ -1559,7 +1559,7 @@ function fillNeuralResults(data) {
         <div class="ws-card">
           <span class="ws-label">Q4 · CNN 先验 vs 均匀先验</span>
           <span class="ws-value">${pct(m?.win_rate)}</span>
-          <span class="ws-note">${m?.games || 0} 局黑白各半，固定 ${m?.simulations || 40} 次模拟；Clopper–Pearson 95% 置信区间下限 ${pct(m?.ci95_lower)}</span>
+          <span class="ws-note">请求 ${m?.games || 0} 局，完成 ${m?.completed_games ?? m?.games ?? 0} 局（黑白各半）；固定 ${m?.simulations || 40} 次模拟</span>
         </div>
         <div class="ws-card">
           <span class="ws-label">留出局 top1 一致率</span>
@@ -1613,7 +1613,7 @@ function fillNeuralResults(data) {
             <small>48 个未见局面中，模型首选与参考首选一致的比例</small>
           </div>
         </div>
-        <p class="nn-story-verdict"><b>读数：</b>留出交叉熵比均匀基线略低，但 Top-1 一致率只有 ${pct(holdout.holdout_top1_agreement)}；40 次模拟下的对局结果为 ${p.match?.cnn_wins || 0}/${p.match?.games || 0}，置信区间下限仍低。现阶段只能说“接入成功、证据混合”。</p>
+        <p class="nn-story-verdict"><b>读数：</b>留出交叉熵比均匀基线略低，但 Top-1 一致率只有 ${pct(holdout.holdout_top1_agreement)}；40 次模拟下完成对局为 ${p.match?.cnn_wins || 0}/${p.match?.completed_games ?? p.match?.games ?? 0}；样本量小，不能据此宣称稳定棋力提升。</p>
       </section>`;
   }
 
@@ -1625,7 +1625,7 @@ function fillNeuralResults(data) {
         <div class="ws-card">
           <span class="ws-label">Q5 · 价值网络 vs 手工评估</span>
           <span class="ws-value">${pct(m?.win_rate)}</span>
-          <span class="ws-note">${m?.games || 0} 局黑白各半，固定 ${m?.simulations || 40} 次模拟；95% 置信区间下限 ${pct(m?.ci95_lower)}</span>
+          <span class="ws-note">请求 ${m?.games || 0} 局，完成 ${m?.completed_games ?? m?.games ?? 0} 局（黑白各半）；固定 ${m?.simulations || 40} 次模拟</span>
         </div>
         <div class="ws-card">
           <span class="ws-label">留出局 MSE（越小越好）</span>
@@ -1666,7 +1666,7 @@ function fillNeuralResults(data) {
             </div>`;
           }).join('')}
         </div>
-        <div class="nn-story-verdict"><b>读数：</b>rollout=30 时 CNN 的 SNR 较高，但留出 MSE 与相关系数略逊；rollout=120 时两者接近。${v.match?.games || 0} 局对局为 ${v.match?.value_net_wins || 0} 胜，样本不足以证明稳定优势。价值网络呈现的是局部指标改善，而不是全面胜出。</div>
+        <div class="nn-story-verdict"><b>读数：</b>rollout=30 时 CNN 的 SNR 较高，但留出 MSE 与相关系数略逊；rollout=120 时两者接近。${v.match?.completed_games ?? v.match?.games ?? 0} 局完成对局中价值网络赢 ${v.match?.value_net_wins || 0} 局，样本不足以证明稳定优势。价值网络呈现的是局部指标改善，而不是全面胜出。</div>
       </section>`;
   }
 
@@ -1677,7 +1677,7 @@ function fillNeuralResults(data) {
          与 Q5 的 ${v?.train?.samples || 128} 个快照（8 局、留出 1 局，标签为终局净胜目）。
          Q5 同局快照共享同一个终局标签，Q4 同局快照来自同一局搜索轨迹，
          因此有效独立观测数是<strong>局数</strong>而不是快照数；训练与测试均按整局划分。
-         两组胜率各基于 12 局黑白各半的点估计，
+         两组对照均请求 12 局，Policy 完成 8 局、Value 完成 9 局；胜率分母仅计完成局数，
          已给出 Clopper–Pearson 95% 置信区间下限，不能解读为稳定棋力优势。
          这两组实验验证的是「先验接入与评估替换」这条链路能跑通并给出可测数据，
          不是大规模训练下的棋力结论。</p>
@@ -1997,29 +1997,31 @@ function fillThesisCards(data) {
   const pp = data?.policy_prior;
   if (pp?.match && pp?.train?.holdout) {
     const m = pp.match, h = pp.train.holdout, eff = pp.efficiency?.effective_branches || {};
+    const completed = m.completed_games ?? m.games;
     put(
       'q-answer-4',
       `【本轮重跑数据；胜率仅按完成对局计算】用 ${pp.config.train_games} 局自对弈的 MCTS 访问分布当标签，训练零依赖小型 CNN 策略网络，` +
-        `把输出接进 PUCT 的先验项 P(a)。固定 ${m.simulations} 次模拟、黑白各半 ${m.games} 局：` +
-        `CNN 先验 <strong>${m.cnn_wins}/${m.games} = ${pct(m.win_rate)}</strong>` +
+        `把输出接进 PUCT 的先验项 P(a)。固定 ${m.simulations} 次模拟、请求 ${m.games} 局（完成 ${completed} 局，黑白各半）：` +
+        `CNN 先验 <strong>${m.cnn_wins}/${completed} = ${pct(m.win_rate)}</strong>` +
         `（Clopper–Pearson 95% 置信区间下限 ${pct(m.ci95_lower)}）。` +
         `留出 ${h.test_games} 整局的交叉熵 ${num(h.holdout_cross_entropy, 3)}，` +
         `略优于均匀先验基线 ${num(h.uniform_baseline_ce, 3)}。<br><br>` +
         `机制上，根节点有效分支从 ${num(eff.uniform, 1)} 收敛到 ${num(eff.cnn_prior, 1)}，` +
         `先验确实让搜索更聚焦；但置信区间下限低于 50%，` +
-        `只能记作<strong>本口径下可观测、未达统计显著的弱增益</strong>。`,
+        `现有样本不足以判断稳定棋力增益</strong>。`,
     );
   }
 
   const vn = data?.value_net;
   if (vn?.match && vn?.train?.holdout) {
     const m = vn.match, h = vn.train.holdout;
+    const completed = m.completed_games ?? m.games;
     const s30 = vn.snr?.points?.rollout_30 || {}, s120 = vn.snr?.points?.rollout_120 || {};
     put(
       'q-answer-5',
       `【本轮重跑数据；胜率仅按完成对局计算】用 ${vn.config.train_games} 局自对弈的终局净胜目标签训练 CNN 价值网络，` +
-        `经叶子评估接口替换手工评估。固定 ${m.simulations} 次模拟、黑白各半 ${m.games} 局：` +
-        `价值网络 <strong>${m.value_net_wins}/${m.games} = ${pct(m.win_rate)}</strong>` +
+        `经叶子评估接口替换手工评估。固定 ${m.simulations} 次模拟、请求 ${m.games} 局（完成 ${completed} 局，黑白各半）：` +
+        `价值网络 <strong>${m.value_net_wins}/${completed} = ${pct(m.win_rate)}</strong>` +
         `（95% 置信区间下限 ${pct(m.ci95_lower)}）；` +
         `留出局均方误差 ${num(h.value_net_mse, 3)}，高于手工评估的 ${num(h.hand_eval_mse, 3)}。<br><br>` +
         `机制上，rollout=30 时叶子值信噪比从 ${num(s30.hand_snr, 3)} 提到 ` +
