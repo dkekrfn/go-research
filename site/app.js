@@ -2008,7 +2008,7 @@ function fillThesisCards(data) {
         `略优于均匀先验基线 ${num(h.uniform_baseline_ce, 3)}。<br><br>` +
         `机制上，根节点有效分支从 ${num(eff.uniform, 1)} 收敛到 ${num(eff.cnn_prior, 1)}，` +
         `先验确实让搜索更聚焦；但置信区间下限低于 50%，` +
-        `现有样本不足以判断稳定棋力增益</strong>。`,
+        `<strong>现有样本不足以判断稳定棋力增益</strong>。`,
     );
   }
 
