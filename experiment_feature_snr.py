@@ -1,4 +1,4 @@
-""" 
+"""
 experiment_feature_snr.py —— 特征级信噪比分解实验
 
 研究目的
@@ -277,7 +277,7 @@ def run(
 
     # ---- 4. 权重敏感性（带噪声判据）----
     print(f"\n[5] 权重敏感性（rollout={hi}）")
-    print("    每个配置重复测，差异要大于测量噪声才算数")
+    print("    每个配置重复测；以下阈值仅作描述，不构成统计显著性检验")
     sens = weight_sensitivity_repeated(
         positions, hi, rollouts_per=rollouts_per, n_repeat=n_repeat, seed=seed + 31)
 
@@ -292,8 +292,12 @@ def run(
         if s["factor"] != 0.0:
             continue
         delta = s["snr_mean"] - base_snr
-        sig = abs(delta) > 2 * noise_level
-        verdict = "显著" if sig else "不显著（落在测量噪声内）"
+        exceeds_descriptive_threshold = abs(delta) > 2 * noise_level
+        verdict = (
+            "超过描述性波动阈值（非显著性检验）"
+            if exceeds_descriptive_threshold
+            else "未超过描述性波动阈值"
+        )
         print(f"    关掉 {s['feature']:>10}: SNR {s['snr_mean']:.3f} ± {s['snr_sd']:.3f}"
               f"  ({delta:+.3f})  {verdict}")
 
