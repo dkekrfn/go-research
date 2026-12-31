@@ -535,7 +535,7 @@ check(experimentState === 'ready', `实验数据完成加载（状态：${experi
 const labDetails = await page.locator('#lab-random-detail').textContent();
 check(!!labDetails && !labDetails.includes('等待实验数据'), `实验对比卡片不再停留在占位文案（${labDetails?.trim()}）`);
 
-// Four-act presentation: research chapters are hidden from the normal scroll path.
+// Research showcase: substantive chapters are visible by default, not buried in a collapsed appendix.
 const actVisibility = await page.evaluate(() => {
   const visible = (selector) => {
     const el = document.querySelector(selector);
@@ -544,15 +544,20 @@ const actVisibility = await page.evaluate(() => {
   return {
     acts: ['.act-divider--one','.act-two-block','.act-divider--three','.act-divider--four'].every(visible),
     report: visible('#technical-report'),
-    appendixClosed: !document.querySelector('#research-appendix')?.open,
+    appendixOpen: !!document.querySelector('#research-appendix')?.open,
     researchContained: ['#lab','#thesis','#lineage','#whysearch','#leaf','#results','#limits','#roadmap','#changelog','#refs','#alphachip','.legacy-copy']
       .every(selector => !!document.querySelector(selector)?.closest('#research-appendix')),
     reportPdf: document.querySelector('#technical-report a[download]')?.getAttribute('href') || '',
+    navTargetsVisible: [...document.querySelectorAll('.nav-links a[href^="#"]')].every(a => {
+      const target = document.querySelector(a.getAttribute('href'));
+      return !!target && !target.closest('details:not([open])');
+    }),
   };
 });
-check(actVisibility.acts, '网页只保留四幕叙事章节');
+check(actVisibility.acts, '研究模块分隔与系统能力区均可见');
 check(actVisibility.report, '页面末尾完整报告入口可见');
-check(actVisibility.appendixClosed && actVisibility.researchContained, '旧研究章节已统一收进默认收起的文末附录');
+check(actVisibility.navTargetsVisible, '主导航所有章节入口均指向可见内容');
+check(actVisibility.appendixOpen && actVisibility.researchContained, '研究问题、实验和工程章节默认展开且保留在研究内容区');
 check(actVisibility.reportPdf.endsWith('reports/go-research-technical-report.pdf'), '完整 PDF 下载入口指向报告文件');
 
 const disclosureState = await page.evaluate(() => ({
@@ -563,11 +568,8 @@ const disclosureState = await page.evaluate(() => ({
 check(disclosureState.candidateClosed, '实时候选演示默认收起');
 check(disclosureState.explanationClosed, '算法详解默认收起');
 check(disclosureState.actTwoVisible, '系统能力区直接展示');
-await page.locator('#research-appendix > summary').click();
-await page.waitForTimeout(500);
 const appendixCanvasVisible = await page.locator('#chart-snr').evaluate(el => el.getBoundingClientRect().width > 0);
-check(appendixCanvasVisible, '展开研究附录后图表获得可见绘图区');
-await page.locator('#research-appendix > summary').click();
+check(appendixCanvasVisible, '研究内容默认展开后图表获得可见绘图区');
 await page.locator('.algorithm-jump').click();
 check(await page.locator('.mcts-explanation-disclosure').evaluate(el => el.open), '点击算法跳转入口会展开详解');
 await page.locator('.mcts-demo-disclosure > summary').press('Enter');
@@ -591,7 +593,7 @@ const presentationData = await page.evaluate(() => {
     lineAnimation: getComputedStyle(document.querySelector('.hero-opening-grid path'))?.animationName || 'none',
   };
 });
-check(presentationData.chart && presentationData.visible, '第四幕保留真实算力曲线且画布可见');
+check(presentationData.chart && presentationData.visible, '研究总结保留真实算力曲线且画布可见');
 check(presentationData.lines === 18 && presentationData.lineAnimation === 'hero-grid-line',
   `序幕包含 18 条中心向外显现的网格线（${presentationData.lines}）`);
 
