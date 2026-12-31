@@ -660,8 +660,16 @@ const mobileState = await mobilePage.evaluate(() => {
     pin: getComputedStyle(document.querySelector('.mcts-story-pin')).position,
     overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     scrollWidth: document.documentElement.scrollWidth,
+    bodyScrollWidth: document.body.scrollWidth,
     clientWidth: width,
-    offenders,
+    bodyChildren: [...document.body.children].map(el => {
+      const r = el.getBoundingClientRect();
+      return { tag:el.tagName, id:el.id, className:String(el.className).slice(0,80), left:Math.round(r.left), right:Math.round(r.right), width:Math.round(r.width), scrollWidth:el.scrollWidth, clientWidth:el.clientWidth, overflowX:getComputedStyle(el).overflowX };
+    }),
+    offenders: offenders.map(x => ({
+      ...x,
+      ancestors: (() => { const a=[]; let p=x.el.parentElement; while(p && a.length<5){ const r=p.getBoundingClientRect(); a.push({tag:p.tagName,id:p.id,className:String(p.className).slice(0,60),left:Math.round(r.left),right:Math.round(r.right),overflowX:getComputedStyle(p).overflowX,scrollWidth:p.scrollWidth,clientWidth:p.clientWidth}); p=p.parentElement; } return a; })()
+    })),
   };
 });
 check(mobileState.pin !== 'sticky', `手机端关闭 pin（position:${mobileState.pin}）`);
