@@ -641,12 +641,29 @@ check(typeof focusClass === 'boolean', '可玩棋盘聚焦状态由视口观察�
 // Mobile: no sticky pin and no horizontal overflow.
 const mobilePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
 await mobilePage.goto(URL, { waitUntil: 'networkidle' });
-const mobileState = await mobilePage.evaluate(() => ({
-  pin: getComputedStyle(document.querySelector('.mcts-story-pin')).position,
-  overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-}));
+const mobileState = await mobilePage.evaluate(() => {
+  const width = document.documentElement.clientWidth;
+  const offenders = [...document.querySelectorAll('body *')].map(el => {
+    const r = el.getBoundingClientRect();
+    return { el, left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width) };
+  }).filter(x => x.right > width + 1 || x.left < -1)
+    .filter(x => ![...x.el.children].some(child => {
+      const r = child.getBoundingClientRect();
+      return r.right > width + 1 || r.left < -1;
+    }))
+    .sort((a,b) => Math.max(b.right-width, -b.left)-Math.max(a.right-width, -a.left))
+    .slice(0, 12)
+    .map(x => ({ tag:x.el.tagName, id:x.el.id, className:String(x.el.className).slice(0,100), left:x.left, right:x.right, width:x.width }));
+  return {
+    pin: getComputedStyle(document.querySelector('.mcts-story-pin')).position,
+    overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: width,
+    offenders,
+  };
+});
 check(mobileState.pin !== 'sticky', `手机端关闭 pin（position:${mobileState.pin}）`);
-check(!mobileState.overflow, '手机端页面无横向溢出');
+check(!mobileState.overflow, `手机端页面无横向溢出（scroll ${mobileState.scrollWidth}/${mobileState.clientWidth}; offenders ${JSON.stringify(mobileState.offenders)}）`);
 await mobilePage.close();
 
 // Reduced motion: sticky and long animations are disabled.
