@@ -535,7 +535,7 @@ check(experimentState === 'ready', `实验数据完成加载（状态：${experi
 const labDetails = await page.locator('#lab-random-detail').textContent();
 check(!!labDetails && !labDetails.includes('等待实验数据'), `实验对比卡片不再停留在占位文案（${labDetails?.trim()}）`);
 
-// Four-act presentation: research chapters are hidden from the normal scroll path.
+// Research showcase: substantive chapters are visible by default, not buried in a collapsed appendix.
 const actVisibility = await page.evaluate(() => {
   const visible = (selector) => {
     const el = document.querySelector(selector);
@@ -544,15 +544,22 @@ const actVisibility = await page.evaluate(() => {
   return {
     acts: ['.act-divider--one','.act-two-block','.act-divider--three','.act-divider--four'].every(visible),
     report: visible('#technical-report'),
-    appendixClosed: !document.querySelector('#research-appendix')?.open,
+    appendixOpen: !!document.querySelector('#research-appendix')?.open,
     researchContained: ['#lab','#thesis','#lineage','#whysearch','#leaf','#results','#limits','#roadmap','#changelog','#refs','#alphachip','.legacy-copy']
       .every(selector => !!document.querySelector(selector)?.closest('#research-appendix')),
     reportPdf: document.querySelector('#technical-report a[download]')?.getAttribute('href') || '',
+    navTargetsVisible: [...document.querySelectorAll('.nav-links a[href^="#"]')].every(a => {
+      const target = document.querySelector(a.getAttribute('href'));
+      return !!target && !target.closest('details:not([open])');
+    }),
   };
 });
-check(actVisibility.acts, '网页只保留四幕叙事章节');
+check(actVisibility.acts, '研究模块分隔与系统能力区均可见');
 check(actVisibility.report, '页面末尾完整报告入口可见');
-check(actVisibility.appendixClosed && actVisibility.researchContained, '旧研究章节已统一收进默认收起的文末附录');
+check(await page.locator('#data-version-note').isVisible(), 'CNN 与特征 SNR 历史数据版本说明可见');
+check((await page.locator('#thesis').textContent()).includes('待按新口径重跑'), 'Q4/Q5 状态明确标注历史数据待重跑');
+check(actVisibility.navTargetsVisible, '主导航所有章节入口均指向可见内容');
+check(actVisibility.appendixOpen && actVisibility.researchContained, '研究问题、实验和工程章节默认展开且保留在研究内容区');
 check(actVisibility.reportPdf.endsWith('reports/go-research-technical-report.pdf'), '完整 PDF 下载入口指向报告文件');
 
 const disclosureState = await page.evaluate(() => ({
@@ -562,12 +569,9 @@ const disclosureState = await page.evaluate(() => ({
 }));
 check(disclosureState.candidateClosed, '实时候选演示默认收起');
 check(disclosureState.explanationClosed, '算法详解默认收起');
-check(disclosureState.actTwoVisible, '第二幕产品优势直接展示');
-await page.locator('#research-appendix > summary').click();
-await page.waitForTimeout(500);
+check(disclosureState.actTwoVisible, '系统能力区直接展示');
 const appendixCanvasVisible = await page.locator('#chart-snr').evaluate(el => el.getBoundingClientRect().width > 0);
-check(appendixCanvasVisible, '展开研究附录后图表获得可见绘图区');
-await page.locator('#research-appendix > summary').click();
+check(appendixCanvasVisible, '研究内容默认展开后图表获得可见绘图区');
 await page.locator('.algorithm-jump').click();
 check(await page.locator('.mcts-explanation-disclosure').evaluate(el => el.open), '点击算法跳转入口会展开详解');
 await page.locator('.mcts-demo-disclosure > summary').press('Enter');
@@ -578,7 +582,7 @@ await page.waitForFunction(() => document.querySelector('.mcts-demo-disclosure')
 check(!(await page.locator('.mcts-demo-disclosure').evaluate(el => el.open)), '再次键盘激活可收起实时候选演示');
 await page.locator('.mcts-explanation-disclosure > summary').click();
 check(!(await page.locator('.mcts-explanation-disclosure').evaluate(el => el.open)), '再次点击可收起算法详解');
-check(await page.locator('#why-us .value-grid--four').isVisible(), '第二幕四项产品优势无需点击即可看见');
+check(await page.locator('#why-us .value-grid--four').isVisible(), '系统能力区四项能力无需点击即可看见');
 
 
 const presentationData = await page.evaluate(() => {
@@ -591,7 +595,7 @@ const presentationData = await page.evaluate(() => {
     lineAnimation: getComputedStyle(document.querySelector('.hero-opening-grid path'))?.animationName || 'none',
   };
 });
-check(presentationData.chart && presentationData.visible, '第四幕保留真实算力曲线且画布可见');
+check(presentationData.chart && presentationData.visible, '研究总结保留真实算力曲线且画布可见');
 check(presentationData.lines === 18 && presentationData.lineAnimation === 'hero-grid-line',
   `序幕包含 18 条中心向外显现的网格线（${presentationData.lines}）`);
 
@@ -639,12 +643,45 @@ check(typeof focusClass === 'boolean', '可玩棋盘聚焦状态由视口观察�
 // Mobile: no sticky pin and no horizontal overflow.
 const mobilePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
 await mobilePage.goto(URL, { waitUntil: 'networkidle' });
-const mobileState = await mobilePage.evaluate(() => ({
-  pin: getComputedStyle(document.querySelector('.mcts-story-pin')).position,
-  overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-}));
+const mobileState = await mobilePage.evaluate(() => {
+  const width = document.documentElement.clientWidth;
+  const offenders = [...document.querySelectorAll('body *')].map(el => {
+    const r = el.getBoundingClientRect();
+    return { el, left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width) };
+  }).filter(x => x.right > width + 1 || x.left < -1)
+    .filter(x => ![...x.el.children].some(child => {
+      const r = child.getBoundingClientRect();
+      return r.right > width + 1 || r.left < -1;
+    }))
+    .filter(x => {
+      let p = x.el.parentElement;
+      while (p && p !== document.body) {
+        const overflow = getComputedStyle(p).overflowX;
+        if (['auto','scroll','hidden','clip'].includes(overflow)) return false;
+        p = p.parentElement;
+      }
+      return true;
+    })
+    .sort((a,b) => Math.max(b.right-width, -b.left)-Math.max(a.right-width, -a.left))
+    .slice(0, 20);
+  return {
+    pin: getComputedStyle(document.querySelector('.mcts-story-pin')).position,
+    overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+    bodyScrollWidth: document.body.scrollWidth,
+    clientWidth: width,
+    bodyChildren: [...document.body.children].map(el => {
+      const r = el.getBoundingClientRect();
+      return { tag:el.tagName, id:el.id, className:String(el.className).slice(0,80), left:Math.round(r.left), right:Math.round(r.right), width:Math.round(r.width), scrollWidth:el.scrollWidth, clientWidth:el.clientWidth, overflowX:getComputedStyle(el).overflowX };
+    }),
+    offenders: offenders.map(x => ({
+      tag:x.el.tagName, id:x.el.id, className:String(x.el.className).slice(0,100), left:x.left, right:x.right, width:x.width,
+      ancestors: (() => { const a=[]; let p=x.el.parentElement; while(p && a.length<5){ const r=p.getBoundingClientRect(); a.push({tag:p.tagName,id:p.id,className:String(p.className).slice(0,60),left:Math.round(r.left),right:Math.round(r.right),overflowX:getComputedStyle(p).overflowX,scrollWidth:p.scrollWidth,clientWidth:p.clientWidth}); p=p.parentElement; } return a; })()
+    })),
+  };
+});
 check(mobileState.pin !== 'sticky', `手机端关闭 pin（position:${mobileState.pin}）`);
-check(!mobileState.overflow, '手机端页面无横向溢出');
+check(!mobileState.overflow, `手机端页面无横向溢出（scroll ${mobileState.scrollWidth}/${mobileState.clientWidth}; body ${JSON.stringify(mobileState.bodyChildren)}; offenders ${JSON.stringify(mobileState.offenders)}）`);
 await mobilePage.close();
 
 // Reduced motion: sticky and long animations are disabled.
