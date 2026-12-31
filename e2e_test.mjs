@@ -510,6 +510,18 @@ for (const c of chartStatus) {
 const scalingChart = chartStatus.find((c) => c.id === 'chart-scaling');
 check(scalingChart?.hasChart === true, '算力-胜率曲线（chart-scaling）数据已装载');
 
+// Research archive starts closed but remains a clearly labeled, compact entry.
+const archiveEntry = await page.evaluate(() => ({
+  open: document.querySelector('#research-appendix')?.open,
+  title: document.querySelector('#research-appendix > summary .research-appendix-title')?.textContent.trim(),
+  action: document.querySelector('#research-appendix > summary .research-appendix-action')?.textContent.trim(),
+  duplicateDivider: !!document.querySelector('.act-divider--four'),
+}));
+check(archiveEntry.open === false, '研究档案默认收起，避免长内容挤占首屏');
+check(archiveEntry.title === '研究问题、实验数据与工程记录' &&
+  archiveEntry.action?.includes('打开完整档案') && !archiveEntry.duplicateDivider,
+  '研究档案入口常驻可见、信息明确，且不再重复设置大标题分隔区');
+
 // --- 6b. 动态填写的结论不能停在占位符上 ---
 // 第 06 节结尾那段"手工权重站不站得住"是数据驱动的，
 // 如果 deep_label_stability 没进 data.json，它会永远停在"正在从实验数据生成…"
