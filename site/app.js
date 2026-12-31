@@ -1,3 +1,20 @@
+
+/* Open the research archive before following navigation links into its collapsed content. */
+document.addEventListener('click', (event) => {
+  const link = event.target.closest('.nav-links a[href^="#"]');
+  if (!link) return;
+  const target = document.querySelector(link.getAttribute('href'));
+  const archive = target?.closest('#research-appendix');
+  if (!archive || archive.open) return;
+  event.preventDefault();
+  archive.open = true;
+  requestAnimationFrame(() => {
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    history.replaceState(null, '', link.getAttribute('href'));
+    window.dispatchEvent(new Event('resize'));
+  });
+});
+
 /*
  * app.js —— 网站交互逻辑
  *
