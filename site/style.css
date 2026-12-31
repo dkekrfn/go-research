@@ -3722,8 +3722,8 @@ main > #technical-report { order: 100; }
 }
 
 
-/* 第二幕作为常驻内容展示，不使用折叠交互 */
-.act-two-block { border-top: 1px solid var(--line, rgba(255,255,255,.12)); }
+/* 项目实现概览作为常驻内容展示 */
+.project-overview-block { border-top: 1px solid var(--line, rgba(255,255,255,.12)); }
 .act-two-heading {
   display: flex; align-items: center; gap: 18px;
   max-width: 1180px; margin: 0 auto; padding: 26px 28px 8px;
@@ -3744,7 +3744,7 @@ main > #technical-report { order: 100; }
 }
 
 
-/* 让完整研究资料成为清晰可见的第四幕之后入口 */
+/* 研究内容作为主页面的连续章节，与项目总览和交互演示并列。 */
 .research-appendix {
   margin: clamp(42px,6vw,76px) auto 56px;
   padding: 0 24px;
@@ -3815,5 +3815,5 @@ main > #technical-report { order: 100; }
   .research-appendix-action { grid-column: 1 / 3; grid-row: 3; justify-self: start; margin-top: 5px; }
 }
 
-/* Keep the always-visible second act after the first-act MCTS section. */
-main > .act-two-block { order: 15; }
+/* Keep the project overview after the MCTS explanation and before the live board. */
+main > .project-overview-block { order: 15; }
