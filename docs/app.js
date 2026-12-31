@@ -274,6 +274,9 @@ class GameController {
     this.probs = new Map();
     this.probsAi = new Map();
     this.forecast = [];
+    this.searchLog = [];
+    this._gameEpoch = 0;
+    this._analysisId = 0;
     this.engine = null;
     this.busy = false;
     this.humanColor = BLACK;
@@ -340,7 +343,7 @@ class GameController {
     document.getElementById('btn-pass').addEventListener('click', () => this.pass());
     document.getElementById('btn-undo').addEventListener('click', () => this.undo());
 
-    this.el.slider.addEventListener('input', () => {
+    this.el.slider.addEventListener(this.el.slider.tagName === 'SELECT' ? 'change' : 'input', () => {
       this.simulations = parseInt(this.el.slider.value, 10);
       this.el.simOutput.textContent = this.simulations;
       this.el.infoSims.textContent = this.simulations;
@@ -348,12 +351,18 @@ class GameController {
   }
 
   reset() {
+    this._gameEpoch++;
+    this._analysisId++;
+    this.busy = false;
+    this.el.board.dataset.aiBusy = 'false';
     this.board = new GoBoard(SIZE);
     this.history = [];
     this.moveNumbers = new Map();
     this.probs = new Map();
     this.probsAi = new Map();
     this.forecast = [];
+    this.searchLog = [];
+    this.updateSessionLedger();
     this.engine = new MCTSEngine(1.5, this.simulations, Math.floor(Math.random() * 1e9));
     this.el.overlay.hidden = true;
     this.el.heatNote.textContent = '等待 AI 落子后显示。';
@@ -378,13 +387,17 @@ class GameController {
     this.el.infoSims.textContent = this.simulations;
   }
 
+  saveHistory() {
+    this.history.push({ board: this.board, moveNumbers: new Map(this.moveNumbers) });
+  }
+
   humanMove(i) {
     if (!this.board.isLegal(i)) {
       this.el.hint.textContent = '这里不能下：请注意禁自杀点与劫争禁止点。';
       return;
     }
     this.el.hint.textContent = '点击交叉点落子。';
-    this.history.push(this.board);
+    this.saveHistory();
     this.board = this.board.play(i);
     this.moveNumbers.set(i, this.board.moveNumber);
     // 局面变了，旧的推演立刻作废，别留在棋盘上误导
@@ -397,7 +410,7 @@ class GameController {
 
   pass() {
     if (this.board.toPlay !== this.humanColor || this.busy) return;
-    this.history.push(this.board);
+    this.saveHistory();
     this.board = this.board.play(-1);
     this.render();
     this.aiMove();
@@ -405,13 +418,30 @@ class GameController {
 
   undo() {
     if (!this.history.length) return;
-    this.board = this.history.pop();
-    // 撤销的那一手编号也要撤掉
-    this.moveNumbers.delete(this.board.lastMove);
+    const wasBusy = this.busy;
+    this._gameEpoch++;
+    this._analysisId++;
+    this.busy = false;
+    this.el.board.dataset.aiBusy = 'false';
+    // 悔棋按完整一轮处理：撤回玩家落子与 AI 应手；若 AI 仍在思考，
+    // 同样撤回玩家刚下的一手，并让旧搜索结果失效。
+    const steps = Math.min(this.history.length, wasBusy ? 1 : (this.history.length > 1 ? 2 : 1));
+    for (let n = 0; n < steps; n++) {
+      const snapshot = this.history.pop();
+      this.board = snapshot.board;
+      this.moveNumbers = new Map(snapshot.moveNumbers);
+    }
+    if (!wasBusy && this.searchLog.length) this.searchLog.pop();
+    this.forecast = [];
+    this.probs = new Map();
+    this.probsAi = new Map();
+    this.el.probNote.textContent = '局面已回退，等待重新分析。';
     this.el.overlay.hidden = true;
     this.el.heatNote.textContent = '等待 AI 落子后显示。';
+    this.updateSessionLedger();
     this.el.infoEval.textContent = '—';
     this.el.infoTime.textContent = '—';
+    this.el.hint.textContent = '已悔回上一轮，可以继续落子。';
     this.render();
   }
 
@@ -419,7 +449,10 @@ class GameController {
     if (this.board.toPlay === this.humanColor) return;
     if (this.board.isTerminal()) { this.showResult(); return; }
 
+    const gameEpoch = this._gameEpoch;
+    const boardAtStart = this.board;
     this.busy = true;
+    this.el.board.dataset.aiBusy = 'true';
     this.el.hint.textContent = 'AI 正在搜索…';
 
     // 分批搜索：每批之间把主线程让出去，页面在 AI 思考时照样能响应。
@@ -427,8 +460,10 @@ class GameController {
     // 之前是同步 search()，一次 600 次模拟要跑近 0.6 秒，
     // 期间整个页面没反应 —— 这就是"下棋有点卡"的手感来源。
     // searchAsync 把模拟切成小批，批与批之间用 requestAnimationFrame 让出主线程。
+    this.engine = new MCTSEngine(1.5, this.simulations, Math.floor(Math.random() * 1e9));
     const t0 = performance.now();
-    const { move, stats } = await this.engine.searchAsync(this.board);
+    const { move, stats } = await this.engine.searchAsync(boardAtStart);
+    if (gameEpoch !== this._gameEpoch || boardAtStart !== this.board) return;
     const elapsed = performance.now() - t0;
 
     this.el.infoTime.textContent = `${(elapsed / 1000).toFixed(2)} 秒`;
@@ -443,10 +478,11 @@ class GameController {
       this.renderHeat(stats);
     }
 
-    this.history.push(this.board);
+    this.saveHistory();
     this.board = this.board.play(idx);
     if (idx >= 0) this.moveNumbers.set(idx, this.board.moveNumber);
     this.busy = false;
+    this.el.board.dataset.aiBusy = 'false';
     this.render();
 
     if (this.board.isTerminal()) {
@@ -498,10 +534,9 @@ class GameController {
     const myId = this._analysisId;
     const boardAtStart = this.board;
 
-    // 每手的模拟次数：80 个候选点分 400 次，平均每点 5 次，
-    // 前 3 名的分布才有区分度（120 次时全是 1.8% 这种没意义的数）。
-    // 推演 3 手共 3×400=1200 次，分批跑不会卡住页面。
-    const sims = Math.max(400, this.simulations * 3);
+    // 预测面板使用独立、封顶的分析预算，避免高难度档把 3 层预测放大成数万次模拟。
+    // 正式 AI 落子仍严格使用上方选择的 200 / 600 / 2000 次。
+    const sims = Math.min(800, Math.max(400, this.simulations));
     const PLY = 3;
 
     const t0 = performance.now();
@@ -602,6 +637,29 @@ class GameController {
       return `(${r + 1},${c + 1}) ${((v / stats.total) * 100).toFixed(2)}%`;
     }).join('　');
     this.el.heatNote.textContent = `AI 把算力集中在：${desc}`;
+    const total = Number(stats.total) || 0;
+    const branchCount = Object.entries(stats.visits).filter(([k,v]) => Number(k) >= 0 && Number(v) > 0).length;
+    const topShare = total > 0 && top.length ? Number(top[0][1]) / total : 0;
+    this.searchLog.push({ total, branchCount, topShare });
+    this.updateSessionLedger();
+    window.dispatchEvent(new CustomEvent('go:mcts-stats',{detail:{visits:stats.visits,total:stats.total,topShare,branchCount,turn:this.searchLog.length}}));
+  }
+
+  updateSessionLedger() {
+    const host = document.getElementById('session-ledger');
+    if (!host) return;
+    const turns = this.searchLog.length;
+    const simulations = this.searchLog.reduce((sum, row) => sum + row.total, 0);
+    const avgTop = turns ? this.searchLog.reduce((sum, row) => sum + row.topShare, 0) / turns : 0;
+    const avgBranches = turns ? this.searchLog.reduce((sum, row) => sum + row.branchCount, 0) / turns : 0;
+    const peak = turns ? Math.max(...this.searchLog.map(row => row.topShare)) : 0;
+    const put = (id, value) => { const el = host.querySelector('#' + id); if (el) el.textContent = value; };
+    put('session-turns', String(turns));
+    put('session-sims', simulations.toLocaleString('zh-TW'));
+    put('session-top-share', turns ? (avgTop * 100).toFixed(1) + '%' : '—');
+    put('session-branches', turns ? avgBranches.toFixed(1) : '—');
+    put('session-peak', turns ? (peak * 100).toFixed(1) + '%' : '—');
+    host.classList.toggle('has-data', turns > 0);
   }
 
   showResult() {
@@ -707,21 +765,24 @@ const CHART_COLORS = {
  * （file:// 下 fetch 会被浏览器的跨域策略拦掉）。
  */
 function loadData() {
-  return fetch('data.json')
+  // Pages 上的相对路径可能受项目子路径、缓存或网络状态影响。
+  // 页面内联数据由同一份发布构建生成，优先读取它，避免卡片长期停留在“等待实验数据”。
+  const inline = document.getElementById('data-inline');
+  if (inline && inline.textContent.trim()) {
+    try {
+      const data = JSON.parse(inline.textContent);
+      if (data && typeof data === 'object') return Promise.resolve(data);
+    } catch (e) {
+      console.warn('[research-site] 内联实验数据解析失败，尝试 data.json：', e);
+    }
+  }
+  return fetch(new URL('./data.json', document.currentScript?.src || location.href))
     .then((r) => {
-      if (!r.ok) throw new Error('data.json 加载失败');
+      if (!r.ok) throw new Error(`data.json 加载失败（HTTP ${r.status}）`);
       return r.json();
     })
     .catch((err) => {
-      const inline = document.getElementById('data-inline');
-      if (inline && inline.textContent.trim()) {
-        try {
-          return JSON.parse(inline.textContent);
-        } catch (e) {
-          console.warn('[research-site] 内联数据解析失败：', e);
-        }
-      }
-      console.warn('[research-site] 实验数据不可用：', err.message);
+      console.error('[research-site] 实验数据不可用：', err.message);
       return null;
     });
 }
@@ -808,13 +869,50 @@ function makeCharts(data) {
     }
   }
 
+  const scaling = data.scaling?.points || [];
+
+  /* --- 第四幕：简洁的数据证据卡，复用同一份真实 scaling 数据 --- */
+  const takeawayCanvas = document.getElementById('chart-takeaway-scaling');
+  if (takeawayCanvas && scaling.length) {
+    const ci = (wins, games) => {
+      const n = Math.max(1, Number(games) || 1), p = Math.max(0, Math.min(1, Number(wins) / n)), z = 1.96;
+      const den = 1 + z*z/n, center = (p + z*z/(2*n))/den;
+      const half = z*Math.sqrt((p*(1-p)/n)+(z*z/(4*n*n)))/den;
+      return {low:Math.max(0,(center-half)*100), high:Math.min(100,(center+half)*100)};
+    };
+    new Chart(takeawayCanvas, {
+      type:'line',
+      data:{labels:scaling.map(p=>String(p.simulations)),datasets:[{
+        label:'对贪心基线胜率',data:scaling.map(p=>Math.round(p.win_rate*100)),
+        borderColor:CHART_COLORS.accent,backgroundColor:'rgba(127,227,208,.12)',
+        borderWidth:3,pointRadius:5,pointHoverRadius:7,fill:true,tension:.28,
+        segment:{borderColor:ctx=>ctx.p1.parsed.y>=ctx.p0.parsed.y?CHART_COLORS.accent:CHART_COLORS.wood}
+      }]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>{const p=scaling[ctx.dataIndex], b=ci(p.wins,p.games);return ` ${p.win_rate*100}%（${p.wins}/${p.games} 局；95% CI ${b.low.toFixed(1)}–${b.high.toFixed(1)}%）`;}}}},
+        scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%'},grid:{color:CHART_COLORS.rule}},
+        x:{title:{display:true,text:'每步模拟次数'},grid:{display:false}}}}
+    });
+    const note=document.getElementById('takeaway-data-note');
+    if(note) note.textContent=`40 / 100 / 200 / 400 次模拟；每档 ${scaling[0].games} 局。胜率为 ${scaling.map(p=>Math.round(p.win_rate*100)+'%').join(' → ')}。小样本结果，仅代表当前 9 路实验设置。`;
+  }
+
   /* --- 算力-胜率曲线 --- */
   // 这组数据一直在采，但一直没画出来。补上：它是 AlphaGo 论文里
   // "更多计算带来更强棋力"这一核心主张的最小复现版本。
-  const scaling = data.scaling?.points || [];
   if (scaling.length) {
     const ctx = document.getElementById('chart-scaling');
     if (ctx) {
+      const wilson95 = (wins, games) => {
+        const n = Math.max(1, Number(games) || 1);
+        const p = Math.max(0, Math.min(1, Number(wins) / n));
+        const z = 1.96;
+        const den = 1 + z * z / n;
+        const center = (p + z * z / (2 * n)) / den;
+        const half = z * Math.sqrt((p * (1 - p) / n) + (z * z / (4 * n * n))) / den;
+        return { low: Math.max(0, (center - half) * 100), high: Math.min(100, (center + half) * 100) };
+      };
+      const scalingCI = scaling.map((p) => wilson95(p.wins, p.games));
       new Chart(ctx, {
         type: 'line',
         data: {
@@ -826,12 +924,12 @@ function makeCharts(data) {
               borderColor: CHART_COLORS.accent,
               backgroundColor: 'rgba(127, 227, 208, 0.10)',
               borderWidth: 2,
-              pointRadius: 4,
-              pointHoverRadius: 6,
+              pointRadius: 5,
+              pointHoverRadius: 7,
               pointBackgroundColor: CHART_COLORS.accent,
               pointBorderColor: CHART_COLORS.paper,
               pointBorderWidth: 1.5,
-              tension: 0.25,
+              tension: 0,
               fill: true,
             },
             {
@@ -854,6 +952,15 @@ function makeCharts(data) {
               position: 'bottom',
               labels: { boxWidth: 12, boxHeight: 12, padding: 16, color: CHART_COLORS.soft },
             },
+            tooltip: {
+              callbacks: {
+                afterLabel: (item) => {
+                  const ci = scalingCI[item.dataIndex];
+                  const row = scaling[item.dataIndex];
+                  return `战绩 ${row.wins}/${row.games} · Wilson 95% CI ${ci.low.toFixed(1)}%–${ci.high.toFixed(1)}%`;
+                },
+              },
+            },
           },
           scales: {
             y: {
@@ -865,6 +972,34 @@ function makeCharts(data) {
             x: { ticks: { autoSkip: false }, grid: { display: false } },
           },
         },
+        plugins: [{
+          id: 'scalingEvidence',
+          afterDatasetsDraw(chart) {
+            const meta = chart.getDatasetMeta(0);
+            if (!meta || meta.hidden) return;
+            const { ctx: draw, scales } = chart;
+            draw.save();
+            draw.strokeStyle = CHART_COLORS.accent;
+            draw.fillStyle = CHART_COLORS.soft;
+            draw.lineWidth = 1.25;
+            meta.data.forEach((point, i) => {
+              const ci = scalingCI[i];
+              if (!ci) return;
+              const x = point.x;
+              const top = scales.y.getPixelForValue(ci.high);
+              const bottom = scales.y.getPixelForValue(ci.low);
+              draw.beginPath();
+              draw.moveTo(x, top); draw.lineTo(x, bottom);
+              draw.moveTo(x - 4, top); draw.lineTo(x + 4, top);
+              draw.moveTo(x - 4, bottom); draw.lineTo(x + 4, bottom);
+              draw.stroke();
+              draw.font = '10px sans-serif';
+              draw.textAlign = 'center';
+              draw.fillText(`${scaling[i].wins}/${scaling[i].games}`, x, point.y - 13);
+            });
+            draw.restore();
+          },
+        }],
       });
 
       const note = document.getElementById('note-scaling');
@@ -880,10 +1015,9 @@ function makeCharts(data) {
 
         let verdict;
         if (monotone) {
-          verdict = `曲线<strong>单调上升</strong>：模拟次数从 ${first.simulations} 涨到 ` +
-            `${last.simulations}，胜率从 ${Math.round(first.win_rate * 100)}% 升到 ` +
-            `${Math.round(last.win_rate * 100)}%。这就是 AlphaGo 那篇论文里` +
-            `"更多计算 = 更强棋力"的最小复现——同引擎、同评估函数，唯一变量是算力。`;
+          verdict = `在这组 9×9 配置下，胜率从 ${Math.round(first.win_rate * 100)}% 升到 ${Math.round(last.win_rate * 100)}%，` +
+            `整体随模拟次数增加而上升；但最高两档已经持平，不能据此断言收益会一直线性增长。` +
+            `这支持“更多搜索在当前配置下有帮助”，不等于复现了 AlphaGo 的完整棋力曲线。`;
         } else if (rising) {
           verdict = `整体方向成立：模拟次数从 ${first.simulations} 涨到 ${last.simulations}，` +
             `胜率从 ${Math.round(first.win_rate * 100)}% 升到 ${Math.round(last.win_rate * 100)}%。` +
@@ -1440,6 +1574,49 @@ function fillNeuralResults(data) {
       </div>`;
   }
 
+  if (p) {
+    const train = p.train || {}, holdout = train.holdout || {};
+    const initial = Number(train.initial_loss) || 0;
+    const final = Number(train.final_loss) || 0;
+    const uniformCE = Number(holdout.uniform_baseline_ce) || 0;
+    const cnnCE = Number(holdout.holdout_cross_entropy) || 0;
+    const maxCE = Math.max(uniformCE, cnnCE, 0.001);
+    html += `
+      <section class="nn-story nn-story--policy" aria-label="策略网络实验过程">
+        <div class="nn-story-heading"><span class="nn-story-kicker">Q4 / POLICY PRIOR</span><h3>策略网络：从棋局样本到搜索先验</h3>
+          <p>这条链路已经接通，但当前数据没有证明网络学到了稳定、可泛化的落子偏好。</p></div>
+        <div class="nn-pipeline">
+          <div class="nn-node"><span class="nn-node-index">01</span><strong>自我对弈棋局</strong><small>${train.samples || 0} 个局面快照</small></div>
+          <span class="nn-pipeline-arrow">→</span>
+          <div class="nn-node"><span class="nn-node-index">02</span><strong>小型 CNN</strong><small>3×9×9 · 8 通道</small></div>
+          <span class="nn-pipeline-arrow">→</span>
+          <div class="nn-node"><span class="nn-node-index">03</span><strong>策略先验 P(a)</strong><small>接入 PUCT 搜索</small></div>
+        </div>
+        <div class="nn-evidence-grid">
+          <div class="nn-evidence">
+            <span class="nn-evidence-label">训练交叉熵</span>
+            <strong>${initial.toFixed(3)} <span>→</span> ${final.toFixed(3)}</strong>
+            <small>${final > initial ? '训练损失略升，未呈现下降' : '训练损失下降'}；不应仅凭训练损失判断泛化</small>
+          </div>
+          <div class="nn-evidence">
+            <span class="nn-evidence-label">整局留出交叉熵</span>
+            <strong>${uniformCE.toFixed(3)} <span>→</span> ${cnnCE.toFixed(3)}</strong>
+            <div class="nn-compare-bars">
+              <div><small>均匀基线</small><i><b style="width:${(uniformCE/maxCE*100).toFixed(1)}%"></b></i></div>
+              <div><small>CNN</small><i><b style="width:${(cnnCE/maxCE*100).toFixed(1)}%"></b></i></div>
+            </div>
+            <small>越低越好；仅 2 局留出、48 个局面</small>
+          </div>
+          <div class="nn-evidence">
+            <span class="nn-evidence-label">留出局 Top-1 一致率</span>
+            <strong>${pct(holdout.holdout_top1_agreement)}</strong>
+            <small>48 个未见局面中，模型首选与参考首选一致的比例</small>
+          </div>
+        </div>
+        <p class="nn-story-verdict"><b>读数：</b>留出交叉熵比均匀基线略低，但 Top-1 一致率只有 ${pct(holdout.holdout_top1_agreement)}；40 次模拟下的对局结果为 ${p.match?.cnn_wins || 0}/${p.match?.games || 0}，置信区间下限仍低。现阶段只能说“接入成功、证据混合”。</p>
+      </section>`;
+  }
+
   if (v) {
     const m = v.match, h = v.train?.holdout || {}, snr = v.snr?.points || {};
     const s30 = snr.rollout_30 || {}, s120 = snr.rollout_120 || {};
@@ -1461,6 +1638,36 @@ function fillNeuralResults(data) {
           <span class="ws-note">手工评估 vs 价值网络（rollout=30）；rollout=120 时为 ${num(s120.hand_snr)} → ${num(s120.value_net_snr)}</span>
         </div>
       </div>`;
+  }
+
+  if (v) {
+    const holdout = v.train?.holdout || {};
+    const snr = v.snr?.points || {};
+    const s30 = snr.rollout_30 || {}, s120 = snr.rollout_120 || {};
+    const rows = [
+      { label: '留出 MSE（越低越好）', a: Number(holdout.hand_eval_mse)||0, b: Number(holdout.value_net_mse)||0, suffix: '', better: 'lower' },
+      { label: '留出相关系数（越高越好）', a: Number(holdout.hand_eval_corr)||0, b: Number(holdout.value_net_corr)||0, suffix: '', better: 'higher' },
+      { label: 'SNR · rollout 30', a: Number(s30.hand_snr)||0, b: Number(s30.value_net_snr)||0, suffix: '', better: 'higher' },
+      { label: 'SNR · rollout 120', a: Number(s120.hand_snr)||0, b: Number(s120.value_net_snr)||0, suffix: '', better: 'higher' }
+    ];
+    html += `
+      <section class="nn-story nn-story--value" aria-label="价值网络实验结果">
+        <div class="nn-story-heading"><span class="nn-story-kicker">Q5 / VALUE ESTIMATION</span><h3>价值网络：它学会评估局面了吗？</h3>
+          <p>把网络输出与手工评估放在同一组留出局面上比较，避免只看训练过程。</p></div>
+        <div class="nn-value-comparison">
+          ${rows.map((r) => {
+            const max = Math.max(r.a, r.b, 0.001);
+            const aWidth = Math.max(2, r.a/max*100), bWidth = Math.max(2, r.b/max*100);
+            const win = r.better === 'lower' ? r.b < r.a : r.b > r.a;
+            return `<div class="nn-metric-row">
+              <div class="nn-metric-head"><strong>${r.label}</strong><span class="${win?'nn-better':'nn-weaker'}">${r.a.toFixed(3)} → ${r.b.toFixed(3)} · ${win?'CNN 较优':'手工评估较优'}</span></div>
+              <div class="nn-bar-line"><small>手工</small><i><b style="width:${aWidth.toFixed(1)}%"></b></i></div>
+              <div class="nn-bar-line"><small>CNN</small><i><b style="width:${bWidth.toFixed(1)}%"></b></i></div>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="nn-story-verdict"><b>读数：</b>rollout=30 时 CNN 的 SNR 较高，但留出 MSE 与相关系数略逊；rollout=120 时两者接近。${v.match?.games || 0} 局对局为 ${v.match?.value_net_wins || 0} 胜，样本不足以证明稳定优势。价值网络呈现的是局部指标改善，而不是全面胜出。</div>
+      </section>`;
   }
 
   html += `
@@ -1623,7 +1830,8 @@ function fillResearchOverview(data) {
     if (detail) detail.textContent = (row[wins] ?? '—') + '/' + (row.games ?? '—') + ' 胜 · ' + label + ' · ' + (row.simulations ?? '—') + ' 次模拟';
   });
 }
-\nfunction fillHeroStats(data) {
+
+function fillHeroStats(data) {
   const el = document.getElementById('stat-winrate');
   if (el && data?.win_rate_vs_random) {
     el.textContent = `${Math.round(data.win_rate_vs_random.win_rate * 100)}%`;
@@ -1791,7 +1999,7 @@ function fillThesisCards(data) {
     const m = pp.match, h = pp.train.holdout, eff = pp.efficiency?.effective_branches || {};
     put(
       'q-answer-4',
-      `用 ${pp.config.train_games} 局自对弈的 MCTS 访问分布当标签，训练零依赖小型 CNN 策略网络，` +
+      `【本轮重跑数据；胜率仅按完成对局计算】用 ${pp.config.train_games} 局自对弈的 MCTS 访问分布当标签，训练零依赖小型 CNN 策略网络，` +
         `把输出接进 PUCT 的先验项 P(a)。固定 ${m.simulations} 次模拟、黑白各半 ${m.games} 局：` +
         `CNN 先验 <strong>${m.cnn_wins}/${m.games} = ${pct(m.win_rate)}</strong>` +
         `（Clopper–Pearson 95% 置信区间下限 ${pct(m.ci95_lower)}）。` +
@@ -1809,7 +2017,7 @@ function fillThesisCards(data) {
     const s30 = vn.snr?.points?.rollout_30 || {}, s120 = vn.snr?.points?.rollout_120 || {};
     put(
       'q-answer-5',
-      `用 ${vn.config.train_games} 局自对弈的终局净胜目标签训练 CNN 价值网络，` +
+      `【本轮重跑数据；胜率仅按完成对局计算】用 ${vn.config.train_games} 局自对弈的终局净胜目标签训练 CNN 价值网络，` +
         `经叶子评估接口替换手工评估。固定 ${m.simulations} 次模拟、黑白各半 ${m.games} 局：` +
         `价值网络 <strong>${m.value_net_wins}/${m.games} = ${pct(m.win_rate)}</strong>` +
         `（95% 置信区间下限 ${pct(m.ci95_lower)}）；` +
@@ -1847,50 +2055,225 @@ function fillWinRateStrip(data) {
 
 
 /* Hero preview: isolated legal-play demo. It never starts MCTS or touches GameController. */
+/* Smooth scrolling is initialized once by motion.js. Keeping it out of app.js
+ * avoids two Lenis instances and two competing requestAnimationFrame loops. */
 function initHeroPreview() {
   const host = document.getElementById('hero-preview-board');
   const status = document.getElementById('hero-preview-status');
   if (!host || host.dataset.ready) return;
   host.dataset.ready = '1';
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let board = new GoBoard(9), count = 0, timer = null, observer = null, heat = -1;
-  const render = () => {
-    const pad=18, gap=32, edge=pad+8*gap;
-    let lines='', stones='', stars='';
-    for(let n=0;n<9;n++){const p=pad+n*gap;lines+=`<line x1="${pad}" y1="${p}" x2="${edge}" y2="${p}"/><line x1="${p}" y1="${pad}" x2="${p}" y2="${edge}"/`;}
-    [2,4,6].forEach(r=>[2,4,6].forEach(c=>{if((r===4&&c===4)||(r!==4&&c!==4))stars+=`<circle class="preview-star" cx="${pad+c*gap}" cy="${pad+r*gap}" r="2"/>`;}));
-    for(let i=0;i<board.n;i++){const v=board.cells[i];if(!v)continue;const x=pad+(i%9)*gap,y=pad+Math.floor(i/9)*gap;stones+=`<circle class="${v===BLACK?'preview-black':'preview-white'}" cx="${x}" cy="${y}" r="12"/>`;}
-    let marker='';if(board.lastMove>=0){const x=pad+(board.lastMove%9)*gap,y=pad+Math.floor(board.lastMove/9)*gap;marker=`<circle class="preview-last" cx="${x}" cy="${y}" r="3"/>`;}
-    let halo='';if(heat>=0){const x=pad+(heat%9)*gap,y=pad+Math.floor(heat/9)*gap;halo=`<circle class="preview-heat" cx="${x}" cy="${y}" r="24"/>`;}
-    host.innerHTML=`<svg viewBox="0 0 292 292" aria-hidden="true"><rect class="preview-board-bg" x="1" y="1" width="290" height="290" rx="8"/><g class="preview-grid">${lines}</g>${stars}${halo}${stones}${marker}</svg>`;
-    if(status)status.textContent=count?`合法着法演示 · 第 ${count} 手`:'准备开始';
+  let board = new GoBoard(9), count = 0, timer = null, observer = null;
+  const pad = 18, gap = 32, edge = pad + 8 * gap;
+  let lines = '', stars = '', grain = '';
+  for (let n = 0; n < 9; n++) {
+    const p = pad + n * gap;
+    lines += `<line x1="${pad}" y1="${p}" x2="${edge}" y2="${p}"/><line x1="${p}" y1="${pad}" x2="${p}" y2="${edge}"/>`;
+  }
+  [2,4,6].forEach(r => [2,4,6].forEach(c => {
+    if ((r === 4 && c === 4) || (r !== 4 && c !== 4))
+      stars += `<circle class="preview-star" cx="${pad+c*gap}" cy="${pad+r*gap}" r="2.2"/>`;
+  }));
+  for (let n = 0; n < 9; n++) {
+    const y = 28 + n * 29;
+    grain += `<path d="M 8 ${y} C 70 ${y-5}, 155 ${y+5}, 284 ${y-2}"/>`;
+  }
+  host.innerHTML = `<svg viewBox="0 0 292 292" aria-hidden="true">
+    <defs>
+      <radialGradient id="previewHeatGradient"><stop offset="0%" stop-color="#fff0b7" stop-opacity=".65"/><stop offset="48%" stop-color="#d08a35" stop-opacity=".28"/><stop offset="100%" stop-color="#9a5b20" stop-opacity="0"/></radialGradient>
+      <radialGradient id="previewBlackStone" cx="35%" cy="28%"><stop offset="0%" stop-color="#666"/><stop offset="35%" stop-color="#202020"/><stop offset="100%" stop-color="#050505"/></radialGradient>
+      <radialGradient id="previewWhiteStone" cx="32%" cy="25%"><stop offset="0%" stop-color="#fff"/><stop offset="65%" stop-color="#f3ead8"/><stop offset="100%" stop-color="#c9bda8"/></radialGradient>
+    </defs>
+    <rect class="preview-board-bg" x="1" y="1" width="290" height="290" rx="8"/>
+    <g class="preview-wood-grain">${grain}</g>
+    <g class="preview-grid">${lines}</g>
+    <g class="preview-stars">${stars}</g>
+    <g class="preview-heat-layer"></g>
+    <g class="preview-stones"></g>
+  </svg>`;
+  const stonesLayer = host.querySelector('.preview-stones');
+  const heatLayer = host.querySelector('.preview-heat-layer');
+  const moveLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  moveLayer.setAttribute('class', 'preview-move-lines');
+  heatLayer.after(moveLayer);
+  const render = (animateLast = false) => {
+    let stones = '';
+    for (let i = 0; i < board.n; i++) {
+      const v = board.cells[i];
+      if (!v) continue;
+      const x = pad + (i % 9) * gap, y = pad + Math.floor(i / 9) * gap;
+      const isLast = i === board.lastMove;
+      stones += `<circle class="${v === BLACK ? 'preview-black' : 'preview-white'}${animateLast && isLast ? ' preview-new-stone' : ''}" cx="${x}" cy="${y}" r="12"/>`;
+      if (isLast) stones += `<circle class="preview-last" cx="${x}" cy="${y}" r="3"/>`;
+    }
+    stonesLayer.innerHTML = stones;
+    if (board.lastMove >= 0) {
+      const x = pad + (board.lastMove % 9) * gap, y = pad + Math.floor(board.lastMove / 9) * gap;
+      heatLayer.innerHTML = `<circle class="preview-heat" cx="${x}" cy="${y}" r="23"/>`;
+      moveLayer.innerHTML = animateLast
+        ? `<path class="preview-move-line" d="M ${x-17} ${y} H ${x+17} M ${x} ${y-17} V ${y+17}"/>`
+        : '';
+    } else { heatLayer.innerHTML = ''; moveLayer.innerHTML = ''; }
+    if (status) status.textContent = count ? `合法着法演示 · 第 ${count} 手` : '准备开始';
   };
-  const reset=()=>{board=new GoBoard(9);count=0;heat=-1;render();};
-  const play=()=>{if(count>=4){reset();return;}const moves=board.legalMoves().filter(m=>m>=0);if(!moves.length){reset();return;}const move=moves[Math.floor(Math.random()*moves.length)];board=board.play(move);heat=move;count++;render();};
-  const stop=()=>{if(timer!==null){clearInterval(timer);timer=null;}};
-  const start=()=>{if(timer!==null||reduced)return;reset();timer=setInterval(play,1200);};
+  const reset = () => { board = new GoBoard(9); count = 0; render(false); };
+  const play = () => {
+    if (count >= 4) { reset(); return; }
+    const moves = board.legalMoves().filter(m => m >= 0);
+    if (!moves.length) { reset(); return; }
+    const move = moves[Math.floor(Math.random() * moves.length)];
+    board = board.play(move); count++; render(true);
+  };
+  const stop = () => { if (timer !== null) { clearInterval(timer); timer = null; } };
+  const start = () => { if (timer === null && !reduced) timer = setInterval(play, 1200); };
   reset();
-  if(reduced){if(status)status.textContent='静态预览 · 已减少动效';return;}
-  if('IntersectionObserver'in window){observer=new IntersectionObserver(entries=>entries.forEach(e=>e.isIntersecting?start():stop()),{threshold:.15});observer.observe(host);}else start();
-  document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+  if (reduced) {
+    host.classList.add('is-revealed');
+    if (status) status.textContent = '静态预览 · 已减少动效';
+    return;
+  }
+  if ('IntersectionObserver' in window) {
+    observer = new IntersectionObserver(entries => entries.forEach(e => {
+      if (e.isIntersecting) { host.classList.add('is-revealed'); start(); }
+      else stop();
+    }), { threshold: .15 });
+    observer.observe(host);
+  } else { host.classList.add('is-revealed'); start(); }
+  document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
+}
+
+
+function initMCTSNarrative() {
+  const story=document.getElementById('mcts-story');
+  if(!story)return;
+  const board=story.querySelector('.mcts-story-board');
+  const steps=[...story.querySelectorAll('.mcts-story-step')];
+  const copy=story.querySelector('.mcts-story-copy');
+  const close=story.querySelector('.mcts-story-close');
+  const content=[
+    ['SEARCH / 01','选：挑一个值得研究的方向','沿搜索树选择当前最值得继续探索的分支。'],
+    ['SEARCH / 02','展：落子，推演新局面','扩展叶节点，把新局面加入搜索树。'],
+    ['SEARCH / 03','模：快速模拟到终局','从新局面进行模拟，并评估结果。'],
+    ['SEARCH / 04','传：胜负结果回传，好的方向下次多看','沿路径更新访问次数与价值统计。']
+  ];
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mobile=window.matchMedia('(max-width: 767px)').matches;
+  let active=-1, raf=0, liveSummary='等待真实对弈搜索数据…';
+  const paint=()=>{
+    raf=0;
+    const rect=story.getBoundingClientRect();
+    const range=Math.max(1,story.offsetHeight-window.innerHeight);
+    const progress=Math.max(0,Math.min(1,-rect.top/range));
+    const step=progress<.25?0:progress<.5?1:progress<.75?2:progress<1?3:4;
+    if(step===active)return;
+    active=step;
+    board.dataset.step=String(step);
+    steps.forEach((el,i)=>el.classList.toggle('is-active',i===step-1));
+    if(close)close.classList.toggle('is-visible',step===4);
+    if(copy){
+      const item=step?content[step-1]:['SEARCH / LIVE','滚动，观察搜索循环','示意动画解释四步流程；真实访问百分比会在第三幕实际对弈后同步到这里。'];
+      copy.innerHTML='<span class="story-step-kicker">'+item[0]+'</span><h3>'+item[1]+'</h3><p>'+item[2]+'</p><div class="mcts-story-stats" aria-live="polite">'+liveSummary+'</div>';
+    }
+  };
+  const updateLiveStats=(event)=>{
+    const stats=event.detail||{};
+    const entries=Object.entries(stats.visits||{})
+      .filter(([k,v])=>Number(k)>=0&&v>0)
+      .sort((a,b)=>b[1]-a[1]).slice(0,3);
+    const circles=board.querySelectorAll('.story-candidates circle');
+    const lines=board.querySelectorAll('.story-lines path');
+    const point=(key)=>({x:42+(Number(key)%9)*34.5,y:42+Math.floor(Number(key)/9)*34.5});
+    entries.forEach(([key],i)=>{
+      const p=point(key);
+      if(circles[i]){circles[i].setAttribute('cx',p.x);circles[i].setAttribute('cy',p.y);}
+      if(lines[i])lines[i].setAttribute('d',`M180 180L${p.x} ${p.y}`);
+    });
+    circles.forEach((circle,i)=>{if(i>=entries.length)circle.style.opacity='0.12';else circle.style.opacity='1';});
+    lines.forEach((line,i)=>{if(i>=entries.length)line.style.opacity='0.12';else line.style.opacity='1';});
+    if(entries[0]){
+      const p=point(entries[0][0]);
+      board.querySelector('.story-heat').setAttribute('cx',p.x);
+      board.querySelector('.story-heat').setAttribute('cy',p.y);
+      board.querySelector('.story-main-stone').setAttribute('cx',p.x);
+      board.querySelector('.story-main-stone').setAttribute('cy',p.y);
+    }
+    const total=Number(stats.total)||0;
+    const branchCount=Object.values(stats.visits||{}).filter(v=>v>0).length;
+    const topShare=entries.length&&total?(100*Number(entries[0][1])/total).toFixed(1):'0.0';
+    const ranked=entries.map(([k,v],i)=>{
+      const p=point(k);
+      return `${['①','②','③'][i]} (${Math.floor(Number(k)/9)+1},${(Number(k)%9)+1}) · ${v} 次 / ${(100*v/Math.max(total,1)).toFixed(1)}%`;
+    }).join('　');
+    liveSummary=entries.length
+      ? `本次 ${total} 次模拟 · ${branchCount} 个访问分支 · Top1 占比 ${topShare}%\n${ranked} · 数据来自真实 MCTS 搜索`
+      : '暂无有效候选点';
+    const panel=copy&&copy.querySelector('.mcts-story-stats');
+    if(panel)panel.textContent=liveSummary;
+  };
+  window.addEventListener('go:mcts-stats',updateLiveStats);
+  if(reduced||mobile){
+    const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('is-visible');}),{threshold:.15});
+    steps.forEach(el=>io.observe(el));
+    if(close)io.observe(close);
+    board.dataset.step='0';
+    return;
+  }
+  // This is a scroll-scrubbed sequence, not a one-shot entrance animation:
+  // moving backwards must restore the earlier MCTS step. ResizeObserver also
+  // catches the story becoming visible when its surrounding <details> opens.
+  const onScroll=()=>{if(!raf)raf=requestAnimationFrame(paint);};
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',onScroll,{passive:true});
+  if('ResizeObserver' in window){
+    const storyObserver=new ResizeObserver(onScroll);
+    storyObserver.observe(story);
+  }
+  paint();
+}
+function initPlayFocus(){
+  const play=document.getElementById('play');
+  if(!play)return;
+  const io=new IntersectionObserver(entries=>entries.forEach(e=>play.classList.toggle('is-focused',e.isIntersecting)),{threshold:.28});
+  io.observe(play);
+}
+function initMotionReveals(){
+  // Media assets should not delay the first view; all other entrance motion
+  // is handled once per chapter by motion.js, never card-by-card.
+  document.querySelectorAll('img').forEach((img)=>{
+    img.loading='lazy';
+    img.decoding='async';
+  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  initHeroPreview();
-  renderMCTSDiagram();
-  fillChangelog();
-  new GameController();
-
   loadData().then((data) => {
     if (!data) {
+      document.documentElement.dataset.experimentData = 'error';
+      document.querySelectorAll('[id$="-detail"]').forEach(el => {
+        if (el.textContent.includes('等待实验数据')) el.textContent = '数据暂时无法读取，请查看研究附录';
+      });
       const note = document.getElementById('note-ladder');
-      if (note) note.textContent = '实验数据尚未生成，请先运行 experiments.py。';
+      if (note) note.textContent = '实验数据读取失败；请查看页面末尾的完整实验报告。';
       return;
     }
-    fillResearchOverview(data);\n    fillHeroStats(data);
-    fillThesisCards(data);
-    makeCharts(data);
-    fillGameTable(data);
-    fillNeuralResults(data);
+    try {
+      fillResearchOverview(data); fillHeroStats(data); fillThesisCards(data);
+      makeCharts(data); fillGameTable(data); fillNeuralResults(data);
+      document.documentElement.dataset.experimentData = 'ready';
+    } catch (error) {
+      document.documentElement.dataset.experimentData = 'partial';
+      console.error('[research-site] 实验数据渲染失败：', error);
+    }
+  }).catch(error => {
+    document.documentElement.dataset.experimentData = 'error';
+    console.error('[research-site] 实验数据启动失败：', error);
   });
+  const safely = (name, fn) => { try { fn(); } catch (error) { console.error('[research-site] '+name+' 初始化失败：', error); } };
+  safely('Hero preview', initHeroPreview);
+  safely('MCTS diagram', renderMCTSDiagram);
+  safely('MCTS narrative', initMCTSNarrative);
+  safely('Play focus', initPlayFocus);
+  safely('Motion reveals', initMotionReveals);
+  safely('Changelog', fillChangelog);
+  safely('Game controller', () => new GameController());
 });

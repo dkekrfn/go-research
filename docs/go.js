@@ -5,10 +5,11 @@
  * 目的是让网站上的棋盘**真的能玩**，而不是静态图片。
  *
  * 保留的规则：提子、禁自杀、简单劫、终局（双方连续停一手）
+ * 规则边界：浏览器端只实现简单劫；Python 正式对局额外检查 situational superko。
  * 计分：区域法（棋子数 + 被棋子围住的空点），不做死活判定 —— 与 Python 端口径一致
  *
  * 性能取舍：JS 版用扁平数组 + 预计算邻居表，比 Python 版少做了
- * 重复局面检测（浏览器里不需要防无限循环），因此快得多。
+ * 重复局面检测（浏览器演示版只保留简单劫），因此快得多。
  */
 
 const EMPTY = 0;
@@ -60,9 +61,22 @@ export class GoBoard {
     this.moveNumber = 0;
     this.lastMove = -1;
     this.nbrs = neighborsFor(size);
+    // Match Python Board's situational superko: board position + next player.
+    this.checkRepetition = true;
+    this.history = new Set([this._positionKey()]);
   }
 
-  idx(r, c) { return r * this.size + c; }
+  idx(r, c) {
+    if (!Number.isInteger(r) || !Number.isInteger(c) ||
+        r < 0 || r >= this.size || c < 0 || c >= this.size) {
+      throw new RangeError(`坐标越界: (${r}, ${c})`);
+    }
+    return r * this.size + c;
+  }
+
+  _positionKey(toPlay = this.toPlay) {
+    return `${this.cells.join('')}:${toPlay}`;
+  }
   rowcol(i) { return [Math.floor(i / this.size), i % this.size]; }
 
   copy() {
@@ -73,6 +87,8 @@ export class GoBoard {
     b.consecutivePasses = this.consecutivePasses;
     b.moveNumber = this.moveNumber;
     b.lastMove = this.lastMove;
+    b.checkRepetition = this.checkRepetition;
+    b.history = this.checkRepetition ? new Set(this.history) : this.history;
     return b;
   }
 
@@ -124,6 +140,8 @@ export class GoBoard {
 
   /** 落点是否合法 */
   isLegal(i) {
+    if (this.isTerminal()) return false;
+    if (!Number.isInteger(i) || i < 0 || i >= this.n) return false;
     if (this.cells[i] !== EMPTY) return false;
     if (this.koPoint === i) return false;
 
@@ -139,15 +157,17 @@ export class GoBoard {
     this.cells[i] = color;
     for (const s of captured) this.cells[s] = EMPTY;
     const { liberties } = this.groupAndLiberties(i);
+    const repeats = this.checkRepetition && this.history.has(this._positionKey(opp));
     this.cells[i] = EMPTY;
     for (const s of captured) this.cells[s] = opp;
 
-    if (liberties.size === 0) return false;
+    if (liberties.size === 0 || repeats) return false;
     return true;
   }
 
   /** 全部合法着法的下标；-1 表示停一手 */
   legalMoves() {
+    if (this.isTerminal()) return [];
     const out = [];
     for (let i = 0; i < this.n; i++) {
       if (this.cells[i] === EMPTY && this.isLegal(i)) out.push(i);
@@ -158,16 +178,21 @@ export class GoBoard {
 
   /** 落子，返回新棋盘；-1 或 null 表示停一手 */
   play(move) {
+    if (this.isTerminal()) throw new Error('对局已经终局，不能继续落子或停一手');
     const nb = this.copy();
-    if (move === null || move === undefined || move < 0) {
+    if (move === null || move === undefined || move === -1) {
       nb.toPlay = this._opponent(this.toPlay);
       nb.lastMove = -1;
       nb.moveNumber++;
       nb.koPoint = -1;
       nb.consecutivePasses = this.consecutivePasses + 1;
+      if (nb.checkRepetition) nb.history.add(nb._positionKey());
       return nb;
     }
 
+    if (!Number.isInteger(move) || move < 0 || move >= this.n) {
+      throw new RangeError(`落子下标越界: ${move}`);
+    }
     const color = this.toPlay;
     const opp = this._opponent(color);
     const captured = this.capturesAt(move);
@@ -186,6 +211,7 @@ export class GoBoard {
     nb.lastMove = move;
     nb.moveNumber++;
     nb.consecutivePasses = 0;
+    if (nb.checkRepetition) nb.history.add(nb._positionKey());
     return nb;
   }
 
@@ -199,18 +225,18 @@ export class GoBoard {
   }
 
   /**
-   * "无处可下"判定：空点降到 threshold 个以下。
+   * 项目自定义的“近满盘提前停止”条件：空点数不大于 threshold。
    *
-   * 为什么需要这个判定
+   * 为什么需要这个条件
    * ------------------
-   * 双方都不愿意停一手时，棋局会无限拖下去 —— 实测 Python 端引擎
-   * 200 手仍未终局，反复提子把子数压在 3 颗左右，棋盘永远填不满。
+   * 双方都不愿意 pass 时，对局可能长时间无法结束。为控制实验成本，
+   * 本项目约定：正式对局在空点数 <= 2 时自动补双方各一次 pass。
    *
-   * 围棋的通行规则是"无处可下即终局"。这里用空点数作为代理：
-   * 空点 <= 2 时判定无处可下，双方各停一手结束。
+   * 注意：这不是标准围棋的“无处可下”判定，也不等价于没有合法着法；
+   * 只剩两个相邻空点时，落在其中一个点仍可能合法。
    *
-   * ⚠️ 口径必须与 Python 端一致（go_board.py 的 Board.is_exhausted），
-   *    否则两端的终局盘面不可比，跨语言对不上。
+   * ⚠️ 必须与 Python 端 Board.is_exhausted 使用相同阈值，
+   *    否则两端的实验停止盘面不可比。
    */
   isExhausted(threshold = 2) {
     return this.emptyCount() <= threshold;
@@ -354,6 +380,8 @@ function rollout(board, rng, maxMoves = 120, leafEval = 'heuristic') {
   // 用 const 会在第一次迭代就抛 "Assignment to constant variable"，
   // 导致整个 AI 回合静默失败（表现为 AI 一直不出手、不显示耗时）。
   let sim = board.copy();
+  // Match Python rollout_board(): disable real-game superko history in hypothetical rollouts.
+  sim.checkRepetition = false;
   const startColor = sim.toPlay;
   const n = sim.size * sim.size;
 
@@ -388,8 +416,9 @@ function rollout(board, rng, maxMoves = 120, leafEval = 'heuristic') {
     //
     // 判定用"空点 <= 2"而不是"合法着法 <= 2"：
     // 后者要求先算出全部合法着法，与拒绝采样的目的冲突；
-    // 前者是后者的**充分条件**（空点 <= 2 则合法着法必然 <= 2），
-    // 实测 859 个"空点<=2"的局面全部满足，零反例。
+    // 前者保证棋盘落点至多 2 个，但不代表没有合法落点；
+    // 这里仅把近满盘作为允许随机 pass 的时机，不声称已经无处可下。
+    // 实测 859 个"空点<=2"的局面均满足合法落点数 <= 2。
     //
     // Python 端（mcts.py 的 rollout_board）用同一口径。
     if (sim.isExhausted() && rng() < 0.5) {
@@ -431,11 +460,13 @@ export class MCTSEngine {
     this.leafEval = leafEval;
     this.rng = mulberry32(seed);
     this.lastStats = null;
+    this.completedSimulations = 0;
   }
 
   _expand(node) {
-    if (node.children.size) return;
+    if (node.children.size || node.board.isTerminal()) return;
     const moves = node.board.legalMoves();
+    if (!moves.length) return;
     const prior = 1.0 / moves.length;
     for (const mv of moves) {
       // ⚠️ pass 的先验必须压低。
@@ -515,6 +546,7 @@ export class MCTSEngine {
       valueSum: 0,
       prior: 0,
     };
+    this.completedSimulations = 0;
     this._expand(root);
     return root;
   }
@@ -522,38 +554,53 @@ export class MCTSEngine {
   /** 跑 n 次模拟，就地更新搜索树。 */
   _runSimulations(root, n) {
     for (let sim = 0; sim < n; sim++) {
-      // --- 1. 选择 Selection ---
-      // 沿树向下走，直到到达一个"尚未展开"的叶节点。
-      // 注意：只要当前节点有子节点就必须继续深入，哪怕它只有一个孩子。
-      // （如果写成 `children.size > 1` 才继续，会导致只剩单一分支的
-      //   深层节点永远得不到访问，搜索深度被人为截断。）
+      // 1. Selection：到达未展开叶节点或终局节点。
       let node = root;
       while (node.children.size) {
         const child = this._bestChild(node);
         if (!child) break;
         node = child;
-        // 走到一个尚未展开的分支就停下（准备扩展）
-        if (!node.children.size) break;
+        if (node.board.isTerminal() || !node.children.size) break;
       }
 
-      // --- 2. 扩展 Expansion ---
-      if (!node.children.size) {
-        this._expand(node);
-        if (!node.children.size) break;
-        // 扩展后按 PUCT 选一个孩子继续（先验均匀时与随机等价，
-        // 但换成神经网络先验后，PUCT 选择才是正确做法）
-        node = this._bestChild(node);
-        if (!node) break;
+      // 2. Expansion / 3. Evaluation
+      let value;
+      if (node.board.isTerminal()) {
+        const score = node.board.score();
+        const margin = (score.black - score.white) / (node.board.size * node.board.size);
+        value = node.board.toPlay === BLACK ? margin : -margin;
+      } else {
+        if (!node.children.size) this._expand(node);
+        if (node.children.size) {
+          const expandedNode = node;
+          const selected = this._bestChild(expandedNode);
+          if (selected) {
+            node = selected;
+            if (node.board.isTerminal()) {
+              const score = node.board.score();
+              const margin = (score.black - score.white) / (node.board.size * node.board.size);
+              value = node.board.toPlay === BLACK ? margin : -margin;
+            } else {
+              value = rollout(node.board, this.rng, 120, this.leafEval);
+            }
+          } else {
+            value = evaluate(expandedNode.board);
+          }
+        } else {
+          // 非终局但没有可扩展着法时，使用当前行棋方视角的启发式值。
+          value = evaluate(node.board);
+        }
       }
-      // 3. 模拟
-      let value = rollout(node.board, this.rng, 120, this.leafEval);
-      // 4. 回传
-      while (node) {
-        node.visits++;
-        node.valueSum += value;
+
+      // 4. Backpropagation：模拟完成后沿整条路径回传。
+      let backpropNode = node;
+      while (backpropNode) {
+        backpropNode.visits++;
+        backpropNode.valueSum += value;
         value = -value;
-        node = node.parent;
+        backpropNode = backpropNode.parent;
       }
+      this.completedSimulations++;
     }
   }
 
@@ -580,7 +627,11 @@ export class MCTSEngine {
       qValues[mv] = child.visits ? -child.valueSum / child.visits : 0;
       total += child.visits;
     }
-    this.lastStats = { visits, qValues, total, branches: root.children.size };
+    this.lastStats = {
+      visits, qValues, total, branches: root.children.size,
+      requestedSimulations: this.simulations,
+      completedSimulations: this.completedSimulations,
+    };
 
     // 对外统一返回 (row, col)，与 Python 版一致（pass 返回 null）。
     // 之前返回的是棋盘索引，与 Python 的 (r,c) 语义不同，
@@ -592,7 +643,7 @@ export class MCTSEngine {
 
   search(board) {
     const root = this._makeRoot(board);
-    if (!root.children.size) return { move: null, root, stats: null };
+    if (!root.children.size) return this._finish(root);
     this._runSimulations(root, this.simulations);
     return this._finish(root);
   }
@@ -613,7 +664,7 @@ export class MCTSEngine {
    */
   async searchAsync(board, batchSize = 12) {
     const root = this._makeRoot(board);
-    if (!root.children.size) return { move: null, root, stats: null };
+    if (!root.children.size) return this._finish(root);
 
     let done = 0;
     while (done < this.simulations) {

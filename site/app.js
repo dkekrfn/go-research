@@ -1999,7 +1999,7 @@ function fillThesisCards(data) {
     const m = pp.match, h = pp.train.holdout, eff = pp.efficiency?.effective_branches || {};
     put(
       'q-answer-4',
-      `【历史探索数据；尚未按当前完整对局记录口径重跑】用 ${pp.config.train_games} 局自对弈的 MCTS 访问分布当标签，训练零依赖小型 CNN 策略网络，` +
+      `【本轮重跑数据；胜率仅按完成对局计算】用 ${pp.config.train_games} 局自对弈的 MCTS 访问分布当标签，训练零依赖小型 CNN 策略网络，` +
         `把输出接进 PUCT 的先验项 P(a)。固定 ${m.simulations} 次模拟、黑白各半 ${m.games} 局：` +
         `CNN 先验 <strong>${m.cnn_wins}/${m.games} = ${pct(m.win_rate)}</strong>` +
         `（Clopper–Pearson 95% 置信区间下限 ${pct(m.ci95_lower)}）。` +
@@ -2017,7 +2017,7 @@ function fillThesisCards(data) {
     const s30 = vn.snr?.points?.rollout_30 || {}, s120 = vn.snr?.points?.rollout_120 || {};
     put(
       'q-answer-5',
-      `【历史探索数据；尚未按当前完整对局记录口径重跑】用 ${vn.config.train_games} 局自对弈的终局净胜目标签训练 CNN 价值网络，` +
+      `【本轮重跑数据；胜率仅按完成对局计算】用 ${vn.config.train_games} 局自对弈的终局净胜目标签训练 CNN 价值网络，` +
         `经叶子评估接口替换手工评估。固定 ${m.simulations} 次模拟、黑白各半 ${m.games} 局：` +
         `价值网络 <strong>${m.value_net_wins}/${m.games} = ${pct(m.win_rate)}</strong>` +
         `（95% 置信区间下限 ${pct(m.ci95_lower)}）；` +

@@ -94,7 +94,7 @@
           </svg>
           <span class="story-board-caption">MCTS 实时候选分支 · 落点来自最近一次真实 MCTS 搜索</span>
         </div>
-        
+
         </div>
       </div>
       <div class="mcts-story-track">
@@ -598,7 +598,7 @@
         </p>
         <p class="explain-key">用"模拟经验"代替"穷举"，把算力集中到少数关键走法。</p>
       </div>
-      
+
     </div>
   </div>
 </section>
@@ -1521,14 +1521,14 @@
   <div class="footer-inner">
     <p>人工智能概论大作业 · 第三篇「人工智能应用」· 32 · 围棋国手</p>
     <p class="footer-sub">代码、单元测试与实验脚本全部公开 · 数据由本地实验产出 · 每周四迭代更新</p>
-    <p class="build-info" id="build-info">版本 v1.6 · 构建于 2026-12-24 10:40 · 提交 <a href="https://github.com/dkekrfn/go-research/commit/dfe5e01">dfe5e01</a> · 数据 <code>2c799832</code> · <a href="https://github.com/dkekrfn/go-research/commits">更新日志</a></p>
+    <p class="build-info" id="build-info">版本 v1.6 · 构建于 2026-12-31 04:38 · 提交 <a href="https://github.com/dkekrfn/go-research/commit/12622e5">12622e5</a>（2026-12-31） · 数据 <code>0a443c33</code> · <a href="https://github.com/dkekrfn/go-research/commits">更新日志</a></p>
   </div>
 </footer>
 
 <script id="data-inline" type="application/json">{
   "board_size": 9,
   "komi": 7.5,
-  "protocol": "区域法计分，不做死活判定；双方连续 pass 或空点<=2触发项目近满盘提前停止",
+  "protocol": "区域法计分，不做死活判定；剩余可下点<=2 时双方各停一手终局",
   "rollout_main": 30,
   "win_rate": {
     "simulations": 200,
@@ -2269,45 +2269,72 @@
         0.6,
         0.25,
         0.15
-      ]
+      ],
+      "seed": 20261217,
+      "seed_derivation": "sample_positions=seed; feature repeats=seed+rollout+rep*1000; combo=seed+rollout; weight_sensitivity=seed+31"
+    },
+    "run_metadata": {
+      "schema_version": 1,
+      "created_at_utc": "2026-12-31T04:09:00+00:00",
+      "git_commit": "3be3ef5ce5a9c5cb5b4929f9382fc38fc0ca7101",
+      "python_version": "3.11.18 (main, Oct 26 2026, 02:48:29) [GCC 15.2.0]",
+      "python_implementation": "CPython",
+      "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+      "seed_manifest": {
+        "base_seed": 20261217,
+        "feature_repeat_seed_formula": "seed + rollout_length + repeat_index * 1000",
+        "combo_seed_formula": "seed + rollout_length",
+        "weight_sensitivity_seed": 20261248
+      },
+      "parameters": {
+        "n_positions_requested": 40,
+        "rollouts_per": 8,
+        "n_repeat": 6,
+        "rollout_lengths": [
+          10,
+          30,
+          60,
+          120
+        ]
+      }
     },
     "points": [
       {
         "rollout": 10,
         "features": {
           "territory": {
-            "snr": 2.9525,
-            "snr_sd": 0.1957,
-            "sigma_mu": 0.7306,
-            "sigma_within": 0.2481
+            "snr": 4.7125,
+            "snr_sd": 0.272,
+            "sigma_mu": 0.7611,
+            "sigma_within": 0.162
           },
           "liberty": {
-            "snr": 0.8293,
-            "snr_sd": 0.0581,
-            "sigma_mu": 0.2347,
-            "sigma_within": 0.283
+            "snr": 1.1466,
+            "snr_sd": 0.0473,
+            "sigma_mu": 0.2795,
+            "sigma_within": 0.2437
           },
           "center": {
-            "snr": 3.47,
-            "snr_sd": 0.2485,
-            "sigma_mu": 0.7208,
-            "sigma_within": 0.2084
+            "snr": 5.2248,
+            "snr_sd": 0.3218,
+            "sigma_mu": 0.7753,
+            "sigma_within": 0.1488
           }
         },
         "combo": {
-          "snr_mean": 2.7551,
-          "snr_sd": 0.2062,
-          "snr_min": 2.5483,
-          "snr_max": 3.1671,
-          "sigma_mu": 0.4996,
-          "sigma_within": 0.182,
+          "snr_mean": 3.5583,
+          "snr_sd": 0.1835,
+          "snr_min": 3.261,
+          "snr_max": 3.8326,
+          "sigma_mu": 0.4893,
+          "sigma_within": 0.1378,
           "samples": [
-            2.5483,
-            2.8313,
-            2.6632,
-            3.1671,
-            2.7317,
-            2.5887
+            3.6572,
+            3.6463,
+            3.5379,
+            3.261,
+            3.8326,
+            3.4149
           ]
         }
       },
@@ -2315,38 +2342,38 @@
         "rollout": 30,
         "features": {
           "territory": {
-            "snr": 1.9622,
-            "snr_sd": 0.1447,
-            "sigma_mu": 0.7821,
-            "sigma_within": 0.4001
+            "snr": 2.1048,
+            "snr_sd": 0.1678,
+            "sigma_mu": 0.7743,
+            "sigma_within": 0.3696
           },
           "liberty": {
-            "snr": 0.5196,
-            "snr_sd": 0.0754,
-            "sigma_mu": 0.1733,
-            "sigma_within": 0.3352
+            "snr": 0.5628,
+            "snr_sd": 0.0396,
+            "sigma_mu": 0.1915,
+            "sigma_within": 0.341
           },
           "center": {
-            "snr": 2.0637,
-            "snr_sd": 0.1488,
-            "sigma_mu": 0.7983,
-            "sigma_within": 0.3882
+            "snr": 2.1936,
+            "snr_sd": 0.1071,
+            "sigma_mu": 0.7958,
+            "sigma_within": 0.3633
           }
         },
         "combo": {
-          "snr_mean": 1.9456,
-          "snr_sd": 0.1675,
-          "snr_min": 1.6869,
-          "snr_max": 2.1966,
-          "sigma_mu": 0.5262,
-          "sigma_within": 0.2718,
+          "snr_mean": 1.7699,
+          "snr_sd": 0.1531,
+          "snr_min": 1.5378,
+          "snr_max": 1.9709,
+          "sigma_mu": 0.5054,
+          "sigma_within": 0.287,
           "samples": [
-            2.0971,
-            2.1966,
-            1.8252,
-            1.9161,
-            1.6869,
-            1.9516
+            1.9099,
+            1.6235,
+            1.5378,
+            1.8368,
+            1.7405,
+            1.9709
           ]
         }
       },
@@ -2354,38 +2381,38 @@
         "rollout": 60,
         "features": {
           "territory": {
-            "snr": 1.0944,
-            "snr_sd": 0.1403,
-            "sigma_mu": 0.7654,
-            "sigma_within": 0.7058
+            "snr": 1.2296,
+            "snr_sd": 0.1316,
+            "sigma_mu": 0.8282,
+            "sigma_within": 0.6775
           },
           "liberty": {
-            "snr": 0.4333,
-            "snr_sd": 0.0279,
-            "sigma_mu": 0.1442,
-            "sigma_within": 0.333
+            "snr": 0.4623,
+            "snr_sd": 0.0469,
+            "sigma_mu": 0.1572,
+            "sigma_within": 0.34
           },
           "center": {
-            "snr": 1.136,
-            "snr_sd": 0.161,
-            "sigma_mu": 0.7855,
-            "sigma_within": 0.6995
+            "snr": 1.29,
+            "snr_sd": 0.1277,
+            "sigma_mu": 0.8666,
+            "sigma_within": 0.6752
           }
         },
         "combo": {
-          "snr_mean": 1.0962,
-          "snr_sd": 0.1038,
-          "snr_min": 0.9931,
-          "snr_max": 1.3157,
-          "sigma_mu": 0.5082,
-          "sigma_within": 0.4659,
+          "snr_mean": 1.1193,
+          "snr_sd": 0.083,
+          "snr_min": 0.9779,
+          "snr_max": 1.2376,
+          "sigma_mu": 0.5074,
+          "sigma_within": 0.4545,
           "samples": [
-            1.0269,
-            0.9931,
-            1.0791,
-            1.0932,
-            1.0694,
-            1.3157
+            0.9779,
+            1.1716,
+            1.1357,
+            1.2376,
+            1.137,
+            1.0557
           ]
         }
       },
@@ -2393,48 +2420,48 @@
         "rollout": 120,
         "features": {
           "territory": {
-            "snr": 0.6433,
-            "snr_sd": 0.0774,
-            "sigma_mu": 0.7023,
-            "sigma_within": 1.097
+            "snr": 0.6167,
+            "snr_sd": 0.0569,
+            "sigma_mu": 0.6845,
+            "sigma_within": 1.1139
           },
           "liberty": {
-            "snr": 0.4244,
-            "snr_sd": 0.0602,
-            "sigma_mu": 0.1021,
-            "sigma_within": 0.2408
+            "snr": 0.4796,
+            "snr_sd": 0.0376,
+            "sigma_mu": 0.1149,
+            "sigma_within": 0.2399
           },
           "center": {
-            "snr": 0.6545,
-            "snr_sd": 0.0724,
-            "sigma_mu": 0.7318,
-            "sigma_within": 1.1231
+            "snr": 0.61,
+            "snr_sd": 0.0601,
+            "sigma_mu": 0.7025,
+            "sigma_within": 1.1563
           }
         },
         "combo": {
-          "snr_mean": 0.7483,
-          "snr_sd": 0.0647,
-          "snr_min": 0.6449,
-          "snr_max": 0.8374,
-          "sigma_mu": 0.5086,
-          "sigma_within": 0.6815,
+          "snr_mean": 0.7427,
+          "snr_sd": 0.0703,
+          "snr_min": 0.6458,
+          "snr_max": 0.821,
+          "sigma_mu": 0.4976,
+          "sigma_within": 0.6723,
           "samples": [
-            0.7362,
-            0.6933,
-            0.7885,
-            0.8374,
-            0.7895,
-            0.6449
+            0.8045,
+            0.6458,
+            0.6679,
+            0.8042,
+            0.7126,
+            0.821
           ]
         }
       }
     ],
     "noise_growth": {
-      "territory": 4.42,
-      "liberty": 0.85,
-      "center": 5.39
+      "territory": 6.88,
+      "liberty": 0.98,
+      "center": 7.77
     },
-    "combo_noise_growth": 3.74,
+    "combo_noise_growth": 4.88,
     "weight_sensitivity": [
       {
         "feature": "territory",
@@ -2444,10 +2471,10 @@
           0.25,
           0.15
         ],
-        "snr_mean": 0.6625,
-        "snr_sd": 0.0632,
-        "sigma_mu": 0.142,
-        "sigma_within": 0.215
+        "snr_mean": 0.7702,
+        "snr_sd": 0.086,
+        "sigma_mu": 0.1542,
+        "sigma_within": 0.2012
       },
       {
         "feature": "territory",
@@ -2457,10 +2484,10 @@
           0.25,
           0.15
         ],
-        "snr_mean": 0.7277,
-        "snr_sd": 0.07,
-        "sigma_mu": 0.402,
-        "sigma_within": 0.5542
+        "snr_mean": 0.8297,
+        "snr_sd": 0.0757,
+        "sigma_mu": 0.4301,
+        "sigma_within": 0.5204
       },
       {
         "feature": "territory",
@@ -2470,10 +2497,10 @@
           0.25,
           0.15
         ],
-        "snr_mean": 0.6918,
-        "snr_sd": 0.0695,
-        "sigma_mu": 0.4831,
-        "sigma_within": 0.701
+        "snr_mean": 0.772,
+        "snr_sd": 0.0753,
+        "sigma_mu": 0.5092,
+        "sigma_within": 0.6628
       },
       {
         "feature": "territory",
@@ -2483,10 +2510,10 @@
           0.25,
           0.15
         ],
-        "snr_mean": 0.6606,
-        "snr_sd": 0.075,
-        "sigma_mu": 0.4905,
-        "sigma_within": 0.7459
+        "snr_mean": 0.7258,
+        "snr_sd": 0.0736,
+        "sigma_mu": 0.514,
+        "sigma_within": 0.7121
       },
       {
         "feature": "liberty",
@@ -2496,10 +2523,10 @@
           0.0,
           0.15
         ],
-        "snr_mean": 0.7036,
-        "snr_sd": 0.0702,
-        "sigma_mu": 0.4809,
-        "sigma_within": 0.686
+        "snr_mean": 0.7808,
+        "snr_sd": 0.0695,
+        "sigma_mu": 0.5077,
+        "sigma_within": 0.6529
       },
       {
         "feature": "liberty",
@@ -2509,10 +2536,10 @@
           0.125,
           0.15
         ],
-        "snr_mean": 0.6968,
-        "snr_sd": 0.0695,
-        "sigma_mu": 0.482,
-        "sigma_within": 0.6942
+        "snr_mean": 0.7757,
+        "snr_sd": 0.0727,
+        "sigma_mu": 0.5085,
+        "sigma_within": 0.6585
       },
       {
         "feature": "liberty",
@@ -2522,10 +2549,10 @@
           0.25,
           0.15
         ],
-        "snr_mean": 0.6918,
-        "snr_sd": 0.0695,
-        "sigma_mu": 0.4831,
-        "sigma_within": 0.701
+        "snr_mean": 0.772,
+        "snr_sd": 0.0753,
+        "sigma_mu": 0.5092,
+        "sigma_within": 0.6628
       },
       {
         "feature": "liberty",
@@ -2535,10 +2562,10 @@
           0.5,
           0.15
         ],
-        "snr_mean": 0.684,
-        "snr_sd": 0.0699,
-        "sigma_mu": 0.4845,
-        "sigma_within": 0.7109
+        "snr_mean": 0.7647,
+        "snr_sd": 0.0794,
+        "sigma_mu": 0.5098,
+        "sigma_within": 0.6704
       },
       {
         "feature": "center",
@@ -2548,10 +2575,10 @@
           0.25,
           0.0
         ],
-        "snr_mean": 0.7153,
-        "snr_sd": 0.0703,
-        "sigma_mu": 0.471,
-        "sigma_within": 0.6608
+        "snr_mean": 0.8058,
+        "snr_sd": 0.0741,
+        "sigma_mu": 0.4976,
+        "sigma_within": 0.6202
       },
       {
         "feature": "center",
@@ -2561,10 +2588,10 @@
           0.25,
           0.075
         ],
-        "snr_mean": 0.7013,
-        "snr_sd": 0.0695,
-        "sigma_mu": 0.4784,
-        "sigma_within": 0.6846
+        "snr_mean": 0.7869,
+        "snr_sd": 0.0752,
+        "sigma_mu": 0.5053,
+        "sigma_within": 0.6452
       },
       {
         "feature": "center",
@@ -2574,10 +2601,10 @@
           0.25,
           0.15
         ],
-        "snr_mean": 0.6918,
-        "snr_sd": 0.0695,
-        "sigma_mu": 0.4831,
-        "sigma_within": 0.701
+        "snr_mean": 0.772,
+        "snr_sd": 0.0753,
+        "sigma_mu": 0.5092,
+        "sigma_within": 0.6628
       },
       {
         "feature": "center",
@@ -2587,14 +2614,14 @@
           0.25,
           0.3
         ],
-        "snr_mean": 0.678,
-        "snr_sd": 0.0703,
-        "sigma_mu": 0.4874,
-        "sigma_within": 0.7216
+        "snr_mean": 0.752,
+        "snr_sd": 0.0759,
+        "sigma_mu": 0.5127,
+        "sigma_within": 0.6854
       }
     ],
-    "snr_noise_level": 0.0695,
-    "elapsed": 168.1
+    "snr_noise_level": 0.0753,
+    "elapsed": 155.5
   },
   "deep_label_stability": {
     "config": {
@@ -2695,146 +2722,203 @@
       "epochs": 60,
       "lr": 0.02,
       "cnn": "3x9x9 -> conv3x3(8,tanh) -> 1x1(1) -> masked softmax",
-      "pass_prior_discount": 0.05
+      "pass_prior_discount": 0.05,
+      "policy_target": "non-pass visits normalized over 81 board points; pass excluded",
+      "seed_manifest": {
+        "self_play_base_seed": 3000,
+        "training_and_shuffle_seed": 42,
+        "match_base_seed": 4000,
+        "efficiency_base_seed": 5000,
+        "reference_base_seed": 9000
+      }
+    },
+    "run_metadata": {
+      "schema_version": 1,
+      "created_at_utc": "2026-12-31T04:13:39+00:00",
+      "git_commit": "3be3ef5ce5a9c5cb5b4929f9382fc38fc0ca7101",
+      "python_version": "3.11.18 (main, Oct 26 2026, 02:48:29) [GCC 15.2.0]",
+      "python_implementation": "CPython",
+      "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+      "seed_manifest": {
+        "self_play_base_seed": 3000,
+        "training_and_shuffle_seed": 42,
+        "match_base_seed": 4000,
+        "efficiency_base_seed": 5000,
+        "reference_base_seed": 9000
+      },
+      "parameters": {
+        "train_games": 12,
+        "snapshots_per_game": 24,
+        "label_simulations": 80,
+        "match_games": 12,
+        "epochs": 60,
+        "learning_rate": 0.02
+      }
     },
     "train": {
       "samples": 288,
-      "initial_loss": 2.9714382124790313,
-      "final_loss": 2.984287124322065,
+      "initial_loss": 2.9977471580604615,
+      "final_loss": 2.9402841117923866,
       "holdout": {
         "test_games": 2,
         "test_positions": 48,
-        "uniform_baseline_ce": 2.9178959049290927,
-        "holdout_top1_agreement": 0.08333333333333333,
-        "holdout_cross_entropy": 2.884108690043627
+        "uniform_baseline_ce": 2.87882248975844,
+        "holdout_top1_agreement": 0.0625,
+        "holdout_cross_entropy": 2.860355562253963
       }
     },
     "match": {
       "simulations": 40,
       "games": 12,
-      "cnn_wins": 8,
-      "win_rate": 0.6666666666666666,
-      "ci95_lower": 0.34887550641881404,
+      "completed_games": 8,
+      "incomplete_games": 4,
+      "cnn_wins": 6,
+      "win_rate": 0.75,
+      "ci95_lower": 0.3491442055871758,
       "detail": [
         {
           "game": 1,
           "cnn_color": "black",
-          "winner": "black",
-          "cnn_win": true,
-          "black_score": 81.0,
-          "white_score": 7.5,
-          "moves": 169,
-          "seconds": 13.52
+          "winner": "incomplete",
+          "cnn_win": false,
+          "black_score": 40.0,
+          "white_score": 30.5,
+          "moves": 200,
+          "seconds": 17.83,
+          "completed": false,
+          "termination_reason": "move_limit"
         },
         {
           "game": 2,
           "cnn_color": "white",
           "winner": "white",
           "cnn_win": true,
-          "black_score": 6.0,
-          "white_score": 81.5,
-          "moves": 166,
-          "seconds": 13.12
+          "black_score": 16.0,
+          "white_score": 70.5,
+          "moves": 140,
+          "seconds": 11.75,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 3,
           "cnn_color": "black",
-          "winner": "white",
+          "winner": "incomplete",
           "cnn_win": false,
-          "black_score": 0.0,
-          "white_score": 87.5,
-          "moves": 182,
-          "seconds": 14.25
+          "black_score": 44.0,
+          "white_score": 35.5,
+          "moves": 200,
+          "seconds": 17.22,
+          "completed": false,
+          "termination_reason": "move_limit"
         },
         {
           "game": 4,
           "cnn_color": "white",
-          "winner": "white",
-          "cnn_win": true,
-          "black_score": 13.0,
-          "white_score": 70.5,
+          "winner": "incomplete",
+          "cnn_win": false,
+          "black_score": 1.0,
+          "white_score": 83.5,
           "moves": 200,
-          "seconds": 16.86
+          "seconds": 16.49,
+          "completed": false,
+          "termination_reason": "move_limit"
         },
         {
           "game": 5,
           "cnn_color": "black",
-          "winner": "white",
-          "cnn_win": false,
-          "black_score": 5.0,
-          "white_score": 81.5,
-          "moves": 162,
-          "seconds": 13.2
+          "winner": "black",
+          "cnn_win": true,
+          "black_score": 79.0,
+          "white_score": 7.5,
+          "moves": 199,
+          "seconds": 16.28,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 6,
           "cnn_color": "white",
           "winner": "white",
           "cnn_win": true,
-          "black_score": 12.0,
-          "white_score": 72.5,
-          "moves": 200,
-          "seconds": 16.86
+          "black_score": 3.0,
+          "white_score": 83.5,
+          "moves": 178,
+          "seconds": 14.18,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 7,
           "cnn_color": "black",
-          "winner": "white",
-          "cnn_win": false,
-          "black_score": 31.0,
-          "white_score": 56.5,
-          "moves": 105,
-          "seconds": 8.68
+          "winner": "black",
+          "cnn_win": true,
+          "black_score": 79.0,
+          "white_score": 7.5,
+          "moves": 181,
+          "seconds": 14.59,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 8,
           "cnn_color": "white",
-          "winner": "white",
-          "cnn_win": true,
-          "black_score": 0.0,
-          "white_score": 87.5,
-          "moves": 174,
-          "seconds": 15.33
+          "winner": "incomplete",
+          "cnn_win": false,
+          "black_score": 10.0,
+          "white_score": 74.5,
+          "moves": 200,
+          "seconds": 16.8,
+          "completed": false,
+          "termination_reason": "move_limit"
         },
         {
           "game": 9,
           "cnn_color": "black",
-          "winner": "black",
-          "cnn_win": true,
-          "black_score": 81.0,
-          "white_score": 7.5,
-          "moves": 193,
-          "seconds": 18.14
+          "winner": "white",
+          "cnn_win": false,
+          "black_score": 6.0,
+          "white_score": 80.5,
+          "moves": 160,
+          "seconds": 12.96,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 10,
           "cnn_color": "white",
           "winner": "black",
           "cnn_win": false,
-          "black_score": 63.0,
-          "white_score": 23.5,
-          "moves": 144,
-          "seconds": 13.85
+          "black_score": 73.0,
+          "white_score": 13.5,
+          "moves": 154,
+          "seconds": 12.58,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 11,
           "cnn_color": "black",
           "winner": "black",
           "cnn_win": true,
-          "black_score": 58.0,
-          "white_score": 28.5,
-          "moves": 137,
-          "seconds": 13.46
+          "black_score": 79.0,
+          "white_score": 7.5,
+          "moves": 177,
+          "seconds": 14.95,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 12,
           "cnn_color": "white",
           "winner": "white",
           "cnn_win": true,
-          "black_score": 0.0,
-          "white_score": 88.5,
+          "black_score": 3.0,
+          "white_score": 83.5,
           "moves": 180,
-          "seconds": 16.76
+          "seconds": 14.9,
+          "completed": true,
+          "termination_reason": "exhausted"
         }
       ]
     },
@@ -2847,15 +2931,15 @@
         "cnn_prior": 0.0
       },
       "l1_distance_to_ref": {
-        "uniform": 0.6806249999999999,
-        "cnn_prior": 0.7825
+        "uniform": 0.680625,
+        "cnn_prior": 0.7843749999999999
       },
       "effective_branches": {
-        "uniform": 18.22481866687299,
-        "cnn_prior": 12.871078023249622
+        "uniform": 18.224818666873013,
+        "cnn_prior": 12.248014651044496
       }
     },
-    "elapsed": 490.1
+    "elapsed": 447.6
   },
   "value_net": {
     "config": {
@@ -2866,153 +2950,215 @@
       "simulations": 40,
       "train_games": 8,
       "snapshots_per_game": 16,
+      "self_play_sampling": {
+        "requested_games": 8,
+        "completed_games": 6,
+        "incomplete_games": 2
+      },
       "epochs": 35,
       "lr": 0.015,
       "cnn": "3x9x9 -> conv3x3(8,tanh) -> 1x1(1) -> global-avg -> tanh",
-      "label": "终局净胜目归一化到 [-1,1]，从局面行棋方视角；同局快照共享标签"
+      "label": "终局净胜目归一化到 [-1,1]，从局面行棋方视角；同局快照共享标签",
+      "seed_manifest": {
+        "self_play_base_seed": 6000,
+        "training_and_shuffle_seed": 42,
+        "match_base_seed": 7000,
+        "snr_position_seed": 8888,
+        "snr_rollout_seed": 555
+      }
+    },
+    "run_metadata": {
+      "schema_version": 1,
+      "created_at_utc": "2026-12-31T04:17:36+00:00",
+      "git_commit": "3be3ef5ce5a9c5cb5b4929f9382fc38fc0ca7101",
+      "python_version": "3.11.18 (main, Oct 26 2026, 02:48:29) [GCC 15.2.0]",
+      "python_implementation": "CPython",
+      "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+      "seed_manifest": {
+        "self_play_base_seed": 6000,
+        "training_and_shuffle_seed": 42,
+        "match_base_seed": 7000,
+        "snr_position_seed": 8888,
+        "snr_rollout_seed": 555
+      },
+      "parameters": {
+        "train_games": 8,
+        "snapshots_per_game": 16,
+        "match_games": 12,
+        "snr_positions": 24,
+        "snr_rollouts_per_position": 8,
+        "epochs": 35,
+        "learning_rate": 0.015
+      }
     },
     "train": {
-      "samples": 128,
-      "independent_games": 7,
-      "initial_loss": 0.28124817617245446,
-      "final_loss": 0.16465133477250876,
+      "samples": 96,
+      "independent_games": 5,
+      "initial_loss": 0.28351656165171996,
+      "final_loss": 0.1458822133480711,
       "holdout": {
         "test_games": 1,
         "test_positions": 16,
         "label_mean": 0.19598765432098766,
         "label_sd": 0.7590569212474413,
-        "value_net_mse": 0.351943562440344,
+        "value_net_mse": 0.3156154798543544,
         "hand_eval_mse": 0.2849289182765585,
-        "value_net_corr": 0.717005394522303,
+        "value_net_corr": 0.728915378030719,
         "hand_eval_corr": 0.7227219251821865
       }
     },
     "match": {
       "simulations": 40,
       "games": 12,
-      "value_net_wins": 7,
-      "win_rate": 0.5833333333333334,
-      "ci95_lower": 0.27666968568210576,
+      "completed_games": 9,
+      "incomplete_games": 3,
+      "value_net_wins": 3,
+      "win_rate": 0.3333333333333333,
+      "ci95_lower": 0.07485463141969181,
       "detail": [
         {
           "game": 1,
           "value_net_color": "black",
           "winner": "white",
           "value_net_win": false,
-          "black_score": 20.0,
-          "white_score": 55.5,
-          "moves": 200,
-          "seconds": 18.78
+          "black_score": 0.0,
+          "white_score": 87.5,
+          "moves": 184,
+          "seconds": 13.13,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 2,
           "value_net_color": "white",
           "winner": "white",
           "value_net_win": true,
-          "black_score": 10.0,
-          "white_score": 76.5,
-          "moves": 180,
-          "seconds": 14.72
+          "black_score": 0.0,
+          "white_score": 86.5,
+          "moves": 172,
+          "seconds": 12.88,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 3,
           "value_net_color": "black",
-          "winner": "black",
-          "value_net_win": true,
-          "black_score": 79.0,
-          "white_score": 7.5,
-          "moves": 179,
-          "seconds": 14.59
+          "winner": "white",
+          "value_net_win": false,
+          "black_score": 27.0,
+          "white_score": 57.5,
+          "moves": 161,
+          "seconds": 12.83,
+          "completed": true,
+          "termination_reason": "terminal"
         },
         {
           "game": 4,
           "value_net_color": "white",
-          "winner": "white",
-          "value_net_win": true,
-          "black_score": 31.0,
-          "white_score": 55.5,
-          "moves": 102,
-          "seconds": 8.73
+          "winner": "incomplete",
+          "value_net_win": false,
+          "black_score": 43.0,
+          "white_score": 21.5,
+          "moves": 200,
+          "seconds": 15.64,
+          "completed": false,
+          "termination_reason": "move_limit"
         },
         {
           "game": 5,
           "value_net_color": "black",
-          "winner": "white",
-          "value_net_win": false,
-          "black_score": 39.0,
-          "white_score": 43.5,
-          "moves": 200,
-          "seconds": 17.64
+          "winner": "black",
+          "value_net_win": true,
+          "black_score": 76.0,
+          "white_score": 11.5,
+          "moves": 193,
+          "seconds": 14.11,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 6,
           "value_net_color": "white",
-          "winner": "white",
-          "value_net_win": true,
-          "black_score": 0.0,
-          "white_score": 87.5,
-          "moves": 180,
-          "seconds": 15.32
+          "winner": "black",
+          "value_net_win": false,
+          "black_score": 65.0,
+          "white_score": 21.5,
+          "moves": 147,
+          "seconds": 11.21,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 7,
           "value_net_color": "black",
           "winner": "white",
           "value_net_win": false,
-          "black_score": 11.0,
-          "white_score": 75.5,
-          "moves": 148,
-          "seconds": 13.09
+          "black_score": 23.0,
+          "white_score": 63.5,
+          "moves": 124,
+          "seconds": 9.56,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 8,
           "value_net_color": "white",
-          "winner": "black",
+          "winner": "incomplete",
           "value_net_win": false,
-          "black_score": 79.0,
-          "white_score": 7.5,
-          "moves": 187,
-          "seconds": 15.54
+          "black_score": 7.0,
+          "white_score": 75.5,
+          "moves": 200,
+          "seconds": 15.46,
+          "completed": false,
+          "termination_reason": "move_limit"
         },
         {
           "game": 9,
           "value_net_color": "black",
-          "winner": "black",
-          "value_net_win": true,
-          "black_score": 67.0,
-          "white_score": 19.5,
-          "moves": 143,
-          "seconds": 12.14
+          "winner": "white",
+          "value_net_win": false,
+          "black_score": 22.0,
+          "white_score": 63.5,
+          "moves": 125,
+          "seconds": 9.37,
+          "completed": true,
+          "termination_reason": "terminal"
         },
         {
           "game": 10,
           "value_net_color": "white",
           "winner": "white",
           "value_net_win": true,
-          "black_score": 11.0,
-          "white_score": 52.5,
-          "moves": 200,
-          "seconds": 16.66
+          "black_score": 35.0,
+          "white_score": 49.5,
+          "moves": 108,
+          "seconds": 8.3,
+          "completed": true,
+          "termination_reason": "terminal"
         },
         {
           "game": 11,
           "value_net_color": "black",
           "winner": "white",
           "value_net_win": false,
-          "black_score": 0.0,
-          "white_score": 88.5,
-          "moves": 170,
-          "seconds": 12.52
+          "black_score": 29.0,
+          "white_score": 57.5,
+          "moves": 111,
+          "seconds": 8.25,
+          "completed": true,
+          "termination_reason": "terminal"
         },
         {
           "game": 12,
           "value_net_color": "white",
-          "winner": "white",
-          "value_net_win": true,
-          "black_score": 2.0,
-          "white_score": 84.5,
-          "moves": 195,
-          "seconds": 15.06
+          "winner": "incomplete",
+          "value_net_win": false,
+          "black_score": 15.0,
+          "white_score": 38.5,
+          "moves": 200,
+          "seconds": 15.8,
+          "completed": false,
+          "termination_reason": "move_limit"
         }
       ]
     },
@@ -3022,23 +3168,23 @@
       "points": {
         "rollout_30": {
           "hand_snr": 0.4831,
-          "value_net_snr": 0.6916,
+          "value_net_snr": 0.6306,
           "hand_sigma_mu": 0.0664,
           "hand_sigma_within": 0.1375,
-          "value_net_sigma_mu": 0.0736,
-          "value_net_sigma_within": 0.1064
+          "value_net_sigma_mu": 0.0704,
+          "value_net_sigma_within": 0.1116
         },
         "rollout_120": {
           "hand_snr": 0.547,
-          "value_net_snr": 0.566,
+          "value_net_snr": 0.5579,
           "hand_sigma_mu": 0.4284,
           "hand_sigma_within": 0.7832,
-          "value_net_sigma_mu": 0.3995,
-          "value_net_sigma_within": 0.7059
+          "value_net_sigma_mu": 0.4091,
+          "value_net_sigma_within": 0.7333
         }
       }
     },
-    "elapsed": 284.1
+    "elapsed": 236.6
   }
 }</script>
 <script src="https://unpkg.com/lenis@1.3.32/dist/lenis.min.js"></script>

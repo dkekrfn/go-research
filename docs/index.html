@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>围棋国手 · 从极小极大到 AlphaGo —— 博弈决策 AI 研究</title>
-<meta name="description" content="人工智能概论大作业：围棋国手主题。以可运行的 MCTS 引擎复现 AlphaGo 的搜索框架，量化算力与棋力的关系。">
+<title>9×9 围棋 AI 研究｜搜索算法、交互实验与可复现结果</title>
+<meta name="description" content="9×9 围棋 AI 教学与研究原型：结合 MCTS/PUCT 搜索、交互式对弈、小规模对照实验与可复现工程记录，观察搜索预算和评估方法的影响。">
 <!-- 内联 favicon：一颗黑白棋子，避免浏览器自动请求 /favicon.ico 产生 404 -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2314120f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://unpkg.com/lenis@1.3.32/dist/lenis.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="has-motion">
@@ -17,25 +18,332 @@
       <span class="brand-mark"></span>
       围棋国手
     </a>
-    <div class="nav-links">
-      <a href="#howsearch">它怎么想</a>
-      <a href="#why-us">为什么是它</a>
-      <a href="#play">你来下一子</a>
-      <a href="#takeaway">带它走</a>\n      <a href="#lab">实验对比</a>
-      <a href="#research-appendix">研究附录</a>
+    <div class="nav-links" aria-label="研究内容导航">
+      <a href="#top">项目总览</a>
+      <a href="#howsearch">核心技术</a>
+      <a href="#thesis">研究问题</a>
+      <a href="#play">交互实验室</a>
+      <a href="#results">实验结果</a>
+      <a href="#changelog">工程记录</a>
+      <a href="#takeaway">应用与总结</a>
+      <a href="#technical-report">技术报告</a>
       <a href="https://github.com/dkekrfn/go-research" target="_blank" rel="noopener">GitHub ↗</a>
     </div>
   </div>
 </nav>
 
-<header class="hero hero--cinematic" id="top">
+<header class="hero hero--cinematic hero-intro" id="top">
+<div class="hero-opening-stone" aria-hidden="true"></div>
+<svg class="hero-opening-grid" viewBox="0 0 900 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g><path style="--line-order:0" d="M450 450H800 M450 450H100"/><path style="--line-order:0" d="M450 450V800 M450 450V100"/><path style="--line-order:1" d="M450 362.5H800 M450 362.5H100"/><path style="--line-order:1" d="M362.5 450V800 M362.5 450V100"/><path style="--line-order:2" d="M450 537.5H800 M450 537.5H100"/><path style="--line-order:2" d="M537.5 450V800 M537.5 450V100"/><path style="--line-order:3" d="M450 275H800 M450 275H100"/><path style="--line-order:3" d="M275 450V800 M275 450V100"/><path style="--line-order:4" d="M450 625H800 M450 625H100"/><path style="--line-order:4" d="M625 450V800 M625 450V100"/><path style="--line-order:5" d="M450 187.5H800 M450 187.5H100"/><path style="--line-order:5" d="M187.5 450V800 M187.5 450V100"/><path style="--line-order:6" d="M450 712.5H800 M450 712.5H100"/><path style="--line-order:6" d="M712.5 450V800 M712.5 450V100"/><path style="--line-order:7" d="M450 100H800 M450 100H100"/><path style="--line-order:7" d="M100 450V800 M100 450V100"/><path style="--line-order:8" d="M450 800H800 M450 800H100"/><path style="--line-order:8" d="M800 450V800 M800 450V100"/></g></svg>
 <div class="hero-inner hero-inner--cinematic">
-<div class="hero-copy"><p class="eyebrow">人工智能概论 · 大作业 · 第三篇 32</p><h1>看得见 AI 思考过程的围棋人机</h1><p class="lede">别再只看 AI 落子。打开网页就能下，它每一步在权衡什么，全画给你看。</p><div class="hero-actions"><a class="btn btn--primary" href="#play">开一局 →</a><a class="hero-secondary" href="#howsearch">向下滚动，先看它怎么想</a></div><div class="hero-note"><span class="pill">可复现</span><p>全部代码、单元测试与实验脚本公开在仓库；文中数字均有采集口径。</p></div></div>
-<div class="hero-preview-wrap"><div class="hero-preview-heading"><span class="live-dot"></span>落子过程预览 <span class="hero-preview-label">9 × 9 · 只读演示</span></div><div class="hero-preview-board" id="hero-preview-board" role="img" aria-label="AI 自动对弈预览棋盘"></div><div class="hero-preview-foot"><span id="hero-preview-status">准备开始</span><span>合法着法演示</span></div></div>
+<div class="hero-copy"><p class="eyebrow">9×9 GO AI / 人工智能课程研究项目</p><h1>研究搜索算法如何做出围棋决策</h1><p class="lede">这不是职业棋力引擎，而是一个可运行、可观察、可实验的搜索型游戏 AI 原型。项目围绕 MCTS/PUCT，考察搜索预算、Rollout 与局面评估如何影响 9×9 围棋决策。</p><div class="hero-research-question"><span>核心研究问题</span><strong>增加搜索计算，是否能稳定改善决策质量？不同评估方法又会带来什么变化？</strong></div><div class="hero-method-line" aria-label="技术路线"><span>规则引擎</span><i>→</i><span>MCTS / PUCT</span><i>→</i><span>Rollout 与评估</span><i>→</i><span>对照实验</span></div><div class="hero-actions"><a class="btn btn--primary" href="#play">进入交互实验室</a><a class="hero-secondary" href="#results">查看实验数据与结论</a></div><div class="hero-note"><span class="pill">研究原型</span><p>搜索访问次数用于观察算法探索分布，不等于模型信心、落子概率或胜率。实验结论以明确的样本量、评估口径和局限说明为准。</p></div></div>
+<div class="hero-preview-wrap"><div class="hero-preview-heading"><span class="live-dot"></span>随机落子演示 <span class="hero-preview-label">9 × 9 · 非 AI 搜索</span></div><div class="hero-preview-board" id="hero-preview-board" role="img" aria-label="随机合法着法演示棋盘，不代表 AI 搜索结果"></div><div class="hero-preview-foot"><span id="hero-preview-status">准备开始</span><span>独立棋盘 · 随机合法着法，不运行 MCTS</span></div></div>
 <div class="hero-stats" aria-label="研究数据概览"><div class="stat"><div class="stat-value" id="stat-winrate">—</div><div class="stat-label">MCTS 对纯随机对手胜率</div></div><div class="stat"><div class="stat-value" id="stat-snr">—</div><div class="stat-label">叶子值信噪比：rollout 10 → 120</div></div><div class="stat"><div class="stat-value" id="stat-tests">33</div><div class="stat-label">单元测试通过（规则 20 + 引擎 13）</div></div><div class="stat"><div class="stat-value" id="stat-branches">—</div><div class="stat-label">开局根节点候选分支</div></div></div>
 </div><a class="hero-scroll-cue" href="#howsearch" aria-label="向下滚动到它怎么想"><span></span><small>SCROLL TO EXPLORE</small></a></header>
 
 <main>
+<div class="research-section-intro act-divider act-divider--one"><span>01 / METHOD</span><h2>核心技术</h2><p>从规则内核到 MCTS/PUCT，说明系统如何生成并评估候选着法。</p></div>
+<!-- ============ 01 MCTS 工作原理 ============ -->
+<section class="section" id="howsearch">
+  <div class="section-inner">
+    <div class="section-head">
+      <span class="section-num">01</span>
+      <h2>AI 每走一步，脑子里发生四件事</h2>
+    </div>
+
+    <p class="section-lede">
+      围棋 AI 会先比较几个可能落点，再反复推演、记录结果，最后选择更值得走的一手。
+      这套“边搜索、边评估”的方法叫蒙特卡洛树搜索（MCTS）。
+    </p>
+
+    <a class="algorithm-jump" href="#mcts-detail" onclick="document.getElementById('mcts-detail').open = true">
+      <span class="algorithm-jump-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none">
+          <path d="M24 8v9M24 17L11 29M24 17l13 12M11 29v8M37 29v8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="24" cy="7" r="4" fill="currentColor"/>
+          <circle cx="11" cy="30" r="4" fill="currentColor"/>
+          <circle cx="37" cy="30" r="4" fill="currentColor"/>
+          <path d="M4 42h40" stroke="currentColor" stroke-width="1" opacity=".35"/>
+          <circle cx="24" cy="42" r="2.5" fill="currentColor" opacity=".7"/>
+        </svg>
+      </span>
+      <span class="algorithm-jump-copy"><strong>想看到它具体怎么工作？点这里</strong><small>展开 MCTS 的搜索流程与真实候选演示</small></span>
+      <span class="algorithm-jump-arrow" aria-hidden="true">↗</span>
+    </a>
+
+    <span id="search" class="anchor-alias" aria-hidden="true"></span>
+    <details class="mcts-explanation-disclosure" id="mcts-detail">
+      <summary>展开看看 MCTS 的四步搜索流程</summary>
+      <div class="mcts-explanation-content">
+        <div class="mcts-diagram" id="mcts-diagram"></div>
+    <details class="mcts-demo-disclosure">
+      <summary>展开实时候选演示，看看 AI 如何分配搜索算力。</summary>
+      <div class="mcts-story" id="mcts-story" aria-label="MCTS 四步搜索滚动叙事">
+      <div class="mcts-story-pin">
+        <div class="mcts-story-board" data-step="0">
+          <svg viewBox="0 0 360 360" role="img" aria-label="用于解释 MCTS 搜索路径的示意棋盘">
+            <rect x="8" y="8" width="344" height="344" rx="12" class="story-board-bg"/>
+            <g class="story-grid">
+              <path d="M42 42H318 M42 76.5H318 M42 111H318 M42 145.5H318 M42 180H318 M42 214.5H318 M42 249H318 M42 283.5H318 M42 318H318 M42 42V318 M76.5 42V318 M111 42V318 M145.5 42V318 M180 42V318 M214.5 42V318 M249 42V318 M283.5 42V318 M318 42V318"/>
+            </g>
+            <g class="story-candidates"><circle cx="111" cy="145.5" r="15"/><circle cx="214.5" cy="180" r="15"/><circle cx="249" cy="249" r="15"/></g>
+            <g class="story-lines"><path d="M180 180L111 145.5 M180 180L214.5 180 M180 180L249 249"/></g>
+            <circle class="story-main-stone" cx="214.5" cy="180" r="13"/>
+            <circle class="story-heat" cx="214.5" cy="180" r="24"/>
+            <circle class="story-return" cx="214.5" cy="180" r="5"/>
+          </svg>
+          <span class="story-board-caption">MCTS 实时候选分支 · 落点来自最近一次真实 MCTS 搜索</span>
+        </div>
+
+        </div>
+      </div>
+      <div class="mcts-story-track">
+        <div class="mcts-story-copy" aria-live="polite">
+          <span class="story-step-kicker">SEARCH / LIVE</span>
+          <h3>滚动，观察搜索循环</h3>
+          <p>示意动画解释四步流程；真实访问百分比会在交互对弈后同步到这里。</p>
+          <div class="mcts-story-stats" aria-live="polite">等待真实对弈搜索数据…</div>
+        <article class="mcts-story-step" data-story-step="1"><span>① 选</span><h3>挑一个值得研究的方向</h3><p>沿搜索树选择值得继续探索的分支。</p></article>
+        <article class="mcts-story-step" data-story-step="2"><span>② 展</span><h3>落子，推演新局面</h3><p>扩展叶节点，把新局面加入搜索树。</p></article>
+        <article class="mcts-story-step" data-story-step="3"><span>③ 模</span><h3>快速模拟到终局</h3><p>从新局面进行模拟，并评估结果。</p></article>
+        <article class="mcts-story-step" data-story-step="4"><span>④ 传</span><h3>胜负结果回传，好的方向下次多看</h3><p>沿路径更新访问次数与价值统计。</p></article>
+        <p class="mcts-story-close">我们把这套循环整个摊开——搜索算力分配成什么样，热力图上看得一清二楚。</p>
+      </div>
+      </div>
+    </details>
+
+    <p class="section-lede" style="margin-top:2rem">
+      <strong>MCTS 是一种通用搜索框架，但不同围棋 AI 在搜索中使用的先验、叶子评估与训练方式并不相同。</strong>
+      本项目以均匀先验和手工启发式评估建立可解释的基线，并额外接入轻量 CNN，观察学习型策略先验与价值评估可能带来的变化。
+      这与 AlphaGo 的完整系统并不等同：AlphaGo 还结合了深度神经网络、自我对弈训练及更复杂的搜索机制。
+      因此，本项目定位为 MCTS/PUCT 围棋教学与实验原型，而不是 AlphaGo 的简化复刻。
+    </p>
+
+    <div class="explain-grid">
+      <div class="explain-card explain-card--accent">
+        <h4>AlphaGo 加了什么</h4>
+        <p>
+          策略网络输出落子概率，把搜索范围缩小；价值网络估计局面胜率，替代手工评估函数；
+          自我对弈源源不断产生新棋局和新结果，模型持续训练。
+        </p>
+        <p class="explain-key">本项目用均匀先验 + 手工评估替代这两者。</p>
+      </div>
+    </div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<div class="act-two-block">
+  <div class="act-two-heading"><span class="act-two-label">PROJECT CAPABILITIES</span><strong>系统能力：可交互对弈、可观察搜索、可核查实验与工程记录</strong></div>
+  <section class="section section--alt" id="why-us">
+  <div class="section-inner">
+    <div class="section-head"><span class="section-num">02</span><h2>系统能力与边界</h2></div>
+    <p class="section-lede">项目把浏览器端对弈、搜索过程观察和实验资料放在同一入口。以下列出当前已经实现的能力，不把它们等同于专业棋力或通用 AI 能力。</p>
+    <div class="value-grid value-grid--four">
+      <article class="value-card"><span class="value-kicker">01 / 过程透明</span><h3>观察搜索访问分布</h3><p>棋盘、候选着法、访问次数与热力分布同步呈现。它展示搜索资源分配，不是模型内部思维或完整决策解释。</p></article>
+      <article class="value-card"><span class="value-kicker">02 / 即开即用</span><h3>不用安装复杂环境</h3><p>无需安装或配置开发环境，打开网页即可开始对弈；中文界面把操作、说明和观察结果放在同一处。</p></article>
+      <article class="value-card"><span class="value-kicker">03 / 自主实验</span><h3>交互调整搜索预算</h3><p>可以新开局、悔棋、停一手，并调整每步模拟次数；适合观察不同搜索预算下候选访问分布的变化。</p></article>
+      <article class="value-card"><span class="value-kicker">04 / 可追溯验证</span><h3>实验数据与代码可查</h3><p>实验图表、参数、测试与复现说明可在技术报告和项目仓库中查阅；历史实验与新实验的记录边界也需区分。</p></article>
+    </div>
+    <p class="value-footnote">定位：课程教学与算法观察原型，不是职业棋力引擎，也不是可直接套用到所有游戏的通用引擎。</p>
+
+  </div>
+  </section>
+</div>
+
+<div class="research-section-intro act-divider act-divider--three"><span>02 / INTERACTIVE LAB</span><h2>交互实验室</h2><p>亲自落子、调节搜索预算，观察候选着法与访问分布如何变化。</p></div>
+<!-- ============ 可玩棋盘 ============ -->
+<section class="section section--alt" id="play">
+  <div class="section-inner">
+    <div class="section-head play-title">
+      <span class="section-num">03 / PLAY</span>
+      <h2>你来下一子——它每步都想给你看</h2>
+    </div>
+
+    <p class="section-lede play-guide">
+      落一子，注意右侧面板——百分比就是它分配给每个候选点的搜索算力。下面这个棋盘是真实的 MCTS 引擎，与你手下的每个回合实时对弈。
+      你每落一子，它都会做完整的树搜索。试试在它认为最关键的位置落子——
+      然后观察它的搜索算力是怎么分配的。
+    </p>
+
+    <div class="play-layout">
+      <div class="board-wrap">
+        <div class="board-head">
+          <div class="turn-indicator" id="turn-indicator">
+            <span class="stone-dot" id="turn-dot"></span>
+            <span id="turn-text">轮到黑棋</span>
+          </div>
+          <div class="board-controls">
+            <button class="btn" id="btn-new">新开一局</button>
+            <button class="btn" id="btn-pass">停一手</button>
+            <button class="btn btn--ghost" id="btn-undo">悔棋</button>
+          </div>
+        </div>
+        <div class="board-container">
+          <div class="board" id="board"></div>
+          <div class="overlay" id="overlay" hidden>
+            <div class="overlay-card">
+              <p class="overlay-title" id="overlay-title">对局结束</p>
+              <p class="overlay-text" id="overlay-text"></p>
+            </div>
+          </div>
+        </div>
+        <p class="board-hint" id="board-hint">点击交叉点落子。</p>
+      </div>
+
+      <aside class="play-side">
+        <div class="side-block side-block--forecast">
+          <h3>AI 认为接下来怎么走</h3>
+          <p class="prob-note" id="prob-note"></p>
+          <details class="prob-legend">
+            <summary class="prob-legend-title">怎么读这些百分比</summary>
+            <ul>
+              <li>棋盘上带圈的数字是<b>推演到第几手</b>，金色是黑棋、红色是白棋——那是 AI 认为接下来会下的位置。</li>
+              <li><b>百分比在上面的面板里看</b>：每一行是那一手搜索内部的前三名候选（①②③ 是排名）。棋盘上不重复标数字，免得挤在一起看不清。</li>
+              <li>百分比 = 这一手里，<b>这个点分到的模拟次数占比</b>。它不是策略网络的输出概率，也不是这一手的胜率。</li>
+              <li>预测面板使用独立的 <code>400–800</code> 次分析预算；正式对弈则按你选择的 <code>200 / 600 / 2000</code> 档执行。开局有 <code>81</code> 个合法落点，搜索分布会随局面变化。所以单个点能拿到 <b>10% ~ 20%</b>，已经接近集中度的上限了。</li>
+              <li>推演往下走，局面开始分化，各个点的价值拉开差距，算力会向真正要紧的点倾斜，百分比随之升高。</li>
+              <li>如果看到某个点占了 <code>90%</code> 以上，那才是异常——修 bug 之前引擎确实会这样（51 个合法点里，480 次模拟有 474 次压死在一个点上）。</li>
+            </ul>
+          </details>
+        </div>
+
+        <div class="side-block">
+          <h3>对局信息</h3>
+          <dl class="stat-list">
+            <div><dt>手数</dt><dd id="info-moves">0</dd></div>
+            <div><dt>AI 模拟次数</dt><dd id="info-sims">600</dd></div>
+            <div><dt>AI 思考耗时</dt><dd id="info-time">—</dd></div>
+            <div><dt>Top-1 访问占比</dt><dd id="info-eval">—</dd></div>
+          </dl>
+          <label class="slider-row">
+            <span>AI 算力（模拟次数）</span>
+            <select id="sim-slider" aria-label="选择每手模拟次数"><option value="200">新手 · 200</option><option value="600" selected>进阶 · 600</option><option value="2000">强 · 2000</option></select>
+            <output id="sim-output">600</output>
+          </label>
+          <p class="side-note">
+            选择新手、进阶或强档位改变每手模拟次数，然后重新观察它的表现——
+            这是 Q1 实验的交互式版本。
+          </p>
+        </div>
+
+        <div class="side-block">
+          <h3>搜索算力分布</h3>
+          <p class="side-note side-note--tight">
+            AI 落子后，棋盘上每个候选点被访问的次数。颜色越深＝被评估得越多。
+          </p>
+          <div class="heat-legend">
+            <span>少</span>
+            <i style="--h:0.12"></i><i style="--h:0.3"></i><i style="--h:0.5"></i><i style="--h:0.7"></i><i style="--h:0.9"></i><i style="--h:1"></i>
+            <span>多</span>
+          </div>
+          <div class="board-container board-container--small">
+            <div class="board board--small" id="heat-board"></div>
+          </div>
+          <p class="side-note side-note--tight" id="heat-note">
+            等待 AI 落子后显示。
+          </p>
+        </div>
+
+        <section class="session-ledger" id="session-ledger" aria-live="polite" aria-label="本局搜索账本">
+          <div class="session-ledger-head">
+            <span class="lab-kicker">LIVE / THIS MATCH</span>
+            <h3>这一局的搜索账本</h3>
+            <p>只统计当前对局中 AI 实际完成的正式搜索，不包含预测面板的额外分析预算。</p>
+          </div>
+          <div class="session-ledger-grid">
+            <div><span>AI 搜索回合</span><strong id="session-turns">0</strong></div>
+            <div><span>累计模拟</span><strong id="session-sims">0</strong></div>
+            <div><span>平均 Top-1 算力占比</span><strong id="session-top-share">—</strong></div>
+            <div><span>平均访问分支</span><strong id="session-branches">—</strong></div>
+          </div>
+          <p class="session-ledger-foot">本局最高 Top-1 占比：<b id="session-peak">—</b>。占比表示搜索访问集中程度，不是落子概率或胜率。新开一局会清零；悔棋会回退最近一次搜索记录。</p>
+        </section>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<div class="research-section-intro act-divider act-divider--four"><span>03 / APPLICATIONS</span><h2>应用与研究总结</h2><p>明确系统能支持的教学与实验场景，也交代目前尚未解决的问题。</p></div>
+<section class="section section--alt" id="takeaway">
+  <div class="section-inner">
+    <div class="section-head"><span class="section-num">04</span><h2>当前可落地的应用场景</h2></div>
+    <div class="takeaway-grid">
+      <div><h3>搜索算法教学</h3><p>用交互棋盘和 MCTS 搜索循环讲解 Selection、Expansion、Simulation、Backpropagation。</p></div>
+      <div><h3>小规模算法实验</h3><p>比较搜索预算、Rollout 深度、评估函数与 CNN 实验结果，并检查样本量和数据口径。</p></div>
+      <div><h3>回合制游戏原型</h3><p>借鉴状态—动作—搜索—评估的工程拆分；迁移到其他游戏仍需重写规则、动作空间与评估机制。</p></div>
+    </div>
+    <div class="application-heading"><span class="eyebrow">WHERE THE METHOD CAN GO</span><h3>从棋类同族，到游戏决策，再到真实世界</h3><p>每次迁移都要说清：哪些方法可以继承，哪些模型必须重做。</p></div>
+    <div class="application-grid">
+      <article class="application-card">
+        <span class="application-index">01 / NEAR TRANSFER</span><h4>其他棋类与 AI 教具</h4>
+        <p class="application-proof"><b>真实案例：</b>AlphaZero 用同一套自我对弈与搜索框架处理围棋、国际象棋和将棋。</p>
+        <p><b>继承：</b>MCTS 搜索、算力预算、候选分支可视化。</p><p><b>必须替换：</b>规则内核、合法着法生成、终局与计分逻辑。</p>
+        <p class="application-fit">项目关系：当前 go_board.py 与搜索层分离，适合做五子棋等规则迁移原型；新棋种仍需重新测试与调参。</p>
+      </article>
+      <article class="application-card">
+        <span class="application-index">02 / GAME DECISION</span><h4>棋牌游戏与电子游戏 AI</h4>
+        <p class="application-proof"><b>真实案例：</b>微软 Suphx（麻将）、DouZero（斗地主）、AlphaStar（星际争霸 II）、OpenAI Five（Dota 2）。</p>
+        <p><b>继承：</b>搜索预算管理、自我对弈评估、候选动作解释与对照实验。</p><p><b>必须替换：</b>状态表示、动作空间、奖励设计；部分场景还需要强化学习或专用策略网络。</p>
+        <p class="application-fit">项目关系：模拟次数可作为本项目的搜索强度旋钮；但它只是可控预算，不代表所有游戏都能靠增加模拟次数变强。</p>
+      </article>
+      <article class="application-card">
+        <span class="application-index">03 / BEYOND GAMES</span><h4>语言推理与复杂决策</h4>
+        <p class="application-proof"><b>真实案例：</b>Tree of Thoughts 展示了语言模型的多路径生成、评估与回溯；o1 类推理模型也体现了测试时增加计算的方向。</p>
+        <p><b>继承：</b>把多个候选路径展开、比较、分配额外计算，并把过程可视化。</p><p><b>必须替换：</b>文本状态、步骤生成器、评价器与停止条件。它们不等同于围棋 MCTS。</p>
+        <p class="application-fit">项目关系：棋盘热力图可迁移为推理路径/候选步骤的资源分配图，帮助用户看见“算力花在哪里”。</p>
+      </article>
+    </div>
+    <div class="alphachip-bridge"><div><span class="application-index">INDUSTRIAL EVIDENCE</span><h3>AlphaChip：方法走出棋盘的真实案例</h3><p>芯片布局被建模为逐步放置的决策任务，结合强化学习与图神经网络学习布局策略。它不是把本项目的 MCTS 原样搬进芯片，而是证明“把复杂任务建模为状态—动作—反馈，并用学习方法优化决策”能够进入真实工程流程。</p></div><a href="#alphachip">查看 AlphaChip 案例 ↗</a></div>
+    <p class="takeaway-quote">本项目当前交付的是一个可运行、可测量、可解释的围棋搜索原型；上面的迁移方向是技术路线，不是已经完成的商业部署。</p>
+    <section class="takeaway-data" aria-labelledby="takeaway-data-title">
+      <div class="takeaway-data-head"><span class="eyebrow">MEASURED ON THIS PROJECT</span><h3 id="takeaway-data-title">算力增加，表现如何变化？</h3><p>同一套 MCTS 引擎，对照单步贪心基线。数据来自仓库实验记录；完整口径与样本说明见 PDF。</p></div>
+      <div class="takeaway-chart-wrap"><canvas id="chart-takeaway-scaling" role="img" aria-label="折线图：40、100、200、400 次模拟下，对贪心基线的胜率"></canvas></div>
+      <p class="takeaway-data-note" id="takeaway-data-note">正在读取项目实验数据…</p>
+    </section>
+    <div class="takeaway-faq"><h3>常见问题</h3>
+      <details><summary>9 路能代表真实棋力吗？</summary><p>不能，这正是我们如实写进局限声明的。</p></details>
+      <details><summary>和野狐比谁强？</summary><p>棋力它赢。但你想看懂 AI，这里没有对手。</p></details>
+      <details><summary>能部署到课堂吗？</summary><p>可以，无需安装，浏览器即开即用。课堂展示与复现实验的完整材料见 PDF 报告。</p></details>
+    </div>
+    <div class="takeaway-actions"><a class="btn btn--primary" href="#play">现在就开一局</a><a href="#technical-report">查看完整实验报告</a></div>
+  </div>
+</section>
+
+
+<details class="research-appendix" id="research-appendix" open ontoggle="if(this.open) requestAnimationFrame(() => window.dispatchEvent(new Event('resize')))">
+  <summary><span class="research-appendix-kicker">研究内容</span><span class="research-appendix-title">实验中心与技术档案</span><small>核心技术 · 研究问题 · 实验结果 · 工程记录 · 局限与参考资料</small><span class="research-appendix-action">内容默认展开 <span aria-hidden="true">↓</span></span></summary>
+  <div class="research-appendix-content">
+
+
+
+
+
+
+<!-- ============ 第 I 部分 ============ -->
+<details class="legacy-copy"><summary>原有产品说明与补充问答（完整保留）</summary>
+  <div class="legacy-copy-grid">
+    <article><b>看得见 · 不止给出落点</b><p>棋盘、候选点和搜索访问分布一起呈现，让你观察算力集中到哪些变化上。</p></article>
+    <article><b>能动手 · 真实对弈，不是动画演示</b><p>直接与浏览器端 MCTS 引擎对弈，可新开局、悔棋、停一手，并调整模拟次数。</p></article>
+    <article><b>可验证 · 体验背后有实验</b><p>实验图表、数据口径、代码与测试公开；同时明确标出样本量和 9 路棋盘的局限。</p></article>
+  </div>
+  <p><b>它不是什么：</b>不是职业棋力引擎，也不以击败商业围棋平台为目标。它的价值在于教学、观察和复现 MCTS 的决策机制。</p>
+  <p>研究与开发：从公开代码和实验数据出发，复跑结果、检查口径，再尝试替换策略先验或叶子评估。</p>
+  <p>全部实验数字来自本仓库代码与记录。我们同时展示结果、采集口径和局限，不把有限样本包装成普遍结论。</p>
+  <h4>补充问题</h4>
+  <p><b>这里的百分比是 AI 的胜率吗？</b>不是。棋盘旁的百分比表示某个候选点分到的模拟次数占比，不是策略网络输出概率，也不是该手的胜率。</p>
+  <p><b>能否复现研究结果？</b>可以从仓库中的实验脚本、数据文件和测试开始。不同设备运行时间可能不同，具体实验口径请查看页面末尾的完整 PDF 报告。</p>
+</details>
+<div class="part-divider" data-part="I">
+  <div class="part-divider-inner">
+    <span class="part-num">Part I</span>
+    <span class="part-range">第 01 – 05 节</span>
+    <h2 class="part-title">围棋 AI 怎么工作</h2>
+    <p class="part-desc">先看清这台机器是怎么下棋的：MCTS 的四步循环、这项研究要回答什么、它站在什么样的历史起点上。</p>
+  </div>
+</div>
+
 <section class="lab-overview" id="lab" aria-labelledby="lab-title">
   <div class="lab-inner">
     <div class="lab-heading">
@@ -64,83 +372,10 @@
         <span class="lab-metric" id="lab-value-rate">—</span><span class="lab-meter"><i id="lab-value-bar"></i></span><span class="lab-foot" id="lab-value-detail">等待实验数据</span>
       </a>
     </div>
-    <div class="lab-disclaimer"><span class="lab-disclaimer-mark">i</span><span>读数提示：胜率来自各自实验配置和对手，样本量有限；卡片用于定位研究证据，不代表跨实验的公平排行榜。</span><a href="#research-appendix">查看方法与局限 →</a></div>
+    <div class="lab-disclaimer"><span class="lab-disclaimer-mark">i</span><span>读数提示：胜率来自各自实验配置和对手，样本量有限；卡片用于定位研究证据，不代表跨实验的公平排行榜。</span><a href="#limits">查看方法与局限 →</a></div>
   </div>
 </section>
 
-
-
-
-
-<!-- ============ 第 I 部分 ============ -->
-<div class="part-divider" data-part="I">
-  <div class="part-divider-inner">
-    <span class="part-num">Part I</span>
-    <span class="part-range">第 01 – 05 节</span>
-    <h2 class="part-title">围棋 AI 怎么工作</h2>
-    <p class="part-desc">先看清这台机器是怎么下棋的：MCTS 的四步循环、这项研究要回答什么、它站在什么样的历史起点上。</p>
-  </div>
-</div>
-
-<div class="act-divider act-divider--one"><span>第一幕</span><h2>它怎么想</h2><p>把搜索过程拆开，让 AI 的每一步决策都看得见。</p></div>
-<!-- ============ 01 MCTS 工作原理 ============ -->
-<section class="section" id="howsearch">
-  <div class="section-inner">
-    <div class="section-head">
-      <span class="section-num">01</span>
-      <h2>围棋 AI 是怎么下棋的</h2>
-    </div>
-
-    <p class="section-lede">
-      围棋 AI 干的活就四步：<strong>选一个分支 → 展开它 → 模拟一盘棋 → 把结果统计回去</strong>。
-      这个循环叫蒙特卡洛树搜索（MCTS），从 2016 年的 AlphaGo 一直用到今天的 KataGo，
-      围棋 AI 的骨架基本没变过。
-    </p>
-
-    <span id="search" class="anchor-alias" aria-hidden="true"></span>
-    <div class="mcts-diagram" id="mcts-diagram"></div>
-
-    <p class="section-lede" style="margin-top:2rem">
-      <strong>这张流程图就是围棋 AI 干活的顺序，没有例外。</strong>
-      区别只在两处，也就是图上标出来的两个格子：
-      第一步"选择"，AlphaGo 用策略网络给每个落点算概率（P(a) 不是均匀的），我用均匀分布；
-      第三步"模拟"到叶子，AlphaGo 用价值网络估胜率，我用手写公式。
-      换句话说，<strong>我的引擎就是一个把神经网络换成手写公式的 AlphaGo</strong>——
-      骨架一样，只在两个环节打了折扣。
-      第 06 节的实验要量的，就是这两个折扣各值多少棋力。
-    </p>
-
-    <div class="explain-grid">
-      <div class="explain-card explain-card--accent">
-        <h4>AlphaGo 加了什么</h4>
-        <p>
-          策略网络输出落子概率，把搜索范围缩小；价值网络估计局面胜率，替代手工评估函数；
-          自我对弈源源不断产生新棋局和新结果，模型持续训练。
-        </p>
-        <p class="explain-key">本项目用均匀先验 + 手工评估替代这两者。</p>
-      </div>
-    </div>
-  </div>
-</section>
-<div class="act-divider act-divider--four"><span>第四幕</span><h2>带它走</h2><p>把一次对弈延伸成一套可以复现、讨论和继续探索的研究。</p></div>
-<section class="section section--alt" id="takeaway">
-  <div class="section-inner">
-    <div class="section-head"><span class="section-num">04</span><h2>从一次体验，带走一套理解 AI 的方法</h2></div>
-    <div class="takeaway-grid">
-      <div><h3>课堂与科普</h3><p>把 MCTS 的选择、展开、模拟、回传变成可观察的过程，辅助理解博弈搜索。</p></div>
-      <div><h3>围棋爱好者</h3><p>想知道 AI 为什么这样下？开一局，看看它把搜索算力分配给了哪些候选点。</p></div>
-      <div><h3>研究与开发</h3><p>从公开代码和实验数据出发，复跑结果、检查口径，再尝试替换策略先验或叶子评估。</p></div>
-    </div>
-    <div class="takeaway-quote">全部实验数字来自本仓库代码与记录。我们同时展示结果、采集口径和局限，不把有限样本包装成普遍结论。</div>
-    <div class="takeaway-faq"><h3>常见问题</h3>
-      <details><summary>9 路棋盘能代表真实职业棋力吗？</summary><p>不能。9 路棋盘用于降低实验成本、观察算法机制；项目的局限章节也明确说明，结果不能直接外推到 19 路棋盘。</p></details>
-      <details><summary>这里的百分比是 AI 的胜率吗？</summary><p>不是。棋盘旁的百分比表示某个候选点分到的模拟次数占比，不是策略网络输出概率，也不是该手的胜率。</p></details>
-      <details><summary>能否复现研究结果？</summary><p>可以从仓库中的实验脚本、数据文件和测试开始。不同设备运行时间可能不同，具体实验口径以研究附录为准。</p></details>
-    </div>
-    <div class="takeaway-actions"><a class="btn btn--primary" href="#play">现在就开一局 →</a><a href="https://github.com/dkekrfn/go-research" target="_blank" rel="noopener">GitHub 仓库 ↗</a><a href="#results">查看实验报告 ↓</a></div>
-  </div>
-</section>
-<div class="act-divider act-divider--appendix" id="research-appendix"><span>研究附录</span><h2>从问题、方法到实验边界</h2><p>保留完整技术脉络、研究问题、核心实验、数据、局限、迭代记录、AlphaChip 与参考资料。</p></div>
 <!-- ============ 研究问题 ============ -->
 <section class="section" id="thesis">
   <div class="section-inner">
@@ -189,7 +424,7 @@
       </article>
 
       <article class="q-card">
-        <div class="q-tag">Q4 · 已完成</div>
+        <div class="q-tag">Q4 · 初版已跑 · 待按新口径重跑</div>
         <h3>策略网络作为 PUCT 的先验项 P(a)，能带来多少增益？</h3>
         <p>用自对弈棋谱训练小型 CNN 策略网络，输出非均匀先验接进 PUCT，与均匀先验做同算力对照。</p>
         <details class="q-detail">
@@ -200,7 +435,7 @@
       </article>
 
       <article class="q-card">
-        <div class="q-tag">Q5 · 已完成</div>
+        <div class="q-tag">Q5 · 初版已跑 · 待按新口径重跑</div>
         <h3>自对弈训练的价值网络，能替换手工评估吗？</h3>
         <p>只用规则和自我对弈产生棋谱与胜负标签，训练 CNN 价值网络替换启发式叶子评估，再跑同口径胜率对照。</p>
         <details class="q-detail">
@@ -363,116 +598,7 @@
         </p>
         <p class="explain-key">用"模拟经验"代替"穷举"，把算力集中到少数关键走法。</p>
       </div>
-      
-    </div>
-  </div>
-</section>
-<div class="act-divider act-divider--two"><span>第二幕</span><h2>为什么是它</h2><p>不是棋力竞赛，而是把搜索、评估与算力分配变成可观察、可验证的体验。</p></div>
-<section class="section section--alt" id="why-us">
-  <div class="section-inner">
-    <div class="section-head"><span class="section-num">02</span><h2>把 AI 的决策过程摊开给你看</h2></div>
-    <div class="value-grid">
-      <article class="value-card"><span class="value-kicker">看得见</span><h3>不止给出落点</h3><p>棋盘、候选点和搜索访问分布一起呈现，让你观察算力集中到哪些变化上。</p></article>
-      <article class="value-card"><span class="value-kicker">能动手</span><h3>真实对弈，不是动画演示</h3><p>直接与浏览器端 MCTS 引擎对弈，可新开局、悔棋、停一手，并调整模拟次数。</p></article>
-      <article class="value-card"><span class="value-kicker">可验证</span><h3>体验背后有实验</h3><p>实验图表、数据口径、代码与测试公开；同时明确标出样本量和 9 路棋盘的局限。</p></article>
-    </div>
-    <div class="honest-compare"><strong>它不是什么：</strong>不是职业棋力引擎，也不以击败商业围棋平台为目标。它的价值在于教学、观察和复现 MCTS 的决策机制。</div>
-  </div>
-</section>
-<div class="act-divider act-divider--three"><span>第三幕</span><h2>你来下一子</h2><p>亲自落子，调节算力，观察搜索如何回应你的选择。</p></div>
-<!-- ============ 可玩棋盘 ============ -->
-<section class="section section--alt" id="play">
-  <div class="section-inner">
-    <div class="section-head">
-      <span class="section-num">05</span>
-      <h2>可玩的棋盘</h2>
-    </div>
 
-    <p class="section-lede">
-      下面这个棋盘是真实的 MCTS 引擎，与你手下的每个回合实时对弈。
-      你每落一子，它都会做完整的树搜索。试试在它认为最关键的位置落子——
-      然后观察它的搜索算力是怎么分配的。
-    </p>
-
-    <div class="play-layout">
-      <div class="board-wrap">
-        <div class="board-head">
-          <div class="turn-indicator" id="turn-indicator">
-            <span class="stone-dot" id="turn-dot"></span>
-            <span id="turn-text">轮到黑棋</span>
-          </div>
-          <div class="board-controls">
-            <button class="btn" id="btn-new">新开一局</button>
-            <button class="btn" id="btn-pass">停一手</button>
-            <button class="btn btn--ghost" id="btn-undo">悔棋</button>
-          </div>
-        </div>
-        <div class="board-container">
-          <div class="board" id="board"></div>
-          <div class="overlay" id="overlay" hidden>
-            <div class="overlay-card">
-              <p class="overlay-title" id="overlay-title">对局结束</p>
-              <p class="overlay-text" id="overlay-text"></p>
-            </div>
-          </div>
-        </div>
-        <p class="board-hint" id="board-hint">点击交叉点落子。</p>
-      </div>
-
-      <aside class="play-side">
-        <div class="side-block side-block--forecast">
-          <h3>AI 认为接下来怎么走</h3>
-          <p class="prob-note" id="prob-note"></p>
-          <details class="prob-legend">
-            <summary class="prob-legend-title">怎么读这些百分比</summary>
-            <ul>
-              <li>棋盘上带圈的数字是<b>推演到第几手</b>，金色是黑棋、红色是白棋——那是 AI 认为接下来会下的位置。</li>
-              <li><b>百分比在上面的面板里看</b>：每一行是那一手搜索内部的前三名候选（①②③ 是排名）。棋盘上不重复标数字，免得挤在一起看不清。</li>
-              <li>百分比 = 这一手里，<b>这个点分到的模拟次数占比</b>。它不是策略网络的输出概率，也不是这一手的胜率。</li>
-              <li>每手用 <code>400</code> 次模拟，而开局有 <code>81</code> 个合法落点——平均每个点只能分到 <code>5</code> 次。所以单个点能拿到 <b>10% ~ 20%</b>，已经接近集中度的上限了。</li>
-              <li>推演往下走，局面开始分化，各个点的价值拉开差距，算力会向真正要紧的点倾斜，百分比随之升高。</li>
-              <li>如果看到某个点占了 <code>90%</code> 以上，那才是异常——修 bug 之前引擎确实会这样（51 个合法点里，480 次模拟有 474 次压死在一个点上）。</li>
-            </ul>
-          </details>
-        </div>
-
-        <div class="side-block">
-          <h3>对局信息</h3>
-          <dl class="stat-list">
-            <div><dt>手数</dt><dd id="info-moves">0</dd></div>
-            <div><dt>AI 模拟次数</dt><dd id="info-sims">120</dd></div>
-            <div><dt>AI 思考耗时</dt><dd id="info-time">—</dd></div>
-            <div><dt>AI 评估胜率</dt><dd id="info-eval">—</dd></div>
-          </dl>
-          <label class="slider-row">
-            <span>AI 算力（模拟次数）</span>
-            <input type="range" id="sim-slider" min="20" max="600" step="20" value="120">
-            <output id="sim-output">120</output>
-          </label>
-          <p class="side-note">
-            拖动滑块改变 AI 的算力，然后重新观察它的表现——
-            这是 Q1 实验的交互式版本。
-          </p>
-        </div>
-
-        <div class="side-block">
-          <h3>搜索算力分布</h3>
-          <p class="side-note side-note--tight">
-            AI 落子后，棋盘上每个候选点被访问的次数。颜色越深＝被评估得越多。
-          </p>
-          <div class="heat-legend">
-            <span>少</span>
-            <i style="--h:0.12"></i><i style="--h:0.3"></i><i style="--h:0.5"></i><i style="--h:0.7"></i><i style="--h:0.9"></i><i style="--h:1"></i>
-            <span>多</span>
-          </div>
-          <div class="board-container board-container--small">
-            <div class="board board--small" id="heat-board"></div>
-          </div>
-          <p class="side-note side-note--tight" id="heat-note">
-            等待 AI 落子后显示。
-          </p>
-        </div>
-      </aside>
     </div>
   </div>
 </section>
@@ -714,12 +840,18 @@
       </p>
     </aside>
 
+    <aside class="protocol protocol--note" id="data-version-note">
+      <h3>数据版本说明：历史探索结果与当前代码需分开看</h3>
+      <p>页面中的 CNN 策略先验、价值网络对局结果，以及部分特征级 SNR 图表，仍来自较早一轮实验数据。之后仓库修正了未完成对局的统计与特征级 SNR 的独立局面抽样方式，但这些历史数据尚未全部按新口径重跑。因此，这些图表目前用于展示实验过程和问题，不应被解释为最新代码的重新运行结果。</p>
+      <p>在相应实验重跑并更新数据文件前，Q4、Q5 的结果只作探索性参考；新代码中的终局完整性记录和独立采样设计，不会自动追溯修正旧数据。</p>
+    </aside>
+
     <div class="protocol">
       <h3>评估口径</h3>
       <ul>
         <li><strong>棋盘</strong>　9×9（非标准 19 路）</li>
         <li><strong>贴目</strong>　komi = 7.5，白方</li>
-        <li><strong>终局</strong>　棋盘剩余空点 ≤ 2 时双方各停一手</li>
+        <li><strong>停止条件</strong>　双方连续 pass；或空点 ≤ 2 时触发项目近满盘提前停止（非标准围棋终局规则）</li>
         <li><strong>计分</strong>　区域法：棋子数 + 被棋子完全围住的空点；不做死活判定；靠边缘未围死的区域不计归属</li>
         <li><strong>基线</strong>　贪心引擎（单步评估、无搜索）与纯随机引擎</li>
         <li><strong>算力</strong>　每次决策的 MCTS 模拟次数</li>
@@ -748,7 +880,7 @@
     <figure class="chart-card chart-card--wide">
       <figcaption>
         <h3>算力越多，棋力越强吗？</h3>
-        <p>横轴是每次决策的模拟次数，纵轴是对同一个贪心基线的胜率</p>
+        <p>横轴是每次决策的模拟次数，纵轴是对同一个贪心基线的胜率；点旁为胜局数 / 总局数，竖线为 Wilson 95% 区间</p>
         <p class="chart-note">口径：本组与下方阶梯实验用 <strong>rollout=10 步</strong>（为控制实验成本），区别于主实验的 30 步；同为简化规则下的点估计，每档 8–10 局。</p>
       </figcaption>
       <div class="chart-holder">
@@ -762,6 +894,7 @@
         <figcaption>
           <h3>算力阶梯</h3>
           <p>强引擎（模拟次数多）对弱引擎（模拟次数少），强方胜率</p>
+          <p class="chart-note">更多计算＝更强棋力——这是当前简化规则与实验配置下，我们用自己代码跑出来的曲线。</p>
         </figcaption>
         <div class="chart-holder">
           <canvas id="chart-ladder" role="img" aria-label="条形图：模拟次数更多的 MCTS 对模拟次数更少的 MCTS 的胜率"></canvas>
@@ -841,7 +974,7 @@
       </div>
       <div class="limit-card">
         <h3>样本量仍然小</h3>
-        <p>胜率实验 12 局，算力-胜率曲线每档 10 局，算力阶梯每档 8 局，叶子评估对照每档 5 局。全部是<strong>点估计而非置信区间</strong>，只能区分"压倒性差异"和"没有差异"，区分不了"差 20%"。</p>
+        <p>胜率实验 12 局，算力-胜率曲线每档 10 局，算力阶梯每档 8 局，叶子评估对照每档 5 局。算力阶梯、算力-胜率曲线与神经网络对局已补充区间估计；其余小样本结果仍需谨慎解读，不能把区间下限当成完整区间或稳定优势。</p>
       </div>
       <div class="limit-card">
         <h3>跨实验不能直接比</h3>
@@ -1366,13 +1499,29 @@
   </div>
 </section>
 
-</main>
+
+</section>
+
+
+  </div>
+</details>
+
+<section class="technical-report" id="technical-report" aria-labelledby="technical-report-title">
+<div class="technical-report-inner"><div class="report-eyebrow">GO RESEARCH LAB / FIELD NOTES 2026</div>
+<div class="report-layout"><div class="report-copy"><p class="report-kicker">研究与实验 · 完整报告</p>
+<h2 id="technical-report-title">从搜索树，到可验证的结论。</h2>
+<p class="report-lede">网页展示研究问题、关键实验结果、交互过程与工程记录；完整方法、逐项数据、结果分析、局限与参考资料在正式技术报告中展开。</p>
+<div class="report-actions"><a class="report-button report-button--primary" href="technical-report.html">阅读完整实验报告 <span aria-hidden="true">↗</span></a><a class="report-button report-button--secondary" href="reports/go-research-technical-report.pdf" download>下载 PDF <span aria-hidden="true">↓</span></a></div>
+<p class="report-note">网页用于快速浏览与交互验证；需要核对实验口径、完整表格和复现步骤时，请以技术报告与仓库记录为准。</p></div>
+<aside class="report-index" aria-label="报告目录"><span>报告目录</span><ol>
+<li><b>01</b> 研究问题与系统设计</li><li><b>02</b> 实验设置与测量口径</li><li><b>03</b> 搜索、策略与价值网络结果</li><li><b>04</b> 讨论、局限与后续工作</li><li><b>05</b> 参考资料与复现边界</li></ol>
+<a href="https://github.com/dkekrfn/go-research/blob/main/TECHNICAL_REPORT.md" target="_blank" rel="noopener">查看 Markdown 源文档 ↗</a></aside></div></div></main>
 
 <footer class="footer">
   <div class="footer-inner">
     <p>人工智能概论大作业 · 第三篇「人工智能应用」· 32 · 围棋国手</p>
     <p class="footer-sub">代码、单元测试与实验脚本全部公开 · 数据由本地实验产出 · 每周四迭代更新</p>
-    <p class="build-info" id="build-info">版本 v1.6 · 构建于 2026-12-24 10:40 · 提交 <a href="https://github.com/dkekrfn/go-research/commit/dfe5e01">dfe5e01</a> · 数据 <code>2c799832</code> · <a href="https://github.com/dkekrfn/go-research/commits">更新日志</a></p>
+    <p class="build-info" id="build-info">版本 v1.6 · 构建于 2026-12-31 04:38 · 提交 <a href="https://github.com/dkekrfn/go-research/commit/12622e5">12622e5</a>（2026-12-31） · 数据 <code>0a443c33</code> · <a href="https://github.com/dkekrfn/go-research/commits">更新日志</a></p>
   </div>
 </footer>
 
@@ -2120,45 +2269,72 @@
         0.6,
         0.25,
         0.15
-      ]
+      ],
+      "seed": 20261217,
+      "seed_derivation": "sample_positions=seed; feature repeats=seed+rollout+rep*1000; combo=seed+rollout; weight_sensitivity=seed+31"
+    },
+    "run_metadata": {
+      "schema_version": 1,
+      "created_at_utc": "2026-12-31T04:09:00+00:00",
+      "git_commit": "3be3ef5ce5a9c5cb5b4929f9382fc38fc0ca7101",
+      "python_version": "3.11.18 (main, Oct 26 2026, 02:48:29) [GCC 15.2.0]",
+      "python_implementation": "CPython",
+      "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+      "seed_manifest": {
+        "base_seed": 20261217,
+        "feature_repeat_seed_formula": "seed + rollout_length + repeat_index * 1000",
+        "combo_seed_formula": "seed + rollout_length",
+        "weight_sensitivity_seed": 20261248
+      },
+      "parameters": {
+        "n_positions_requested": 40,
+        "rollouts_per": 8,
+        "n_repeat": 6,
+        "rollout_lengths": [
+          10,
+          30,
+          60,
+          120
+        ]
+      }
     },
     "points": [
       {
         "rollout": 10,
         "features": {
           "territory": {
-            "snr": 2.9525,
-            "snr_sd": 0.1957,
-            "sigma_mu": 0.7306,
-            "sigma_within": 0.2481
+            "snr": 4.7125,
+            "snr_sd": 0.272,
+            "sigma_mu": 0.7611,
+            "sigma_within": 0.162
           },
           "liberty": {
-            "snr": 0.8293,
-            "snr_sd": 0.0581,
-            "sigma_mu": 0.2347,
-            "sigma_within": 0.283
+            "snr": 1.1466,
+            "snr_sd": 0.0473,
+            "sigma_mu": 0.2795,
+            "sigma_within": 0.2437
           },
           "center": {
-            "snr": 3.47,
-            "snr_sd": 0.2485,
-            "sigma_mu": 0.7208,
-            "sigma_within": 0.2084
+            "snr": 5.2248,
+            "snr_sd": 0.3218,
+            "sigma_mu": 0.7753,
+            "sigma_within": 0.1488
           }
         },
         "combo": {
-          "snr_mean": 2.7551,
-          "snr_sd": 0.2062,
-          "snr_min": 2.5483,
-          "snr_max": 3.1671,
-          "sigma_mu": 0.4996,
-          "sigma_within": 0.182,
+          "snr_mean": 3.5583,
+          "snr_sd": 0.1835,
+          "snr_min": 3.261,
+          "snr_max": 3.8326,
+          "sigma_mu": 0.4893,
+          "sigma_within": 0.1378,
           "samples": [
-            2.5483,
-            2.8313,
-            2.6632,
-            3.1671,
-            2.7317,
-            2.5887
+            3.6572,
+            3.6463,
+            3.5379,
+            3.261,
+            3.8326,
+            3.4149
           ]
         }
       },
@@ -2166,38 +2342,38 @@
         "rollout": 30,
         "features": {
           "territory": {
-            "snr": 1.9622,
-            "snr_sd": 0.1447,
-            "sigma_mu": 0.7821,
-            "sigma_within": 0.4001
+            "snr": 2.1048,
+            "snr_sd": 0.1678,
+            "sigma_mu": 0.7743,
+            "sigma_within": 0.3696
           },
           "liberty": {
-            "snr": 0.5196,
-            "snr_sd": 0.0754,
-            "sigma_mu": 0.1733,
-            "sigma_within": 0.3352
+            "snr": 0.5628,
+            "snr_sd": 0.0396,
+            "sigma_mu": 0.1915,
+            "sigma_within": 0.341
           },
           "center": {
-            "snr": 2.0637,
-            "snr_sd": 0.1488,
-            "sigma_mu": 0.7983,
-            "sigma_within": 0.3882
+            "snr": 2.1936,
+            "snr_sd": 0.1071,
+            "sigma_mu": 0.7958,
+            "sigma_within": 0.3633
           }
         },
         "combo": {
-          "snr_mean": 1.9456,
-          "snr_sd": 0.1675,
-          "snr_min": 1.6869,
-          "snr_max": 2.1966,
-          "sigma_mu": 0.5262,
-          "sigma_within": 0.2718,
+          "snr_mean": 1.7699,
+          "snr_sd": 0.1531,
+          "snr_min": 1.5378,
+          "snr_max": 1.9709,
+          "sigma_mu": 0.5054,
+          "sigma_within": 0.287,
           "samples": [
-            2.0971,
-            2.1966,
-            1.8252,
-            1.9161,
-            1.6869,
-            1.9516
+            1.9099,
+            1.6235,
+            1.5378,
+            1.8368,
+            1.7405,
+            1.9709
           ]
         }
       },
@@ -2205,38 +2381,38 @@
         "rollout": 60,
         "features": {
           "territory": {
-            "snr": 1.0944,
-            "snr_sd": 0.1403,
-            "sigma_mu": 0.7654,
-            "sigma_within": 0.7058
+            "snr": 1.2296,
+            "snr_sd": 0.1316,
+            "sigma_mu": 0.8282,
+            "sigma_within": 0.6775
           },
           "liberty": {
-            "snr": 0.4333,
-            "snr_sd": 0.0279,
-            "sigma_mu": 0.1442,
-            "sigma_within": 0.333
+            "snr": 0.4623,
+            "snr_sd": 0.0469,
+            "sigma_mu": 0.1572,
+            "sigma_within": 0.34
           },
           "center": {
-            "snr": 1.136,
-            "snr_sd": 0.161,
-            "sigma_mu": 0.7855,
-            "sigma_within": 0.6995
+            "snr": 1.29,
+            "snr_sd": 0.1277,
+            "sigma_mu": 0.8666,
+            "sigma_within": 0.6752
           }
         },
         "combo": {
-          "snr_mean": 1.0962,
-          "snr_sd": 0.1038,
-          "snr_min": 0.9931,
-          "snr_max": 1.3157,
-          "sigma_mu": 0.5082,
-          "sigma_within": 0.4659,
+          "snr_mean": 1.1193,
+          "snr_sd": 0.083,
+          "snr_min": 0.9779,
+          "snr_max": 1.2376,
+          "sigma_mu": 0.5074,
+          "sigma_within": 0.4545,
           "samples": [
-            1.0269,
-            0.9931,
-            1.0791,
-            1.0932,
-            1.0694,
-            1.3157
+            0.9779,
+            1.1716,
+            1.1357,
+            1.2376,
+            1.137,
+            1.0557
           ]
         }
       },
@@ -2244,48 +2420,48 @@
         "rollout": 120,
         "features": {
           "territory": {
-            "snr": 0.6433,
-            "snr_sd": 0.0774,
-            "sigma_mu": 0.7023,
-            "sigma_within": 1.097
+            "snr": 0.6167,
+            "snr_sd": 0.0569,
+            "sigma_mu": 0.6845,
+            "sigma_within": 1.1139
           },
           "liberty": {
-            "snr": 0.4244,
-            "snr_sd": 0.0602,
-            "sigma_mu": 0.1021,
-            "sigma_within": 0.2408
+            "snr": 0.4796,
+            "snr_sd": 0.0376,
+            "sigma_mu": 0.1149,
+            "sigma_within": 0.2399
           },
           "center": {
-            "snr": 0.6545,
-            "snr_sd": 0.0724,
-            "sigma_mu": 0.7318,
-            "sigma_within": 1.1231
+            "snr": 0.61,
+            "snr_sd": 0.0601,
+            "sigma_mu": 0.7025,
+            "sigma_within": 1.1563
           }
         },
         "combo": {
-          "snr_mean": 0.7483,
-          "snr_sd": 0.0647,
-          "snr_min": 0.6449,
-          "snr_max": 0.8374,
-          "sigma_mu": 0.5086,
-          "sigma_within": 0.6815,
+          "snr_mean": 0.7427,
+          "snr_sd": 0.0703,
+          "snr_min": 0.6458,
+          "snr_max": 0.821,
+          "sigma_mu": 0.4976,
+          "sigma_within": 0.6723,
           "samples": [
-            0.7362,
-            0.6933,
-            0.7885,
-            0.8374,
-            0.7895,
-            0.6449
+            0.8045,
+            0.6458,
+            0.6679,
+            0.8042,
+            0.7126,
+            0.821
           ]
         }
       }
     ],
     "noise_growth": {
-      "territory": 4.42,
-      "liberty": 0.85,
-      "center": 5.39
+      "territory": 6.88,
+      "liberty": 0.98,
+      "center": 7.77
     },
-    "combo_noise_growth": 3.74,
+    "combo_noise_growth": 4.88,
     "weight_sensitivity": [
       {
         "feature": "territory",
@@ -2295,10 +2471,10 @@
           0.25,
           0.15
         ],
-        "snr_mean": 0.6625,
-        "snr_sd": 0.0632,
-        "sigma_mu": 0.142,
-        "sigma_within": 0.215
+        "snr_mean": 0.7702,
+        "snr_sd": 0.086,
+        "sigma_mu": 0.1542,
+        "sigma_within": 0.2012
       },
       {
         "feature": "territory",
@@ -2308,10 +2484,10 @@
           0.25,
           0.15
         ],
-        "snr_mean": 0.7277,
-        "snr_sd": 0.07,
-        "sigma_mu": 0.402,
-        "sigma_within": 0.5542
+        "snr_mean": 0.8297,
+        "snr_sd": 0.0757,
+        "sigma_mu": 0.4301,
+        "sigma_within": 0.5204
       },
       {
         "feature": "territory",
@@ -2321,10 +2497,10 @@
           0.25,
           0.15
         ],
-        "snr_mean": 0.6918,
-        "snr_sd": 0.0695,
-        "sigma_mu": 0.4831,
-        "sigma_within": 0.701
+        "snr_mean": 0.772,
+        "snr_sd": 0.0753,
+        "sigma_mu": 0.5092,
+        "sigma_within": 0.6628
       },
       {
         "feature": "territory",
@@ -2334,10 +2510,10 @@
           0.25,
           0.15
         ],
-        "snr_mean": 0.6606,
-        "snr_sd": 0.075,
-        "sigma_mu": 0.4905,
-        "sigma_within": 0.7459
+        "snr_mean": 0.7258,
+        "snr_sd": 0.0736,
+        "sigma_mu": 0.514,
+        "sigma_within": 0.7121
       },
       {
         "feature": "liberty",
@@ -2347,10 +2523,10 @@
           0.0,
           0.15
         ],
-        "snr_mean": 0.7036,
-        "snr_sd": 0.0702,
-        "sigma_mu": 0.4809,
-        "sigma_within": 0.686
+        "snr_mean": 0.7808,
+        "snr_sd": 0.0695,
+        "sigma_mu": 0.5077,
+        "sigma_within": 0.6529
       },
       {
         "feature": "liberty",
@@ -2360,10 +2536,10 @@
           0.125,
           0.15
         ],
-        "snr_mean": 0.6968,
-        "snr_sd": 0.0695,
-        "sigma_mu": 0.482,
-        "sigma_within": 0.6942
+        "snr_mean": 0.7757,
+        "snr_sd": 0.0727,
+        "sigma_mu": 0.5085,
+        "sigma_within": 0.6585
       },
       {
         "feature": "liberty",
@@ -2373,10 +2549,10 @@
           0.25,
           0.15
         ],
-        "snr_mean": 0.6918,
-        "snr_sd": 0.0695,
-        "sigma_mu": 0.4831,
-        "sigma_within": 0.701
+        "snr_mean": 0.772,
+        "snr_sd": 0.0753,
+        "sigma_mu": 0.5092,
+        "sigma_within": 0.6628
       },
       {
         "feature": "liberty",
@@ -2386,10 +2562,10 @@
           0.5,
           0.15
         ],
-        "snr_mean": 0.684,
-        "snr_sd": 0.0699,
-        "sigma_mu": 0.4845,
-        "sigma_within": 0.7109
+        "snr_mean": 0.7647,
+        "snr_sd": 0.0794,
+        "sigma_mu": 0.5098,
+        "sigma_within": 0.6704
       },
       {
         "feature": "center",
@@ -2399,10 +2575,10 @@
           0.25,
           0.0
         ],
-        "snr_mean": 0.7153,
-        "snr_sd": 0.0703,
-        "sigma_mu": 0.471,
-        "sigma_within": 0.6608
+        "snr_mean": 0.8058,
+        "snr_sd": 0.0741,
+        "sigma_mu": 0.4976,
+        "sigma_within": 0.6202
       },
       {
         "feature": "center",
@@ -2412,10 +2588,10 @@
           0.25,
           0.075
         ],
-        "snr_mean": 0.7013,
-        "snr_sd": 0.0695,
-        "sigma_mu": 0.4784,
-        "sigma_within": 0.6846
+        "snr_mean": 0.7869,
+        "snr_sd": 0.0752,
+        "sigma_mu": 0.5053,
+        "sigma_within": 0.6452
       },
       {
         "feature": "center",
@@ -2425,10 +2601,10 @@
           0.25,
           0.15
         ],
-        "snr_mean": 0.6918,
-        "snr_sd": 0.0695,
-        "sigma_mu": 0.4831,
-        "sigma_within": 0.701
+        "snr_mean": 0.772,
+        "snr_sd": 0.0753,
+        "sigma_mu": 0.5092,
+        "sigma_within": 0.6628
       },
       {
         "feature": "center",
@@ -2438,14 +2614,14 @@
           0.25,
           0.3
         ],
-        "snr_mean": 0.678,
-        "snr_sd": 0.0703,
-        "sigma_mu": 0.4874,
-        "sigma_within": 0.7216
+        "snr_mean": 0.752,
+        "snr_sd": 0.0759,
+        "sigma_mu": 0.5127,
+        "sigma_within": 0.6854
       }
     ],
-    "snr_noise_level": 0.0695,
-    "elapsed": 168.1
+    "snr_noise_level": 0.0753,
+    "elapsed": 155.5
   },
   "deep_label_stability": {
     "config": {
@@ -2546,146 +2722,203 @@
       "epochs": 60,
       "lr": 0.02,
       "cnn": "3x9x9 -> conv3x3(8,tanh) -> 1x1(1) -> masked softmax",
-      "pass_prior_discount": 0.05
+      "pass_prior_discount": 0.05,
+      "policy_target": "non-pass visits normalized over 81 board points; pass excluded",
+      "seed_manifest": {
+        "self_play_base_seed": 3000,
+        "training_and_shuffle_seed": 42,
+        "match_base_seed": 4000,
+        "efficiency_base_seed": 5000,
+        "reference_base_seed": 9000
+      }
+    },
+    "run_metadata": {
+      "schema_version": 1,
+      "created_at_utc": "2026-12-31T04:13:39+00:00",
+      "git_commit": "3be3ef5ce5a9c5cb5b4929f9382fc38fc0ca7101",
+      "python_version": "3.11.18 (main, Oct 26 2026, 02:48:29) [GCC 15.2.0]",
+      "python_implementation": "CPython",
+      "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+      "seed_manifest": {
+        "self_play_base_seed": 3000,
+        "training_and_shuffle_seed": 42,
+        "match_base_seed": 4000,
+        "efficiency_base_seed": 5000,
+        "reference_base_seed": 9000
+      },
+      "parameters": {
+        "train_games": 12,
+        "snapshots_per_game": 24,
+        "label_simulations": 80,
+        "match_games": 12,
+        "epochs": 60,
+        "learning_rate": 0.02
+      }
     },
     "train": {
       "samples": 288,
-      "initial_loss": 2.9714382124790313,
-      "final_loss": 2.984287124322065,
+      "initial_loss": 2.9977471580604615,
+      "final_loss": 2.9402841117923866,
       "holdout": {
         "test_games": 2,
         "test_positions": 48,
-        "uniform_baseline_ce": 2.9178959049290927,
-        "holdout_top1_agreement": 0.08333333333333333,
-        "holdout_cross_entropy": 2.884108690043627
+        "uniform_baseline_ce": 2.87882248975844,
+        "holdout_top1_agreement": 0.0625,
+        "holdout_cross_entropy": 2.860355562253963
       }
     },
     "match": {
       "simulations": 40,
       "games": 12,
-      "cnn_wins": 8,
-      "win_rate": 0.6666666666666666,
-      "ci95_lower": 0.34887550641881404,
+      "completed_games": 8,
+      "incomplete_games": 4,
+      "cnn_wins": 6,
+      "win_rate": 0.75,
+      "ci95_lower": 0.3491442055871758,
       "detail": [
         {
           "game": 1,
           "cnn_color": "black",
-          "winner": "black",
-          "cnn_win": true,
-          "black_score": 81.0,
-          "white_score": 7.5,
-          "moves": 169,
-          "seconds": 13.52
+          "winner": "incomplete",
+          "cnn_win": false,
+          "black_score": 40.0,
+          "white_score": 30.5,
+          "moves": 200,
+          "seconds": 17.83,
+          "completed": false,
+          "termination_reason": "move_limit"
         },
         {
           "game": 2,
           "cnn_color": "white",
           "winner": "white",
           "cnn_win": true,
-          "black_score": 6.0,
-          "white_score": 81.5,
-          "moves": 166,
-          "seconds": 13.12
+          "black_score": 16.0,
+          "white_score": 70.5,
+          "moves": 140,
+          "seconds": 11.75,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 3,
           "cnn_color": "black",
-          "winner": "white",
+          "winner": "incomplete",
           "cnn_win": false,
-          "black_score": 0.0,
-          "white_score": 87.5,
-          "moves": 182,
-          "seconds": 14.25
+          "black_score": 44.0,
+          "white_score": 35.5,
+          "moves": 200,
+          "seconds": 17.22,
+          "completed": false,
+          "termination_reason": "move_limit"
         },
         {
           "game": 4,
           "cnn_color": "white",
-          "winner": "white",
-          "cnn_win": true,
-          "black_score": 13.0,
-          "white_score": 70.5,
+          "winner": "incomplete",
+          "cnn_win": false,
+          "black_score": 1.0,
+          "white_score": 83.5,
           "moves": 200,
-          "seconds": 16.86
+          "seconds": 16.49,
+          "completed": false,
+          "termination_reason": "move_limit"
         },
         {
           "game": 5,
           "cnn_color": "black",
-          "winner": "white",
-          "cnn_win": false,
-          "black_score": 5.0,
-          "white_score": 81.5,
-          "moves": 162,
-          "seconds": 13.2
+          "winner": "black",
+          "cnn_win": true,
+          "black_score": 79.0,
+          "white_score": 7.5,
+          "moves": 199,
+          "seconds": 16.28,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 6,
           "cnn_color": "white",
           "winner": "white",
           "cnn_win": true,
-          "black_score": 12.0,
-          "white_score": 72.5,
-          "moves": 200,
-          "seconds": 16.86
+          "black_score": 3.0,
+          "white_score": 83.5,
+          "moves": 178,
+          "seconds": 14.18,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 7,
           "cnn_color": "black",
-          "winner": "white",
-          "cnn_win": false,
-          "black_score": 31.0,
-          "white_score": 56.5,
-          "moves": 105,
-          "seconds": 8.68
+          "winner": "black",
+          "cnn_win": true,
+          "black_score": 79.0,
+          "white_score": 7.5,
+          "moves": 181,
+          "seconds": 14.59,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 8,
           "cnn_color": "white",
-          "winner": "white",
-          "cnn_win": true,
-          "black_score": 0.0,
-          "white_score": 87.5,
-          "moves": 174,
-          "seconds": 15.33
+          "winner": "incomplete",
+          "cnn_win": false,
+          "black_score": 10.0,
+          "white_score": 74.5,
+          "moves": 200,
+          "seconds": 16.8,
+          "completed": false,
+          "termination_reason": "move_limit"
         },
         {
           "game": 9,
           "cnn_color": "black",
-          "winner": "black",
-          "cnn_win": true,
-          "black_score": 81.0,
-          "white_score": 7.5,
-          "moves": 193,
-          "seconds": 18.14
+          "winner": "white",
+          "cnn_win": false,
+          "black_score": 6.0,
+          "white_score": 80.5,
+          "moves": 160,
+          "seconds": 12.96,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 10,
           "cnn_color": "white",
           "winner": "black",
           "cnn_win": false,
-          "black_score": 63.0,
-          "white_score": 23.5,
-          "moves": 144,
-          "seconds": 13.85
+          "black_score": 73.0,
+          "white_score": 13.5,
+          "moves": 154,
+          "seconds": 12.58,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 11,
           "cnn_color": "black",
           "winner": "black",
           "cnn_win": true,
-          "black_score": 58.0,
-          "white_score": 28.5,
-          "moves": 137,
-          "seconds": 13.46
+          "black_score": 79.0,
+          "white_score": 7.5,
+          "moves": 177,
+          "seconds": 14.95,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 12,
           "cnn_color": "white",
           "winner": "white",
           "cnn_win": true,
-          "black_score": 0.0,
-          "white_score": 88.5,
+          "black_score": 3.0,
+          "white_score": 83.5,
           "moves": 180,
-          "seconds": 16.76
+          "seconds": 14.9,
+          "completed": true,
+          "termination_reason": "exhausted"
         }
       ]
     },
@@ -2698,15 +2931,15 @@
         "cnn_prior": 0.0
       },
       "l1_distance_to_ref": {
-        "uniform": 0.6806249999999999,
-        "cnn_prior": 0.7825
+        "uniform": 0.680625,
+        "cnn_prior": 0.7843749999999999
       },
       "effective_branches": {
-        "uniform": 18.22481866687299,
-        "cnn_prior": 12.871078023249622
+        "uniform": 18.224818666873013,
+        "cnn_prior": 12.248014651044496
       }
     },
-    "elapsed": 490.1
+    "elapsed": 447.6
   },
   "value_net": {
     "config": {
@@ -2717,153 +2950,215 @@
       "simulations": 40,
       "train_games": 8,
       "snapshots_per_game": 16,
+      "self_play_sampling": {
+        "requested_games": 8,
+        "completed_games": 6,
+        "incomplete_games": 2
+      },
       "epochs": 35,
       "lr": 0.015,
       "cnn": "3x9x9 -> conv3x3(8,tanh) -> 1x1(1) -> global-avg -> tanh",
-      "label": "终局净胜目归一化到 [-1,1]，从局面行棋方视角；同局快照共享标签"
+      "label": "终局净胜目归一化到 [-1,1]，从局面行棋方视角；同局快照共享标签",
+      "seed_manifest": {
+        "self_play_base_seed": 6000,
+        "training_and_shuffle_seed": 42,
+        "match_base_seed": 7000,
+        "snr_position_seed": 8888,
+        "snr_rollout_seed": 555
+      }
+    },
+    "run_metadata": {
+      "schema_version": 1,
+      "created_at_utc": "2026-12-31T04:17:36+00:00",
+      "git_commit": "3be3ef5ce5a9c5cb5b4929f9382fc38fc0ca7101",
+      "python_version": "3.11.18 (main, Oct 26 2026, 02:48:29) [GCC 15.2.0]",
+      "python_implementation": "CPython",
+      "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+      "seed_manifest": {
+        "self_play_base_seed": 6000,
+        "training_and_shuffle_seed": 42,
+        "match_base_seed": 7000,
+        "snr_position_seed": 8888,
+        "snr_rollout_seed": 555
+      },
+      "parameters": {
+        "train_games": 8,
+        "snapshots_per_game": 16,
+        "match_games": 12,
+        "snr_positions": 24,
+        "snr_rollouts_per_position": 8,
+        "epochs": 35,
+        "learning_rate": 0.015
+      }
     },
     "train": {
-      "samples": 128,
-      "independent_games": 7,
-      "initial_loss": 0.28124817617245446,
-      "final_loss": 0.16465133477250876,
+      "samples": 96,
+      "independent_games": 5,
+      "initial_loss": 0.28351656165171996,
+      "final_loss": 0.1458822133480711,
       "holdout": {
         "test_games": 1,
         "test_positions": 16,
         "label_mean": 0.19598765432098766,
         "label_sd": 0.7590569212474413,
-        "value_net_mse": 0.351943562440344,
+        "value_net_mse": 0.3156154798543544,
         "hand_eval_mse": 0.2849289182765585,
-        "value_net_corr": 0.717005394522303,
+        "value_net_corr": 0.728915378030719,
         "hand_eval_corr": 0.7227219251821865
       }
     },
     "match": {
       "simulations": 40,
       "games": 12,
-      "value_net_wins": 7,
-      "win_rate": 0.5833333333333334,
-      "ci95_lower": 0.27666968568210576,
+      "completed_games": 9,
+      "incomplete_games": 3,
+      "value_net_wins": 3,
+      "win_rate": 0.3333333333333333,
+      "ci95_lower": 0.07485463141969181,
       "detail": [
         {
           "game": 1,
           "value_net_color": "black",
           "winner": "white",
           "value_net_win": false,
-          "black_score": 20.0,
-          "white_score": 55.5,
-          "moves": 200,
-          "seconds": 18.78
+          "black_score": 0.0,
+          "white_score": 87.5,
+          "moves": 184,
+          "seconds": 13.13,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 2,
           "value_net_color": "white",
           "winner": "white",
           "value_net_win": true,
-          "black_score": 10.0,
-          "white_score": 76.5,
-          "moves": 180,
-          "seconds": 14.72
+          "black_score": 0.0,
+          "white_score": 86.5,
+          "moves": 172,
+          "seconds": 12.88,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 3,
           "value_net_color": "black",
-          "winner": "black",
-          "value_net_win": true,
-          "black_score": 79.0,
-          "white_score": 7.5,
-          "moves": 179,
-          "seconds": 14.59
+          "winner": "white",
+          "value_net_win": false,
+          "black_score": 27.0,
+          "white_score": 57.5,
+          "moves": 161,
+          "seconds": 12.83,
+          "completed": true,
+          "termination_reason": "terminal"
         },
         {
           "game": 4,
           "value_net_color": "white",
-          "winner": "white",
-          "value_net_win": true,
-          "black_score": 31.0,
-          "white_score": 55.5,
-          "moves": 102,
-          "seconds": 8.73
+          "winner": "incomplete",
+          "value_net_win": false,
+          "black_score": 43.0,
+          "white_score": 21.5,
+          "moves": 200,
+          "seconds": 15.64,
+          "completed": false,
+          "termination_reason": "move_limit"
         },
         {
           "game": 5,
           "value_net_color": "black",
-          "winner": "white",
-          "value_net_win": false,
-          "black_score": 39.0,
-          "white_score": 43.5,
-          "moves": 200,
-          "seconds": 17.64
+          "winner": "black",
+          "value_net_win": true,
+          "black_score": 76.0,
+          "white_score": 11.5,
+          "moves": 193,
+          "seconds": 14.11,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 6,
           "value_net_color": "white",
-          "winner": "white",
-          "value_net_win": true,
-          "black_score": 0.0,
-          "white_score": 87.5,
-          "moves": 180,
-          "seconds": 15.32
+          "winner": "black",
+          "value_net_win": false,
+          "black_score": 65.0,
+          "white_score": 21.5,
+          "moves": 147,
+          "seconds": 11.21,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 7,
           "value_net_color": "black",
           "winner": "white",
           "value_net_win": false,
-          "black_score": 11.0,
-          "white_score": 75.5,
-          "moves": 148,
-          "seconds": 13.09
+          "black_score": 23.0,
+          "white_score": 63.5,
+          "moves": 124,
+          "seconds": 9.56,
+          "completed": true,
+          "termination_reason": "exhausted"
         },
         {
           "game": 8,
           "value_net_color": "white",
-          "winner": "black",
+          "winner": "incomplete",
           "value_net_win": false,
-          "black_score": 79.0,
-          "white_score": 7.5,
-          "moves": 187,
-          "seconds": 15.54
+          "black_score": 7.0,
+          "white_score": 75.5,
+          "moves": 200,
+          "seconds": 15.46,
+          "completed": false,
+          "termination_reason": "move_limit"
         },
         {
           "game": 9,
           "value_net_color": "black",
-          "winner": "black",
-          "value_net_win": true,
-          "black_score": 67.0,
-          "white_score": 19.5,
-          "moves": 143,
-          "seconds": 12.14
+          "winner": "white",
+          "value_net_win": false,
+          "black_score": 22.0,
+          "white_score": 63.5,
+          "moves": 125,
+          "seconds": 9.37,
+          "completed": true,
+          "termination_reason": "terminal"
         },
         {
           "game": 10,
           "value_net_color": "white",
           "winner": "white",
           "value_net_win": true,
-          "black_score": 11.0,
-          "white_score": 52.5,
-          "moves": 200,
-          "seconds": 16.66
+          "black_score": 35.0,
+          "white_score": 49.5,
+          "moves": 108,
+          "seconds": 8.3,
+          "completed": true,
+          "termination_reason": "terminal"
         },
         {
           "game": 11,
           "value_net_color": "black",
           "winner": "white",
           "value_net_win": false,
-          "black_score": 0.0,
-          "white_score": 88.5,
-          "moves": 170,
-          "seconds": 12.52
+          "black_score": 29.0,
+          "white_score": 57.5,
+          "moves": 111,
+          "seconds": 8.25,
+          "completed": true,
+          "termination_reason": "terminal"
         },
         {
           "game": 12,
           "value_net_color": "white",
-          "winner": "white",
-          "value_net_win": true,
-          "black_score": 2.0,
-          "white_score": 84.5,
-          "moves": 195,
-          "seconds": 15.06
+          "winner": "incomplete",
+          "value_net_win": false,
+          "black_score": 15.0,
+          "white_score": 38.5,
+          "moves": 200,
+          "seconds": 15.8,
+          "completed": false,
+          "termination_reason": "move_limit"
         }
       ]
     },
@@ -2873,27 +3168,26 @@
       "points": {
         "rollout_30": {
           "hand_snr": 0.4831,
-          "value_net_snr": 0.6916,
+          "value_net_snr": 0.6306,
           "hand_sigma_mu": 0.0664,
           "hand_sigma_within": 0.1375,
-          "value_net_sigma_mu": 0.0736,
-          "value_net_sigma_within": 0.1064
+          "value_net_sigma_mu": 0.0704,
+          "value_net_sigma_within": 0.1116
         },
         "rollout_120": {
           "hand_snr": 0.547,
-          "value_net_snr": 0.566,
+          "value_net_snr": 0.5579,
           "hand_sigma_mu": 0.4284,
           "hand_sigma_within": 0.7832,
-          "value_net_sigma_mu": 0.3995,
-          "value_net_sigma_within": 0.7059
+          "value_net_sigma_mu": 0.4091,
+          "value_net_sigma_within": 0.7333
         }
       }
     },
-    "elapsed": 284.1
+    "elapsed": 236.6
   }
 }</script>
-<script src="gsap.min.js"></script>
-<script src="ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/lenis@1.3.32/dist/lenis.min.js"></script>
 <script src="motion.js"></script>
 <script src="neon.js"></script>
 <script src="chart.umd.js"></script>
