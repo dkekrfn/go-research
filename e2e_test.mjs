@@ -555,7 +555,9 @@ const disclosureState = await page.evaluate(() => ({
   explanationClosed: !document.querySelector('.mcts-explanation-disclosure')?.open,
   actTwoVisible: !!document.querySelector('.act-two-block') && !!document.querySelector('.act-two-heading') && getComputedStyle(document.querySelector('.act-two-block')).display !== 'none',
 }));
-check(disclosureState.candidateClosed && disclosureState.explanationClosed && disclosureState.actTwoVisible, '算法详解与候选演示默认收起，第二幕产品优势直接展示');
+check(disclosureState.candidateClosed, '实时候选演示默认收起');
+check(disclosureState.explanationClosed, '算法详解默认收起');
+check(disclosureState.actTwoVisible, '第二幕产品优势直接展示');
 await page.locator('#research-appendix > summary').click();
 await page.waitForTimeout(500);
 const appendixCanvasVisible = await page.locator('#chart-snr').evaluate(el => el.getBoundingClientRect().width > 0);
@@ -563,10 +565,12 @@ check(appendixCanvasVisible, '展开研究附录后图表获得可见绘图区')
 await page.locator('#research-appendix > summary').click();
 await page.locator('.algorithm-jump').click();
 check(await page.locator('.mcts-explanation-disclosure').evaluate(el => el.open), '点击算法跳转入口会展开详解');
-await page.locator('.mcts-demo-disclosure > summary').click();
-check(await page.locator('.mcts-demo-disclosure').evaluate(el => el.open), '详解内点击一句话可展开实时候选演示');
-await page.locator('.mcts-demo-disclosure > summary').click();
-check(!(await page.locator('.mcts-demo-disclosure').evaluate(el => el.open)), '再次点击可收起实时候选演示');
+await page.locator('.mcts-demo-disclosure > summary').press('Enter');
+await page.waitForFunction(() => document.querySelector('.mcts-demo-disclosure')?.open === true);
+check(await page.locator('.mcts-demo-disclosure').evaluate(el => el.open), '详解内键盘激活可展开实时候选演示');
+await page.locator('.mcts-demo-disclosure > summary').press('Enter');
+await page.waitForFunction(() => document.querySelector('.mcts-demo-disclosure')?.open === false);
+check(!(await page.locator('.mcts-demo-disclosure').evaluate(el => el.open)), '再次键盘激活可收起实时候选演示');
 await page.locator('.mcts-explanation-disclosure > summary').click();
 check(!(await page.locator('.mcts-explanation-disclosure').evaluate(el => el.open)), '再次点击可收起算法详解');
 check(await page.locator('#why-us .value-grid--four').isVisible(), '第二幕四项产品优势无需点击即可看见');
