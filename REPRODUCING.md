@@ -54,6 +54,19 @@ python validate_results.py
 
 **注意：** artifact 不会自动覆盖仓库中的历史数据，也不会自动更新网站或技术报告。下载结果后，应先核对其中的 `run_metadata`、配置、样本量和完成局数，再有选择地更新 `data_parts/`，运行 `python build_site.py` 与 `python validate_results.py`，并人工审阅报告中的解释和局限。历史结果应保留版本说明，不要静默替换。
 
+
+## 2026-12-31 最新补充重跑记录
+
+以下两次手动工作流已成功完成，运行均基于提交 `3be3ef5ce5a9c5cb5b4929f9382fc38fc0ca7101`，使用 CPython 3.11.18：
+
+- [CNN Policy / Value 工作流](https://github.com/dkekrfn/go-research/actions/runs/52898681762)：策略网络与价值网络均完成，上传两个 JSON 数据分片及原始日志。
+- [特征级 SNR 工作流](https://github.com/dkekrfn/go-research/actions/runs/52898705118)：完成 40 条独立轨迹采样与 rollout 长度扫描，上传结果 JSON。
+
+这两份 artifact 是 2026-12-31 的新实验记录，保留至 2027-01-30。技术报告的 4.8 节已记录本轮配置、结果和解释边界。
+
+**重要：** 这两份 artifact 目前仍是独立的补充实验记录，尚未替换仓库 `data_parts/` 中的历史分片，也未重建网站 `data.json`。因此，当前网站图表仍可能显示旧实验数据。正式发布前必须下载并核对 artifact，更新对应分片，再运行 `python build_site.py`、`python validate_results.py` 和完整 CI；不可只更新报告文字。
+
+
 ## 如何判断是不是同一份数据
 
 - 页面底部的 data fingerprint 是合并后 JSON 内容的 SHA-256 短指纹。
