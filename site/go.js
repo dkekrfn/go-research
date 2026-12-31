@@ -140,6 +140,7 @@ export class GoBoard {
 
   /** 落点是否合法 */
   isLegal(i) {
+    if (this.isTerminal()) return false;
     if (!Number.isInteger(i) || i < 0 || i >= this.n) return false;
     if (this.cells[i] !== EMPTY) return false;
     if (this.koPoint === i) return false;
@@ -166,6 +167,7 @@ export class GoBoard {
 
   /** 全部合法着法的下标；-1 表示停一手 */
   legalMoves() {
+    if (this.isTerminal()) return [];
     const out = [];
     for (let i = 0; i < this.n; i++) {
       if (this.cells[i] === EMPTY && this.isLegal(i)) out.push(i);
@@ -176,6 +178,7 @@ export class GoBoard {
 
   /** 落子，返回新棋盘；-1 或 null 表示停一手 */
   play(move) {
+    if (this.isTerminal()) throw new Error('对局已经终局，不能继续落子或停一手');
     const nb = this.copy();
     if (move === null || move === undefined || move === -1) {
       nb.toPlay = this._opponent(this.toPlay);
