@@ -37,6 +37,20 @@ def result_token(row, wins_key):
     return f"{row[wins_key]}/{completed_count(row)}"
 
 
+def metadata_errors(meta):
+    """Return schema/required-field errors for one experiment run manifest."""
+    errors = []
+    if not isinstance(meta, dict):
+        return ["run_metadata must be an object"]
+    if meta.get("schema_version") != 1:
+        errors.append("schema_version must equal 1")
+    for key in ("created_at_utc", "python_version", "python_implementation",
+                "platform", "seed_manifest", "parameters"):
+        if key not in meta:
+            errors.append(f"missing required field: {key}")
+    return errors
+
+
 def main():
     root_data = load(ROOT / "data.json")
     site_data = load(ROOT / "site" / "data.json")
@@ -114,12 +128,18 @@ def main():
     for value in required_report_values:
         require(value in report, f"技术报告包含最新关键结果：{value}")
 
+    # 主实验元数据在根层；独立实验元数据嵌套在各自结果对象中。
+    metadata_locations = []
     if "run_metadata" in root_data:
-        meta = root_data["run_metadata"]
-        require(meta.get("schema_version") == 1, "run_metadata schema_version=1")
-        for key in ("created_at_utc", "python_version", "python_implementation",
-                    "platform", "seed_manifest", "parameters"):
-            require(key in meta, f"run_metadata 包含 {key}")
+        metadata_locations.append(("main", root_data["run_metadata"]))
+    for section in ("feature_snr", "policy_prior", "value_net"):
+        payload = root_data.get(section)
+        if isinstance(payload, dict) and "run_metadata" in payload:
+            metadata_locations.append((section, payload["run_metadata"]))
+    for label, meta in metadata_locations:
+        errors = metadata_errors(meta)
+        require(not errors, f"{label} run_metadata schema and required fields valid"
+                + (f": {', '.join(errors)}" if errors else ""))
 
     print("\n实验数据一致性检查通过。注意：此检查不代替重新运行实验。")
 
