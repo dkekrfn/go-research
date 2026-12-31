@@ -631,7 +631,7 @@ def experiment_leaf_focus(
             "win_rate": rate,
             "detail": detail,
         })
-        label = "启发式评估" if leaf == "heuristic" else "随机终局计分"
+        label = "启发式评估" if leaf == "heuristic" else "终局计分优先（未终局回退启发式）"
         print(f"  叶子={label:<10} -> 胜率 {wins}/{completed_games} 完成局 = {rate:.0%}（未完成 {games - completed_games} 局）")
 
     return {"points": rows, "opponent": "greedy"}
