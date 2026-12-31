@@ -1,0 +1,54 @@
+name: Run CNN policy and value experiments
+
+on:
+  workflow_dispatch:
+    inputs:
+      experiment:
+        description: "Choose which CNN experiment to run"
+        required: true
+        type: choice
+        options:
+          - policy
+          - value
+          - both
+        default: both
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cnn-experiments
+  cancel-in-progress: false
+
+jobs:
+  run-cnn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run CNN policy experiment
+        if: inputs.experiment == 'policy' || inputs.experiment == 'both'
+        run: python experiment_policy.py
+
+      - name: Run CNN value experiment
+        if: inputs.experiment == 'value' || inputs.experiment == 'both'
+        run: python experiment_value.py
+
+      - name: Upload experiment outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: cnn-experiments-${{ github.run_id }}
+          path: |
+            data_parts/_part_policy_prior.json
+            data_parts/_part_value_net.json
+            logs/policy_prior_v1.json
+            logs/value_net_v1.json
+          if-no-files-found: error
+          retention-days: 30
