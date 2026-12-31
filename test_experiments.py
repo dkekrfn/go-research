@@ -4,6 +4,8 @@ import unittest
 
 from experiments import play_game
 from experiment_value import collect_value_samples
+from experiment_policy import _apply_project_stop
+from go_board import BLACK, Board
 
 
 class AlwaysPassEngine:
@@ -25,6 +27,21 @@ class GameTerminationTests(unittest.TestCase):
         self.assertEqual(result.termination_reason, "move_limit")
         self.assertEqual(result.winner, "incomplete")
         self.assertEqual(result.moves, 0)
+
+    def test_policy_stop_matches_near_full_protocol(self):
+        board = Board(9)
+        board.cells = [BLACK] * 81
+        stopped, reason = _apply_project_stop(board)
+        self.assertEqual(reason, "exhausted")
+        self.assertTrue(stopped.is_terminal())
+        self.assertEqual(stopped.consecutive_passes, 2)
+
+    def test_policy_stop_leaves_non_exhausted_position_unchanged(self):
+        board = Board(9)
+        stopped, reason = _apply_project_stop(board)
+        self.assertIsNone(reason)
+        self.assertEqual(stopped.move_number, board.move_number)
+        self.assertFalse(stopped.is_terminal())
 
     def test_value_sampler_returns_completion_metadata(self):
         samples, stats = collect_value_samples(games=0)
