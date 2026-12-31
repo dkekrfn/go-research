@@ -1727,98 +1727,6 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
   font-weight: 600;
 }
 
-/* ============================================================
-   部分分隔条：把长页面切成四个大部分
-   ============================================================ */
-
-.part-divider {
-  padding: 84px 0 56px;
-  position: relative;
-}
-
-.part-divider-inner {
-  max-width: var(--maxw);
-  margin: 0 auto;
-  padding: 0 24px;
-  position: relative;
-}
-
-/* 顶部的细线 + 中央的菱形节点，像书里的分隔符 */
-.part-divider::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 40px;
-  height: 1px;
-  background: linear-gradient(
-    to right,
-    transparent,
-    var(--rule-strong) 18%,
-    var(--rule-strong) 82%,
-    transparent
-  );
-}
-
-.part-divider-inner::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: -5px;
-  width: 9px;
-  height: 9px;
-  transform: translateX(-50%) rotate(45deg);
-  background: var(--paper);
-  border: 1px solid var(--rule-strong);
-}
-
-.part-num {
-  display: inline-block;
-  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
-  font-size: 11.5px;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--accent);
-  margin-bottom: 14px;
-}
-
-.part-title {
-  font-size: 30px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  margin: 0 0 14px;
-  color: var(--ink);
-}
-
-.part-desc {
-  font-size: 15px;
-  line-height: 1.9;
-  color: var(--ink-soft);
-  margin: 0;
-  max-width: 640px;
-}
-
-/* 不同部分给不同的强调色，形成节奏 */
-.part-divider[data-part="II"] .part-num { color: var(--wood); }
-.part-divider[data-part="III"] .part-num { color: var(--lose); }
-
-/* 章节范围标注 */
-.part-range {
-  display: inline-block;
-  font-family: "Noto Sans SC", "PingFang SC", sans-serif;
-  font-size: 11.5px;
-  letter-spacing: 0.08em;
-  color: var(--ink-faint);
-  border: 1px solid var(--rule-strong);
-  padding: 2px 10px;
-  margin-bottom: 14px;
-  margin-left: 12px;
-  vertical-align: 2px;
-}
-
-/* 没有 JS / 关闭动效时不做任何位移 */
-.no-motion .part-divider-inner { opacity: 1; }
-
 /* ---------- 局限 ---------- */
 
 .limits-grid {
@@ -2249,8 +2157,7 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
 .motion-ready .play-side,
 .motion-ready .mcts-formula,
 .motion-ready .tl-body,
-.motion-ready .tl-dot,
-.motion-ready .part-divider-inner {
+.motion-ready .tl-dot {
   will-change: transform, opacity;
 }
 
@@ -2334,11 +2241,6 @@ svg.board-svg { display: block; width: 100%; height: 100%; }
 .section-head h2 {
   color: #f0f4f8;
   text-shadow: 0 0 14px rgba(127, 227, 208, 0.18);
-}
-
-.part-title {
-  color: var(--accent);
-  text-shadow: 0 0 20px rgba(127, 227, 208, 0.28);
 }
 
 /* 章节编号：小号标签，薄荷描边 */
@@ -2448,31 +2350,6 @@ a:hover {
   box-shadow:
     0 0 0 1px rgba(127, 227, 208, 0.22),
     0 8px 24px rgba(0, 0, 0, 0.5);
-}
-
-/* ---------- 分隔牌：横向光线 ---------- */
-.part-divider {
-  position: relative;
-}
-
-.part-divider-inner {
-  position: relative;
-}
-
-.part-divider-inner::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -28px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(127, 227, 208, 0.4), transparent);
-}
-
-.part-num {
-  color: var(--accent);
-  opacity: 0.75;
-  letter-spacing: 0.24em;
 }
 
 /* ---------- 表格：表头微光 ---------- */
@@ -2651,18 +2528,6 @@ code {
   overflow: hidden;
 }
 
-/* 分隔牌：菱形标记改成发光方块 */
-.part-divider-inner::before {
-  content: "";
-  display: block;
-  width: 7px;
-  height: 7px;
-  margin: 0 auto 18px;
-  background: var(--accent);
-  transform: rotate(45deg);
-  box-shadow: 0 0 14px rgba(127, 227, 208, 0.75);
-}
-
 /* 导航：当前项带光点 */
 .nav-links a {
   position: relative;
@@ -2707,7 +2572,6 @@ code {
 
 /* ---------- 第一阶段：体验优先的信息架构 ---------- */
 main { display: flex; flex-direction: column; min-width: 0; }
-main > .part-divider { display: none; }
 main > #howsearch { order: 10; }
 main > #whysearch { order: 20; }
 main > #why-us { order: 25; }
@@ -3397,7 +3261,6 @@ main > .legacy-copy { display:none !important; }
 
 /* Four-act presentation: keep research detail in the report, not in the scroll story. */
 main > .legacy-copy,
-main > .part-divider,
 main > #lab,
 main > #thesis,
 main > #lineage,
@@ -3668,7 +3531,6 @@ main > #technical-report { order: 100; }
 .research-appendix[open]>summary:after{content:"−"}
 .research-appendix>summary small{color:var(--ink-faint);font-size:12px;font-weight:400}
 .research-appendix-content{padding:8px 0 28px}
-.research-appendix-content>.part-divider{margin:34px 0}
 .research-appendix-content>.legacy-copy{margin:24px 0}
 @media(max-width:640px){.research-appendix{padding:0 18px}.research-appendix>summary{align-items:flex-start;flex-direction:column;justify-content:center;gap:4px;padding:14px 0}.research-appendix>summary:after{position:absolute;right:24px}}
 
@@ -3850,7 +3712,6 @@ main > .act-two-block { order: 15; }
 
 /* Simplified research narrative: remove legacy act dividers and stale section numbering. */
 .research-section-intro,
-.part-divider,
 .section-num {
   display: none !important;
 }

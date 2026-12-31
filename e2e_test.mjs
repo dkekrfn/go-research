@@ -518,6 +518,20 @@ const archiveEntry = await page.evaluate(() => ({
   duplicateDivider: !!document.querySelector('.act-divider--four'),
 }));
 check(archiveEntry.open === false, '研究档案默认收起，避免长内容挤占首屏');
+const archiveStructure = await page.evaluate(() => {
+  const ids = ['thesis', 'lineage', 'whysearch', 'lab', 'leaf', 'results', 'limits', 'roadmap', 'changelog', 'refs', 'alphachip'];
+  const nodes = ids.map(id => document.getElementById(id));
+  return {
+    noLegacyParts: document.querySelectorAll('.part-divider').length === 0,
+    allPresent: nodes.every(Boolean),
+    ordered: nodes.slice(0, -1).every((node, index) =>
+      (node.compareDocumentPosition(nodes[index + 1]) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0),
+  };
+});
+check(archiveStructure.noLegacyParts, '研究档案不再残留过时的四部分叙事分隔');
+check(archiveStructure.allPresent && archiveStructure.ordered,
+  '研究档案按研究问题、技术脉络、搜索原理、实验、结果与工程资料顺序组织');
+
 check(archiveEntry.title === '研究问题、实验数据与工程记录' &&
   archiveEntry.action?.includes('打开完整档案') && !archiveEntry.duplicateDivider,
   '研究档案入口常驻可见、信息明确，且不再重复设置大标题分隔区');
@@ -579,7 +593,7 @@ const actVisibility = await page.evaluate(() => {
     const el = document.querySelector(selector);
     return !!el && getComputedStyle(el).display !== 'none';
   };
-  const ordered = ['#thesis','#whysearch','#lab','#leaf','#results','#limits','#roadmap','#changelog','#lineage','#refs','#alphachip']
+  const ordered = ['#thesis','#lineage','#whysearch','#lab','#leaf','#results','#limits','#roadmap','#changelog','#refs','#alphachip']
     .every((selector, index, items) => index === 0 ||
       document.querySelector(items[index - 1]).compareDocumentPosition(document.querySelector(selector)) & Node.DOCUMENT_POSITION_FOLLOWING);
   return {
