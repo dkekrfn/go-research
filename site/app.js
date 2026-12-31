@@ -1,16 +1,26 @@
 
 /* Open the research archive before following navigation links into its collapsed content. */
 document.addEventListener('click', (event) => {
-  const link = event.target.closest('.nav-links a[href^="#"]');
+  const link = event.target.closest('a[href^="#"]');
   if (!link) return;
-  const target = document.querySelector(link.getAttribute('href'));
-  const archive = target?.closest('#research-appendix');
-  if (!archive || archive.open) return;
+  const href = link.getAttribute('href');
+  if (!href || href === '#') return;
+  const target = document.getElementById(decodeURIComponent(href.slice(1)));
+  if (!target) return;
+
+  // Any in-page link (hero CTA, cards, navigation, etc.) must reveal
+  // collapsed disclosure ancestors before scrolling to its destination.
+  const collapsed = [];
+  for (let node = target.parentElement; node; node = node.parentElement) {
+    if (node instanceof HTMLDetailsElement && !node.open) collapsed.push(node);
+  }
+  if (!collapsed.length) return;
+
   event.preventDefault();
-  archive.open = true;
+  collapsed.reverse().forEach((detail) => { detail.open = true; });
   requestAnimationFrame(() => {
     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    history.replaceState(null, '', link.getAttribute('href'));
+    history.replaceState(null, '', href);
     window.dispatchEvent(new Event('resize'));
   });
 });
