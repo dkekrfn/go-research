@@ -2218,9 +2218,16 @@ function initMCTSNarrative() {
     board.dataset.step='0';
     return;
   }
+  // This is a scroll-scrubbed sequence, not a one-shot entrance animation:
+  // moving backwards must restore the earlier MCTS step. ResizeObserver also
+  // catches the story becoming visible when its surrounding <details> opens.
   const onScroll=()=>{if(!raf)raf=requestAnimationFrame(paint);};
   window.addEventListener('scroll',onScroll,{passive:true});
   window.addEventListener('resize',onScroll,{passive:true});
+  if('ResizeObserver' in window){
+    const storyObserver=new ResizeObserver(onScroll);
+    storyObserver.observe(story);
+  }
   paint();
 }
 function initPlayFocus(){
