@@ -39,7 +39,7 @@ python validate_results.py
 | 主胜率 | 9×9、komi 7.5、MCTS 200 模拟；贪心 12 局、随机 6 局 | `experiments.py` 中 `experiment_win_rate` 默认 seed=2026；随机对照显式 seed=2027 |
 | CNN 策略先验 | 12 局自对弈、每局最多 24 个快照、标签搜索 80 模拟、40 模拟对照、留出 2 局 | `collect_policy_samples` 默认 base_seed=3000 |
 | CNN 价值网络 | 8 局自对弈、每局最多 16 个快照、40 模拟、留出 1 局 | `collect_value_samples` 默认 base_seed=6000 |
-| 特征级 SNR | 40 盘独立随机对局各抽取 1 个局面；每局面 8 条 rollout 轨迹、重复测量 | `experiment_feature_snr.py` 中各采样函数的 seed 默认值；总配置写入 `data_parts/_part_featuresnr.json` |
+| 特征级 SNR | 40 条独立随机自对弈轨迹（每条最多 300 手）各抽取 1 个局面；每局面 8 条 rollout 轨迹、重复测量 | `experiment_feature_snr.py` 中各采样函数的 seed 默认值；总配置写入 `data_parts/_part_featuresnr.json` |
 
 以上种子是脚本中的默认/显式种子入口。历史数据文件没有为每个子实验单独序列化完整 seed manifest，因此不能仅凭 `data.json` 证明每个历史随机流；严谨复现应同时固定 Git 提交、Python 版本和脚本参数。后续实验建议将每个 seed 与运行环境一并写入对应结果 JSON 的 `config` 或 `meta` 字段。
 
