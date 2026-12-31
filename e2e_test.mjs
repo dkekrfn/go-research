@@ -623,11 +623,11 @@ check(await page.locator('#thesis').isVisible(), '点击研究导航会自动展
 
 const disclosureState = await page.evaluate(() => ({
   candidateClosed: !document.querySelector('.mcts-demo-disclosure')?.open,
-  explanationClosed: !document.querySelector('.mcts-explanation-disclosure')?.open,
+  explanationOpen: !!document.querySelector('.mcts-explanation-disclosure')?.open,
   actTwoVisible: !!document.querySelector('.act-two-block') && !!document.querySelector('.act-two-heading') && getComputedStyle(document.querySelector('.act-two-block')).display !== 'none',
 }));
 check(disclosureState.candidateClosed, '实时候选演示默认收起');
-check(disclosureState.explanationClosed, '算法详解默认收起');
+check(disclosureState.explanationOpen, '算法详解默认展开');
 check(disclosureState.actTwoVisible, '系统能力区直接展示');
 const appendixCanvasVisible = await page.locator('#chart-snr').evaluate(el => el.getBoundingClientRect().width > 0);
 check(appendixCanvasVisible, '研究内容默认展开后图表获得可见绘图区');
