@@ -116,6 +116,13 @@ class TestBasicRules(unittest.TestCase):
             b.cells[b.idx(*point)] = WHITE
         b.to_play = BLACK
         b._analysis = None
+        # 测试通过直接写 cells 构造局面，必须同步重建 Zobrist hash/history；
+        # 否则后续重复局面断言可能只是碰巧命中错误的初始哈希。
+        b.hash = 0
+        for i, color in enumerate(b.cells):
+            if color != EMPTY:
+                b.hash ^= b._zobrist[i][color - 1]
+        b.history = {b._position_key()}
 
         capture_point = b.idx(4, 5)
         recapture_point = b.idx(4, 4)
@@ -130,6 +137,13 @@ class TestBasicRules(unittest.TestCase):
         # 一手合法的其他着法后，简单劫禁点解除。
         after_elsewhere = after_capture.play((0, 0))
         self.assertIsNone(after_elsewhere.ko_point)
+
+        # Python 规则内核采用 situational superko（局面 + 下一手行棋方）。
+        # 双方各停一手后，简单劫点虽已解除，但立即回提会重现原局面，
+        # 因此仍应被重复局面规则禁止。
+        after_two_passes = after_capture.play(None).play(None)
+        self.assertIsNone(after_two_passes.ko_point)
+        self.assertFalse(after_two_passes.is_legal(recapture_point))
 
     def test_pass_increments_counter(self):
         b2 = self.b.play(None)

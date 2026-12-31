@@ -123,6 +123,26 @@ check(koInvariant.koPoint === koInvariant.expectedKoPoint, 'koPoint 指向被提
 check(!koInvariant.immediateRecaptureLegal, '禁止立即回提');
 check(koInvariant.koClearedAfterOtherMove, '其他着法后简单劫禁点解除');
 
+const superkoInvariant = await page.evaluate(async () => {
+  const { GoBoard, BLACK, WHITE } = await import('./go.js');
+  const board = new GoBoard(9);
+  const idx = (r, c) => board.idx(r, c);
+  for (const [r, c] of [[3, 4], [5, 4], [4, 3]]) board.cells[idx(r, c)] = BLACK;
+  board.cells[idx(4, 4)] = WHITE;
+  for (const [r, c] of [[3, 5], [5, 5], [4, 6]]) board.cells[idx(r, c)] = WHITE;
+  board.toPlay = BLACK;
+  // The manually constructed initial position is the first recorded situation.
+  board.history = new Set([board._positionKey()]);
+  const afterCapture = board.play(idx(4, 5));
+  const afterTwoPasses = afterCapture.play(-1).play(-1);
+  return {
+    simpleKoCleared: afterTwoPasses.koPoint === -1,
+    repeatedPositionRejected: !afterTwoPasses.isLegal(idx(4, 4)),
+  };
+});
+check(superkoInvariant.simpleKoCleared, '双方停一手后简单劫禁点解除');
+check(superkoInvariant.repeatedPositionRejected, 'situational superko 仍禁止重现原局面');
+
 // --- 1. 遮罩层初始必须真正隐藏 ---
 console.log('[1] 遮罩层');
 const overlayInit = await page.evaluate(() => {
