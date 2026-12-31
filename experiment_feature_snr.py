@@ -301,14 +301,15 @@ def run(
                 {"values": [v for rep in reps for v in rep["per_pos_values"][pos_i]]}
                 for pos_i in range(len(positions))
             ]
+            pooled_stats = _snr_from_values(pooled)
             cluster_ci = cluster_bootstrap_snr(
                 pooled, game_ids, seed=seed + rlen + fi * 10000, n_bootstrap=1000
             )
             entry["features"][name] = {
-                "snr": round(m, 4),
+                "snr": pooled_stats["snr"],
                 "snr_sd": round(sd, 4),
-                "sigma_mu": round(sum(r["sigma_mu"] for r in reps) / len(reps), 4),
-                "sigma_within": round(sum(r["sigma_within"] for r in reps) / len(reps), 4),
+                "sigma_mu": pooled_stats["sigma_mu"],
+                "sigma_within": pooled_stats["sigma_within"],
                 "cluster_ci95_lower": cluster_ci["ci95_lower"],
                 "cluster_ci95_upper": cluster_ci["ci95_upper"],
                 "independent_clusters": len(set(game_ids)),
