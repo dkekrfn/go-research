@@ -58,9 +58,9 @@ class GameResult:
     white_score: float
     moves: int
     seconds: float
-    move_log: list = field(default_factory=list)
     completed: bool
     termination_reason: str
+    move_log: list = field(default_factory=list)
 
 
 def play_game(
