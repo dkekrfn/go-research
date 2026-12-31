@@ -552,6 +552,10 @@ const actVisibility = await page.evaluate(() => {
       .every(selector => !!document.querySelector(selector)?.closest('#research-appendix')),
     researchOrderValid: ordered,
     conclusionAfterArchive: document.querySelector('#research-appendix').compareDocumentPosition(document.querySelector('#takeaway')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    deepDivesCollapsed: [...document.querySelectorAll('.archive-deep-dive')].length === 2 &&
+      [...document.querySelectorAll('.archive-deep-dive')].every(el => !el.open),
+    deepDiveContentRetained: document.querySelectorAll('#lineage .timeline > .tl-item').length >= 8 &&
+      document.querySelector('#alphachip .case-h3')?.textContent.includes('形式化对照'),
     reportPdf: document.querySelector('#technical-report a[download]')?.getAttribute('href') || '',
     navLabels: [...document.querySelectorAll('.nav-links a[href^="#"]')].map(a => a.textContent.trim()),
     navTargetsVisible: [...document.querySelectorAll('.nav-links a[href^="#"]')].every(a => {
@@ -563,6 +567,7 @@ const actVisibility = await page.evaluate(() => {
 check(actVisibility.legacyDividersRemoved, '旧四幕分隔与过时章节编号已从主阅读层移除');
 check(actVisibility.systemCapabilitiesVisible, '系统能力区仍然可见');
 check(actVisibility.researchOrderValid && actVisibility.conclusionAfterArchive, '研究问题、实验、档案与总结按新阅读顺序排列');
+check(actVisibility.deepDivesCollapsed && actVisibility.deepDiveContentRetained, '技术时间线与 AlphaChip 长案例默认折叠但完整保留');
 check(JSON.stringify(actVisibility.navLabels) === JSON.stringify(['项目概览','决策机制','交互演示','研究实验','工程与报告','结论与应用']), '主导航精简为六个项目阅读入口');
 check(actVisibility.report, '页面末尾完整报告入口可见');
 check(await page.locator('#data-version-note').isVisible(), 'CNN 与特征 SNR 本轮重跑口径说明可见');
