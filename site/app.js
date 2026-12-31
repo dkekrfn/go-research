@@ -1565,7 +1565,7 @@ function fillNeuralResults(data) {
         <div class="ws-card">
           <span class="ws-label">留出局 top1 一致率</span>
           <span class="ws-value">${pct(h.holdout_top1_agreement)}</span>
-          <span class="ws-note">按整局留出，${h.test_positions || 0} 个未见局面；交叉熵 ${num(h.holdout_cross_entropy, 3)}</span>
+          <span class="ws-note">按整局留出，${h.test_positions || 0} 个未见局面；旧版交叉熵公式不完整，指标已撤下</span>
         </div>
         <div class="ws-card">
           <span class="ws-label">搜索效率 · 与 200 模拟参考的 top1 吻合</span>
@@ -1579,9 +1579,6 @@ function fillNeuralResults(data) {
     const train = p.train || {}, holdout = train.holdout || {};
     const initial = Number(train.initial_loss) || 0;
     const final = Number(train.final_loss) || 0;
-    const uniformCE = Number(holdout.uniform_baseline_ce) || 0;
-    const cnnCE = Number(holdout.holdout_cross_entropy) || 0;
-    const maxCE = Math.max(uniformCE, cnnCE, 0.001);
     html += `
       <section class="nn-story nn-story--policy" aria-label="策略网络实验过程">
         <div class="nn-story-heading"><span class="nn-story-kicker">Q4 / POLICY PRIOR</span><h3>策略网络：从棋局样本到搜索先验</h3>
@@ -1600,13 +1597,9 @@ function fillNeuralResults(data) {
             <small>${final > initial ? '训练损失略升，未呈现下降' : '训练损失下降'}；不应仅凭训练损失判断泛化</small>
           </div>
           <div class="nn-evidence">
-            <span class="nn-evidence-label">整局留出交叉熵</span>
-            <strong>${uniformCE.toFixed(3)} <span>→</span> ${cnnCE.toFixed(3)}</strong>
-            <div class="nn-compare-bars">
-              <div><small>均匀基线</small><i><b style="width:${(uniformCE/maxCE*100).toFixed(1)}%"></b></i></div>
-              <div><small>CNN</small><i><b style="width:${(cnnCE/maxCE*100).toFixed(1)}%"></b></i></div>
-            </div>
-            <small>越低越好；仅 2 局留出、48 个局面</small>
+            <span class="nn-evidence-label">留出交叉熵</span>
+            <strong>暂不报告</strong>
+            <small>旧版公式只计算目标分布最大项；完整分布交叉熵已修正，待重跑</small>
           </div>
           <div class="nn-evidence">
             <span class="nn-evidence-label">留出局 Top-1 一致率</span>
@@ -1614,7 +1607,7 @@ function fillNeuralResults(data) {
             <small>48 个未见局面中，模型首选与参考首选一致的比例</small>
           </div>
         </div>
-        <p class="nn-story-verdict"><b>读数：</b>留出交叉熵比均匀基线略低，但 Top-1 一致率只有 ${pct(holdout.holdout_top1_agreement)}；40 次模拟下完成对局为 ${p.match?.cnn_wins || 0}/${p.match?.completed_games ?? p.match?.games ?? 0}；样本量小，不能据此宣称稳定棋力提升。</p>
+        <p class="nn-story-verdict"><b>读数：</b>交叉熵指标因旧公式不完整暂不报告；Top-1 一致率只有 ${pct(holdout.holdout_top1_agreement)}；40 次模拟下完成对局为 ${p.match?.cnn_wins || 0}/${p.match?.completed_games ?? p.match?.games ?? 0}；样本量小，不能据此宣称稳定棋力提升。</p>
       </section>`;
   }
 
@@ -2004,12 +1997,10 @@ function fillThesisCards(data) {
       `【本轮重跑数据；胜率仅按完成对局计算】用 ${pp.config.train_games} 局自对弈的 MCTS 访问分布当标签，训练零依赖小型 CNN 策略网络，` +
         `把输出接进 PUCT 的先验项 P(a)。固定 ${m.simulations} 次模拟、请求 ${m.games} 局（完成 ${completed} 局，黑白各半）：` +
         `CNN 先验 <strong>${m.cnn_wins}/${completed} = ${pct(m.win_rate)}</strong>` +
-        `（Clopper–Pearson 95% 置信区间下限 ${pct(m.ci95_lower)}）。` +
-        `留出 ${h.test_games} 整局的交叉熵 ${num(h.holdout_cross_entropy, 3)}，` +
-        `略优于均匀先验基线 ${num(h.uniform_baseline_ce, 3)}。<br><br>` +
+        `（Clopper–Pearson 95% 置信区间下限 ${pct(m.ci95_lower)}）。<br><br>` +
         `机制上，根节点有效分支从 ${num(eff.uniform, 1)} 收敛到 ${num(eff.cnn_prior, 1)}，` +
-        `先验确实让搜索更聚焦；但置信区间下限低于 50%，` +
-        `<strong>现有样本不足以判断稳定棋力增益</strong>。`,
+        `但与 200 次模拟参考分布的 Top-1 一致率两组均为 0，CNN 的 L1 距离反而更高。` +
+        `旧版留出交叉熵因计算公式不完整已撤下，修正公式尚未重跑；<strong>现有样本不足以判断稳定棋力增益</strong>。`,
     );
   }
 
