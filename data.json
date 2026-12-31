@@ -1236,7 +1236,6 @@
         "test_games": 2,
         "test_positions": 48,
         "cross_entropy_status": "withdrawn: previous implementation computed argmax-only negative log probability, not full soft-label cross entropy",
-        "holdout_top1_agreement": 0.0625,
         "holdout_top1_agreement": 0.0625
       }
     },
