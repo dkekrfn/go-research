@@ -128,9 +128,12 @@ def collect_policy_samples(
         engine = MCTSEngine(simulations=sims, max_rollout_moves=ROLLOUT_MAIN, seed=base_seed + g)
         board = Board(BOARD_SIZE)
         records = []
+        termination_reason = None
 
         for step in range(200):
-            if board.is_terminal() or board.is_exhausted():
+            board, stop_reason = _apply_project_stop(board)
+            if stop_reason:
+                termination_reason = stop_reason
                 break
             _, root = engine.search(board)
             visits = {m: c.visits for m, c in root.children.items()}
