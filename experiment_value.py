@@ -41,6 +41,7 @@ from go_board import BLACK, WHITE, Board
 from mcts import MCTSEngine, evaluate, evaluate_for, rollout_board
 from pretrain import _snr_from_values
 from experiments import BOARD_SIZE, KOMI, ROLLOUT_MAIN, play_game
+from run_metadata import build_run_metadata
 
 
 TRAIN_GAMES = 8
@@ -315,7 +316,32 @@ def main():
             "lr": LR,
             "cnn": "3x9x9 -> conv3x3(8,tanh) -> 1x1(1) -> global-avg -> tanh",
             "label": "终局净胜目归一化到 [-1,1]，从局面行棋方视角；同局快照共享标签",
+            "seed_manifest": {
+                "self_play_base_seed": 6000,
+                "training_and_shuffle_seed": 42,
+                "match_base_seed": 7000,
+                "snr_position_seed": 8888,
+                "snr_rollout_seed": 555,
+            },
         },
+        "run_metadata": build_run_metadata(
+            seed_manifest={
+                "self_play_base_seed": 6000,
+                "training_and_shuffle_seed": 42,
+                "match_base_seed": 7000,
+                "snr_position_seed": 8888,
+                "snr_rollout_seed": 555,
+            },
+            parameters={
+                "train_games": TRAIN_GAMES,
+                "snapshots_per_game": SNAPSHOTS_PER_GAME,
+                "match_games": MATCH_GAMES,
+                "snr_positions": SNR_POSITIONS,
+                "snr_rollouts_per_position": SNR_ROLLOUTS_PER,
+                "epochs": EPOCHS,
+                "learning_rate": LR,
+            },
+        ),
         "train": {
             "samples": len(samples),
             "independent_games": len({sample[2] for sample in samples}) - 1,
