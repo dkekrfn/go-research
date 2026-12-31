@@ -58,7 +58,7 @@ FEATURE_NAMES = ["territory", "liberty", "center"]
 
 def sample_positions(n: int, size: int, seed: int) -> list[Board]:
     """
-    采样测试局面：每盘独立随机对局只抽取一个快照。
+    采样测试局面：每条独立随机自对弈轨迹只抽取一个快照。
 
     SNR 的组间项是不同原局面叶子均值的离散程度。若同一随机对局贡献
     多个相邻快照，这些局面会共享大量历史状态，不能把它们当作 n 个
