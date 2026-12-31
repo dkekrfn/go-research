@@ -141,6 +141,7 @@ def feature_snr(
     rollouts_per: int = 8,
     seed: int = 555,
     game_ids: list[int] | None = None,
+    return_samples: bool = False,
 ) -> dict:
     """
     测单个特征的 SNR。
@@ -166,6 +167,8 @@ def feature_snr(
         stats["cluster_bootstrap_95"] = cluster_bootstrap_snr(
             per_pos, game_ids, seed=seed + 991, n_bootstrap=1000
         )
+    if return_samples:
+        stats["per_pos_values"] = [p["values"] for p in per_pos]
     return stats
 
 
@@ -296,16 +299,23 @@ def run(
             for rep in range(n_repeat):
                 reps.append(feature_snr(
                     positions, fi, rlen, rollouts_per, seed=seed + rlen + rep * 1000,
-                    game_ids=game_ids))
+                    game_ids=game_ids, return_samples=True))
             m = sum(r["snr"] for r in reps) / len(reps)
             sd = (sum((r["snr"] - m) ** 2 for r in reps) / len(reps)) ** 0.5
+            pooled = [
+                {"values": [v for rep in reps for v in rep["per_pos_values"][pos_i]]}
+                for pos_i in range(len(positions))
+            ]
+            cluster_ci = cluster_bootstrap_snr(
+                pooled, game_ids, seed=seed + rlen + fi * 10000, n_bootstrap=1000
+            )
             entry["features"][name] = {
                 "snr": round(m, 4),
                 "snr_sd": round(sd, 4),
                 "sigma_mu": round(sum(r["sigma_mu"] for r in reps) / len(reps), 4),
                 "sigma_within": round(sum(r["sigma_within"] for r in reps) / len(reps), 4),
-                "cluster_ci95_lower": round(sum(r["cluster_bootstrap_95"]["ci95_lower"] for r in reps) / len(reps), 4),
-                "cluster_ci95_upper": round(sum(r["cluster_bootstrap_95"]["ci95_upper"] for r in reps) / len(reps), 4),
+                "cluster_ci95_lower": cluster_ci["ci95_lower"],
+                "cluster_ci95_upper": cluster_ci["ci95_upper"],
                 "independent_clusters": len(set(game_ids)),
             }
 
