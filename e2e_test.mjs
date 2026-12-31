@@ -596,20 +596,27 @@ await page.waitForFunction(() => document.querySelector('.mcts-demo-disclosure')
 check(!(await page.locator('.mcts-demo-disclosure').evaluate(el => el.open)), '再次键盘激活可收起实时候选演示');
 await page.locator('.mcts-explanation-disclosure > summary').click();
 check(!(await page.locator('.mcts-explanation-disclosure').evaluate(el => el.open)), '再次点击可收起算法详解');
-check(await page.locator('#why-us .value-grid--four').isVisible(), '系统能力区四项能力无需点击即可看见');
+check(await page.locator('#why-us .value-grid .value-card').count() === 3 &&
+  await page.locator('#why-us').isVisible(), '系统交付区聚焦可运行、可观察、可验证三项能力');
 
 
 const presentationData = await page.evaluate(() => {
-  const canvas = document.getElementById('chart-takeaway-scaling');
+  const canvas = document.getElementById('chart-scaling');
   const chart = canvas && window.Chart?.getChart?.(canvas);
   return {
     chart: !!chart && chart.data.datasets.some(ds => ds.data?.length === 4),
     visible: !!canvas && canvas.getBoundingClientRect().width > 0,
+    duplicateChartRemoved: !document.getElementById('chart-takeaway-scaling') && !document.querySelector('.takeaway-data'),
+    repeatedFaqRemoved: !document.querySelector('.takeaway-faq'),
+    applicationHeading: document.querySelector('#takeaway h2')?.textContent.trim(),
     lines: document.querySelectorAll('.hero-opening-grid path').length,
     lineAnimation: getComputedStyle(document.querySelector('.hero-opening-grid path'))?.animationName || 'none',
   };
 });
-check(presentationData.chart && presentationData.visible, '研究总结保留真实算力曲线且画布可见');
+check(presentationData.chart && presentationData.visible, '实验结果区保留唯一的真实算力曲线且画布可见');
+check(presentationData.duplicateChartRemoved && presentationData.repeatedFaqRemoved &&
+  presentationData.applicationHeading === '潜在应用场景与迁移边界',
+  '应用区不再重复展示算力曲线与基础 FAQ，并明确迁移场景不是已部署成果');
 check(presentationData.lines === 18 && presentationData.lineAnimation === 'hero-grid-line',
   `序幕包含 18 条中心向外显现的网格线（${presentationData.lines}）`);
 
