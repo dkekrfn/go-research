@@ -80,10 +80,18 @@ def main():
 
     for section, wins_key in (("policy_prior", "cnn_wins"), ("value_net", "value_net_wins")):
         row = root_data[section]["match"]
+        completed = completed_count(row)
+        require(0 <= completed <= row["games"],
+                f"{section} 完成局数不超过请求局数")
         require(len(row.get("detail", [])) == row["games"],
-                f"{section} 明细局数与 games={row['games']} 一致")
-        require(close(row["win_rate"], row[wins_key] / row["games"]),
-                f"{section} 胜率与 {row[wins_key]}/{row['games']} 一致")
+                f"{section} 明细局数与请求局数={row['games']} 一致")
+        if row.get("detail") and "completed" in row["detail"][0]:
+            observed = sum(1 for game in row["detail"] if game.get("completed"))
+            require(observed == completed,
+                    f"{section} 明细中的完成局数与汇总一致")
+        expected_rate = row[wins_key] / completed if completed else 0.0
+        require(close(row["win_rate"], expected_rate),
+                f"{section} 胜率与 {row[wins_key]}/{completed} 完成局一致")
 
     # 报告为人工撰写的解释文本；若数据更新，CI 会要求同步审阅并更新这些数字。
     required_report_values = [
