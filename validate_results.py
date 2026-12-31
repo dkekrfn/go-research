@@ -129,7 +129,9 @@ def main():
         require(value in report, f"技术报告包含最新关键结果：{value}")
 
     # 主实验元数据在根层；独立实验元数据嵌套在各自结果对象中。
-    metadata_locations = [("main", root_data.get("run_metadata"))]
+    metadata_locations = []
+    if "run_metadata" in root_data:
+        metadata_locations.append(("main", root_data["run_metadata"]))
     for section in ("feature_snr", "policy_prior", "value_net"):
         payload = root_data.get(section)
         if isinstance(payload, dict) and "run_metadata" in payload:
