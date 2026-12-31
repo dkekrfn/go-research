@@ -174,6 +174,18 @@ check(boundsInvariant.invalidPlayThrows, '除 -1 外的负数 play 抛出范围�
 check(boundsInvariant.invalidCoordinateThrows, '越界坐标抛出范围错误');
 check(boundsInvariant.passStillWorks, '-1 仍代表 pass');
 
+// --- 0.2 Hero preview must not imply a live AI search ---
+console.log('[0.2] Hero 预览口径');
+const heroPreviewCopy = await page.evaluate(() => ({
+  heading: document.querySelector('.hero-preview-heading')?.textContent || '',
+  foot: document.querySelector('.hero-preview-foot')?.textContent || '',
+  label: document.querySelector('#hero-preview-board')?.getAttribute('aria-label') || '',
+}));
+check(heroPreviewCopy.heading.includes('随机落子演示') && heroPreviewCopy.heading.includes('非 AI 搜索'),
+  'Hero 标题明确说明是随机落子而非 AI 搜索');
+check(heroPreviewCopy.foot.includes('不运行 MCTS'), 'Hero 说明明确标注预览不运行 MCTS');
+check(heroPreviewCopy.label.includes('不代表 AI 搜索结果'), 'Hero 棋盘无障碍标签不误导为 AI 搜索');
+
 // --- 1. 遮罩层初始必须真正隐藏 ---
 console.log('[1] 遮罩层');
 const overlayInit = await page.evaluate(() => {
