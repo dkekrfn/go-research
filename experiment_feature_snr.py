@@ -140,7 +140,6 @@ def feature_snr(
     rollout_len: int,
     rollouts_per: int = 8,
     seed: int = 555,
-    game_ids: list[int] | None = None,
     return_samples: bool = False,
 ) -> dict:
     """
@@ -163,10 +162,6 @@ def feature_snr(
         per_pos.append({"values": vals})
 
     stats = _snr_from_values(per_pos)
-    if game_ids is not None:
-        stats["cluster_bootstrap_95"] = cluster_bootstrap_snr(
-            per_pos, game_ids, seed=seed + 991, n_bootstrap=1000
-        )
     if return_samples:
         stats["per_pos_values"] = [p["values"] for p in per_pos]
     return stats
@@ -299,7 +294,7 @@ def run(
             for rep in range(n_repeat):
                 reps.append(feature_snr(
                     positions, fi, rlen, rollouts_per, seed=seed + rlen + rep * 1000,
-                    game_ids=game_ids, return_samples=True))
+                    return_samples=True))
             m = sum(r["snr"] for r in reps) / len(reps)
             sd = (sum((r["snr"] - m) ** 2 for r in reps) / len(reps)) ** 0.5
             pooled = [
