@@ -3952,3 +3952,68 @@ main > .act-two-block { order: 15; }
 @media(prefers-reduced-motion:reduce) {
   .research-appendix-action span { transition:none; }
 }
+
+
+/* Research archive directory: a short, ordered route through the evidence. */
+.archive-index {
+  margin: 0 auto clamp(28px,4vw,48px);
+  padding: 22px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 12px;
+  background: rgba(255,255,255,.018);
+}
+.archive-index-head { margin-bottom: 16px; }
+.archive-index-kicker {
+  display:block;
+  margin-bottom:6px;
+  color:var(--accent);
+  font-size:10px;
+  font-weight:750;
+  letter-spacing:.14em;
+}
+.archive-index-head strong { display:block; color:var(--ink); font-size:18px; }
+.archive-index-head p { margin:5px 0 0; color:var(--ink-soft); font-size:13px; }
+.archive-index-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+}
+.archive-index-grid a {
+  display:flex;
+  min-width:0;
+  flex-direction:column;
+  gap:5px;
+  padding:14px;
+  border:1px solid var(--rule);
+  border-radius:8px;
+  color:inherit;
+  text-decoration:none;
+  background:rgba(255,255,255,.018);
+  transition:border-color .18s ease,background .18s ease,transform .18s ease;
+}
+.archive-index-grid a:hover {
+  border-color:rgba(127,227,208,.42);
+  background:rgba(127,227,208,.045);
+  transform:translateY(-2px);
+}
+.archive-index-grid a span { color:var(--accent); font-size:9px; font-weight:750; letter-spacing:.1em; }
+.archive-index-grid a strong { color:var(--ink); font-size:14px; }
+.archive-index-grid a small { color:var(--ink-soft); font-size:11px; line-height:1.55; }
+.archive-history-label {
+  margin:34px 0 10px;
+  padding-top:18px;
+  border-top:1px solid var(--rule);
+  color:var(--ink-faint);
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.08em;
+}
+.legacy-copy { margin:0; }
+.legacy-copy > summary { color:var(--ink-soft); font-size:13px; }
+@media(max-width:760px) {
+  .archive-index { padding:16px; }
+  .archive-index-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:480px) {
+  .archive-index-grid { grid-template-columns:1fr; }
+}
