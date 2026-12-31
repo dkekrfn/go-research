@@ -593,7 +593,7 @@ const actVisibility = await page.evaluate(() => {
     const el = document.querySelector(selector);
     return !!el && getComputedStyle(el).display !== 'none';
   };
-  const ordered = ['#thesis','#whysearch','#lab','#leaf','#results','#limits','#roadmap','#changelog','#lineage','#refs','#alphachip']
+  const ordered = ['#thesis','#lineage','#whysearch','#lab','#leaf','#results','#limits','#roadmap','#changelog','#refs','#alphachip']
     .every((selector, index, items) => index === 0 ||
       document.querySelector(items[index - 1]).compareDocumentPosition(document.querySelector(selector)) & Node.DOCUMENT_POSITION_FOLLOWING);
   return {
