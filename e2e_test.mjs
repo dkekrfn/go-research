@@ -653,8 +653,17 @@ const mobileState = await mobilePage.evaluate(() => {
       const r = child.getBoundingClientRect();
       return r.right > width + 1 || r.left < -1;
     }))
+    .filter(x => {
+      let p = x.el.parentElement;
+      while (p && p !== document.body) {
+        const overflow = getComputedStyle(p).overflowX;
+        if (['auto','scroll','hidden','clip'].includes(overflow)) return false;
+        p = p.parentElement;
+      }
+      return true;
+    })
     .sort((a,b) => Math.max(b.right-width, -b.left)-Math.max(a.right-width, -a.left))
-    .slice(0, 12);
+    .slice(0, 20);
   return {
     pin: getComputedStyle(document.querySelector('.mcts-story-pin')).position,
     overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -672,7 +681,7 @@ const mobileState = await mobilePage.evaluate(() => {
   };
 });
 check(mobileState.pin !== 'sticky', `手机端关闭 pin（position:${mobileState.pin}）`);
-check(!mobileState.overflow, `手机端页面无横向溢出（scroll ${mobileState.scrollWidth}/${mobileState.clientWidth}; offenders ${JSON.stringify(mobileState.offenders)}）`);
+check(!mobileState.overflow, `手机端页面无横向溢出（scroll ${mobileState.scrollWidth}/${mobileState.clientWidth}; body ${JSON.stringify(mobileState.bodyChildren)}; offenders ${JSON.stringify(mobileState.offenders)}）`);
 await mobilePage.close();
 
 // Reduced motion: sticky and long animations are disabled.
