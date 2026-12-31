@@ -510,6 +510,18 @@ for (const c of chartStatus) {
 const scalingChart = chartStatus.find((c) => c.id === 'chart-scaling');
 check(scalingChart?.hasChart === true, '算力-胜率曲线（chart-scaling）数据已装载');
 
+// Research archive starts closed but remains a clearly labeled, compact entry.
+const archiveEntry = await page.evaluate(() => ({
+  open: document.querySelector('#research-appendix')?.open,
+  title: document.querySelector('#research-appendix > summary .research-appendix-title')?.textContent.trim(),
+  action: document.querySelector('#research-appendix > summary .research-appendix-action')?.textContent.trim(),
+  duplicateDivider: !!document.querySelector('.act-divider--four'),
+}));
+check(archiveEntry.open === false, '研究档案默认收起，避免长内容挤占首屏');
+check(archiveEntry.title === '研究问题、实验数据与工程记录' &&
+  archiveEntry.action?.includes('打开完整档案') && !archiveEntry.duplicateDivider,
+  '研究档案入口常驻可见、信息明确，且不再重复设置大标题分隔区');
+
 // --- 6b. 动态填写的结论不能停在占位符上 ---
 // 第 06 节结尾那段"手工权重站不站得住"是数据驱动的，
 // 如果 deep_label_stability 没进 data.json，它会永远停在"正在从实验数据生成…"
@@ -533,7 +545,7 @@ check(experimentState === 'ready', `实验数据完成加载（状态：${experi
 const labDetails = await page.locator('#lab-random-detail').textContent();
 check(!!labDetails && !labDetails.includes('等待实验数据'), `实验对比卡片不再停留在占位文案（${labDetails?.trim()}）`);
 
-// Research showcase: substantive chapters are visible by default, not buried in a collapsed appendix.
+// Research showcase: chapters remain in a clearly labeled archive, collapsed until requested.
 const actVisibility = await page.evaluate(() => {
   const visible = (selector) => {
     const el = document.querySelector(selector);
@@ -558,10 +570,8 @@ const actVisibility = await page.evaluate(() => {
       document.querySelector('#alphachip .case-h3')?.textContent.includes('芯片布局'),
     reportPdf: document.querySelector('#technical-report a[download]')?.getAttribute('href') || '',
     navLabels: [...document.querySelectorAll('.nav-links a[href^="#"]')].map(a => a.textContent.trim()),
-    navTargetsVisible: [...document.querySelectorAll('.nav-links a[href^="#"]')].every(a => {
-      const target = document.querySelector(a.getAttribute('href'));
-      return !!target && !target.closest('details:not([open])');
-    }),
+    navTargetsPresent: [...document.querySelectorAll('.nav-links a[href^="#"]')].every(a =>
+      !!document.querySelector(a.getAttribute('href'))),
   };
 });
 check(actVisibility.legacyDividersRemoved, '旧四幕分隔与过时章节编号已从主阅读层移除');
@@ -570,11 +580,18 @@ check(actVisibility.researchOrderValid && actVisibility.conclusionAfterArchive, 
 check(actVisibility.deepDivesCollapsed && actVisibility.deepDiveContentRetained, '技术时间线与 AlphaChip 长案例默认折叠但完整保留');
 check(JSON.stringify(actVisibility.navLabels) === JSON.stringify(['项目概览','决策机制','交互演示','研究实验','工程与报告','结论与应用']), '主导航精简为六个项目阅读入口');
 check(actVisibility.report, '页面末尾完整报告入口可见');
-check(await page.locator('#data-version-note').isVisible(), 'CNN 与特征 SNR 本轮重跑口径说明可见');
+await page.locator('#research-appendix').evaluate(el => { el.open = true; });
+check(await page.locator('#data-version-note').isVisible(), '展开研究档案后 CNN 与特征 SNR 本轮重跑口径说明可见');
 check((await page.locator('#thesis').textContent()).includes('本轮已重跑'), 'Q4/Q5 状态明确标注本轮已重跑');
-check(actVisibility.navTargetsVisible, '主导航所有章节入口均指向可见内容');
-check(actVisibility.appendixOpen && actVisibility.researchContained, '研究问题、实验和工程章节默认展开且保留在研究内容区');
+check(actVisibility.navTargetsPresent, '主导航所有章节入口均有对应内容目标');
+check(!actVisibility.appendixOpen && actVisibility.researchContained, '研究内容默认收起但完整保留在档案入口内');
 check(actVisibility.reportPdf.endsWith('reports/go-research-technical-report.pdf'), '完整 PDF 下载入口指向报告文件');
+
+// Navigation into a collapsed archive must reveal it before scrolling to the target.
+await page.locator('#research-appendix').evaluate(el => { el.open = false; });
+await page.locator('.nav-links a[href="#thesis"]').click();
+await page.waitForFunction(() => document.querySelector('#research-appendix')?.open === true);
+check(await page.locator('#thesis').isVisible(), '点击研究导航会自动展开档案并定位到研究问题');
 
 const disclosureState = await page.evaluate(() => ({
   candidateClosed: !document.querySelector('.mcts-demo-disclosure')?.open,
@@ -596,20 +613,27 @@ await page.waitForFunction(() => document.querySelector('.mcts-demo-disclosure')
 check(!(await page.locator('.mcts-demo-disclosure').evaluate(el => el.open)), '再次键盘激活可收起实时候选演示');
 await page.locator('.mcts-explanation-disclosure > summary').click();
 check(!(await page.locator('.mcts-explanation-disclosure').evaluate(el => el.open)), '再次点击可收起算法详解');
-check(await page.locator('#why-us .value-grid--four').isVisible(), '系统能力区四项能力无需点击即可看见');
+check(await page.locator('#why-us .value-grid .value-card').count() === 3 &&
+  await page.locator('#why-us').isVisible(), '系统交付区聚焦可运行、可观察、可验证三项能力');
 
 
 const presentationData = await page.evaluate(() => {
-  const canvas = document.getElementById('chart-takeaway-scaling');
+  const canvas = document.getElementById('chart-scaling');
   const chart = canvas && window.Chart?.getChart?.(canvas);
   return {
     chart: !!chart && chart.data.datasets.some(ds => ds.data?.length === 4),
     visible: !!canvas && canvas.getBoundingClientRect().width > 0,
+    duplicateChartRemoved: !document.getElementById('chart-takeaway-scaling') && !document.querySelector('.takeaway-data'),
+    repeatedFaqRemoved: !document.querySelector('.takeaway-faq'),
+    applicationHeading: document.querySelector('#takeaway h2')?.textContent.trim(),
     lines: document.querySelectorAll('.hero-opening-grid path').length,
     lineAnimation: getComputedStyle(document.querySelector('.hero-opening-grid path'))?.animationName || 'none',
   };
 });
-check(presentationData.chart && presentationData.visible, '研究总结保留真实算力曲线且画布可见');
+check(presentationData.chart && presentationData.visible, '实验结果区保留唯一的真实算力曲线且画布可见');
+check(presentationData.duplicateChartRemoved && presentationData.repeatedFaqRemoved &&
+  presentationData.applicationHeading === '潜在应用场景与迁移边界',
+  '应用区不再重复展示算力曲线与基础 FAQ，并明确迁移场景不是已部署成果');
 check(presentationData.lines === 18 && presentationData.lineAnimation === 'hero-grid-line',
   `序幕包含 18 条中心向外显现的网格线（${presentationData.lines}）`);
 
