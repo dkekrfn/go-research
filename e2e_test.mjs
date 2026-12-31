@@ -562,7 +562,7 @@ const disclosureState = await page.evaluate(() => ({
 }));
 check(disclosureState.candidateClosed, '实时候选演示默认收起');
 check(disclosureState.explanationClosed, '算法详解默认收起');
-check(disclosureState.actTwoVisible, '第二幕产品优势直接展示');
+check(disclosureState.actTwoVisible, '系统能力区直接展示');
 await page.locator('#research-appendix > summary').click();
 await page.waitForTimeout(500);
 const appendixCanvasVisible = await page.locator('#chart-snr').evaluate(el => el.getBoundingClientRect().width > 0);
@@ -578,7 +578,7 @@ await page.waitForFunction(() => document.querySelector('.mcts-demo-disclosure')
 check(!(await page.locator('.mcts-demo-disclosure').evaluate(el => el.open)), '再次键盘激活可收起实时候选演示');
 await page.locator('.mcts-explanation-disclosure > summary').click();
 check(!(await page.locator('.mcts-explanation-disclosure').evaluate(el => el.open)), '再次点击可收起算法详解');
-check(await page.locator('#why-us .value-grid--four').isVisible(), '第二幕四项产品优势无需点击即可看见');
+check(await page.locator('#why-us .value-grid--four').isVisible(), '系统能力区四项能力无需点击即可看见');
 
 
 const presentationData = await page.evaluate(() => {
