@@ -556,6 +556,8 @@ const actVisibility = await page.evaluate(() => {
 });
 check(actVisibility.acts, '研究模块分隔与系统能力区均可见');
 check(actVisibility.report, '页面末尾完整报告入口可见');
+check(await page.locator('#data-version-note').isVisible(), 'CNN 与特征 SNR 历史数据版本说明可见');
+check((await page.locator('#thesis').textContent()).includes('待按新口径重跑'), 'Q4/Q5 状态明确标注历史数据待重跑');
 check(actVisibility.navTargetsVisible, '主导航所有章节入口均指向可见内容');
 check(actVisibility.appendixOpen && actVisibility.researchContained, '研究问题、实验和工程章节默认展开且保留在研究内容区');
 check(actVisibility.reportPdf.endsWith('reports/go-research-technical-report.pdf'), '完整 PDF 下载入口指向报告文件');
