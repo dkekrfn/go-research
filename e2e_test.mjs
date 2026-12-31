@@ -539,8 +539,6 @@ const actVisibility = await page.evaluate(() => {
     const el = document.querySelector(selector);
     return !!el && getComputedStyle(el).display !== 'none';
   };
-  const researchOrder = ['#thesis','#whysearch','#lab','#leaf','#results','#limits','#roadmap','#changelog','#lineage','#refs','#alphachip']
-    .map(selector => document.querySelector(selector)?.compareDocumentPosition(document.querySelector('#research-appendix')) ?? 0);
   const ordered = ['#thesis','#whysearch','#lab','#leaf','#results','#limits','#roadmap','#changelog','#lineage','#refs','#alphachip']
     .every((selector, index, items) => index === 0 ||
       document.querySelector(items[index - 1]).compareDocumentPosition(document.querySelector(selector)) & Node.DOCUMENT_POSITION_FOLLOWING);
