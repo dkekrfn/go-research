@@ -58,12 +58,12 @@ FEATURE_NAMES = ["territory", "liberty", "center"]
 
 def sample_positions(n: int, size: int, seed: int) -> list[Board]:
     """
-    采样测试局面。
+    采样测试局面：每条独立随机自对弈轨迹只抽取一个快照。
 
-    用随机对局采样：这里不需要标签，只要局面在分布上有代表性。
-    每局取多个快照，但**快照之间统计独立**这件事不重要 ——
-    SNR 测的是"同一局面内不同轨迹"vs"不同局面之间"，
-    与快照数量无关。
+    SNR 的组间项是不同原局面叶子均值的离散程度。若同一随机对局贡献
+    多个相邻快照，这些局面会共享大量历史状态，不能把它们当作 n 个
+    独立采样单位。因此这里每局只贡献一个快照；重复 rollout 仍在同一
+    原局面内进行，用于估计组内扰动。
     """
     rng = random.Random(seed)
     positions: list[Board] = []
@@ -86,11 +86,9 @@ def sample_positions(n: int, size: int, seed: int) -> list[Board]:
         if not game:
             continue
         step = max(1, len(game) // 8)
-        for snap in game[::step]:
-            positions.append(snap)
-            if len(positions) >= n:
-                break
-    return positions[:n]
+        candidates = game[::step]
+        positions.append(rng.choice(candidates))
+    return positions
 
 
 def feature_snr(
