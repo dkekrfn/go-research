@@ -539,20 +539,33 @@ const actVisibility = await page.evaluate(() => {
     const el = document.querySelector(selector);
     return !!el && getComputedStyle(el).display !== 'none';
   };
+  const researchOrder = ['#thesis','#whysearch','#lab','#leaf','#results','#limits','#roadmap','#changelog','#lineage','#refs','#alphachip']
+    .map(selector => document.querySelector(selector)?.compareDocumentPosition(document.querySelector('#research-appendix')) ?? 0);
+  const ordered = ['#thesis','#whysearch','#lab','#leaf','#results','#limits','#roadmap','#changelog','#lineage','#refs','#alphachip']
+    .every((selector, index, items) => index === 0 ||
+      document.querySelector(items[index - 1]).compareDocumentPosition(document.querySelector(selector)) & Node.DOCUMENT_POSITION_FOLLOWING);
   return {
-    acts: ['.act-divider--one','.act-two-block','.act-divider--three','.act-divider--four'].every(visible),
+    legacyDividersRemoved: ['.research-section-intro','.part-divider','.section-num']
+      .every(selector => [...document.querySelectorAll(selector)].every(el => getComputedStyle(el).display === 'none')),
+    systemCapabilitiesVisible: visible('#why-us'),
     report: visible('#technical-report'),
     appendixOpen: !!document.querySelector('#research-appendix')?.open,
     researchContained: ['#lab','#thesis','#lineage','#whysearch','#leaf','#results','#limits','#roadmap','#changelog','#refs','#alphachip','.legacy-copy']
       .every(selector => !!document.querySelector(selector)?.closest('#research-appendix')),
+    researchOrderValid: ordered,
+    conclusionAfterArchive: document.querySelector('#research-appendix').compareDocumentPosition(document.querySelector('#takeaway')) & Node.DOCUMENT_POSITION_FOLLOWING,
     reportPdf: document.querySelector('#technical-report a[download]')?.getAttribute('href') || '',
+    navLabels: [...document.querySelectorAll('.nav-links a[href^="#"]')].map(a => a.textContent.trim()),
     navTargetsVisible: [...document.querySelectorAll('.nav-links a[href^="#"]')].every(a => {
       const target = document.querySelector(a.getAttribute('href'));
       return !!target && !target.closest('details:not([open])');
     }),
   };
 });
-check(actVisibility.acts, '研究模块分隔与系统能力区均可见');
+check(actVisibility.legacyDividersRemoved, '旧四幕分隔与过时章节编号已从主阅读层移除');
+check(actVisibility.systemCapabilitiesVisible, '系统能力区仍然可见');
+check(actVisibility.researchOrderValid && actVisibility.conclusionAfterArchive, '研究问题、实验、档案与总结按新阅读顺序排列');
+check(JSON.stringify(actVisibility.navLabels) === JSON.stringify(['项目概览','决策机制','交互演示','研究实验','工程与报告','结论与应用']), '主导航精简为六个项目阅读入口');
 check(actVisibility.report, '页面末尾完整报告入口可见');
 check(await page.locator('#data-version-note').isVisible(), 'CNN 与特征 SNR 本轮重跑口径说明可见');
 check((await page.locator('#thesis').textContent()).includes('本轮已重跑'), 'Q4/Q5 状态明确标注本轮已重跑');
