@@ -520,8 +520,8 @@ const archiveGuide = await page.evaluate(() => ({
   legacyLast: document.querySelector('#research-appendix .legacy-copy')?.parentElement?.lastElementChild?.classList.contains('legacy-copy') ?? false,
   partDividers: document.querySelectorAll('#research-appendix .part-divider').length,
 }));
-check(archiveGuide.links.length === 6 &&
-  archiveGuide.links.every(item => item.href && document.querySelector(item.href)),
+check(archiveGuide.links.length === 6 && archiveGuide.links.every(item => item.href) &&
+  archiveGuide.links.every(item => page.locator(item.href).count().then(count => count > 0)),
   '研究档案提供六个有效的内部阅读入口');
 check(archiveGuide.partDividers === 0, '移除档案内部过时的四部分隔标题');
 check(archiveGuide.legacyLast, '旧版产品说明保留为档案末尾的可选历史材料');
