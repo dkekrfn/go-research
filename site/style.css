@@ -2747,11 +2747,6 @@ main > .act-divider--appendix { order: 45; }
 .value-card p,.takeaway-grid p { margin:0; color:var(--ink-soft); font-size:14px; line-height:1.8; }
 .honest-compare,.takeaway-quote { margin-top:18px; padding:16px 18px; border-left:2px solid var(--accent); background:rgba(127,227,208,.045); color:var(--ink-soft); font-size:14px; line-height:1.8; }
 .honest-compare strong { color:var(--ink); }
-.takeaway-faq { margin-top:34px; max-width:850px; }
-.takeaway-faq h3 { font-size:18px; margin-bottom:12px; }
-.takeaway-faq details { border-top:1px solid var(--rule); padding:14px 0; }
-.takeaway-faq summary { cursor:pointer; color:var(--ink); font-weight:600; }
-.takeaway-faq details p { color:var(--ink-soft); margin:10px 0 0; font-size:14px; line-height:1.8; }
 #research-appendix { scroll-margin-top:80px; }
 @media (max-width:900px) {
   .nav-inner { height:auto; min-height:60px; padding:10px 18px; align-items:flex-start; flex-direction:column; gap:8px; }
@@ -2849,7 +2844,6 @@ main > .act-divider--appendix { order: 45; }
 .pain-card{padding:22px;border:1px solid var(--rule);border-radius:12px;background:rgba(255,255,255,.025)}
 .pain-card span{font-size:10px;color:var(--accent);letter-spacing:.14em}
 .pain-card p{font-size:16px;line-height:1.8;margin:14px 0 0}
-.value-grid--four{grid-template-columns:repeat(2,minmax(0,1fr))}
 .value-footnote{color:var(--ink-soft);font-size:13px;margin:16px 0 28px}
 .compare-scroll{overflow-x:auto;margin-top:16px}
 .feature-compare{width:100%;min-width:720px;border-collapse:collapse;font-size:13px}
@@ -2885,7 +2879,7 @@ main > .act-divider--appendix { order: 45; }
  #play .section-inner{transform:none}
  #play:before{display:none}
  #play .play-title,#play .play-guide{opacity:1;transform:none}
- .pain-grid,.value-grid--four{grid-template-columns:1fr}
+ .pain-grid,.value-grid{grid-template-columns:1fr}
  .takeaway-grid{grid-template-columns:1fr}
  .hero-opening-stone{display:none}
  .hero-intro:before{animation:none;opacity:.16}
@@ -3283,10 +3277,9 @@ main > #research-appendix { order: 45; }
 
 /* Second act: cards rise in a restrained 150ms cadence; evidence table enters as one shot. */
 .value-card.motion-reveal { transition-delay:0s; }
-.value-grid--four .value-card:nth-child(1) { transition-delay:0s; }
-.value-grid--four .value-card:nth-child(2) { transition-delay:.15s; }
-.value-grid--four .value-card:nth-child(3) { transition-delay:.30s; }
-.value-grid--four .value-card:nth-child(4) { transition-delay:.45s; }
+.value-grid .value-card:nth-child(1) { transition-delay:0s; }
+.value-grid .value-card:nth-child(2) { transition-delay:.15s; }
+.value-grid .value-card:nth-child(3) { transition-delay:.30s; }
 .feature-compare.motion-reveal { transform:translateY(18px); }
 .feature-compare.motion-reveal.is-visible { transform:translateY(0); }
 .feature-compare .compare-project {
@@ -3334,9 +3327,6 @@ main > #research-appendix { order: 45; }
   .motion-reveal,.motion-reveal.is-visible { opacity:1 !important;transform:none !important;transition:opacity .3s ease !important; }
 }
 
-@media (min-width:901px) {
-  .value-grid--four { grid-template-columns:repeat(3,minmax(0,1fr)); }
-}
 #play.is-focused { min-height:100svh; }
 
 
@@ -3393,21 +3383,16 @@ main > #refs,
 main > .legacy-copy { display:none !important; }
 
 
-/* 四幕返工：研究细节统一进入 PDF；展示页只保留第四幕的一张核心数据图。 */
+/* 研究档案与首页展示分层：详细实验留在档案中，首页只保留项目入口与交互。 */
 main > #lab, main > #thesis, main > #lineage, main > #leaf,
 main > #results, main > #limits, main > #roadmap, main > #changelog,
 main > #alphachip, main > #refs, main > .act-divider--appendix,
 main > .legacy-copy { display:none !important; }
-.takeaway-data{margin:clamp(42px,6vw,76px) 0;padding:clamp(22px,4vw,42px);border:1px solid rgba(127,227,208,.2);border-radius:14px;background:linear-gradient(145deg,rgba(18,31,34,.82),rgba(10,16,20,.92))}
-.takeaway-data-head{max-width:760px}.takeaway-data-head h3{margin:10px 0;color:#edf4f2;font-size:clamp(24px,3.2vw,36px)}
-.takeaway-data-head p,.takeaway-data-note{color:var(--ink-soft);font-size:13px;line-height:1.8}
-.takeaway-chart-wrap{position:relative;height:clamp(230px,32vw,360px);margin-top:24px}
-.takeaway-data-note{margin:10px 0 0;color:var(--ink-faint);font-size:11px}
 .hero-preview-board .preview-grid line{stroke-dasharray:280;stroke-dashoffset:280;animation:hero-board-grid-in .8s cubic-bezier(.2,.7,.2,1) 1.05s forwards}
 @keyframes hero-board-grid-in{to{stroke-dashoffset:0}}
 .hero-preview-board .preview-grid{opacity:1}
 @media(max-width:767px){.hero-preview-board .preview-grid line{animation:hero-board-grid-in .3s ease .2s forwards}}
-@media(prefers-reduced-motion:reduce){.hero-preview-board .preview-grid line{animation:none;stroke-dashoffset:0}.takeaway-data{animation:none}}
+@media(prefers-reduced-motion:reduce){.hero-preview-board .preview-grid line{animation:none;stroke-dashoffset:0}}
 
 
 /* Four-act presentation: keep research detail in the report, not in the scroll story. */
