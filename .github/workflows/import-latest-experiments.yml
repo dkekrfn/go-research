@@ -1,0 +1,72 @@
+name: Import verified experiment artifacts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-latest-experiments.yml"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  import-and-build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      CNN_RUN_ID: "52898681762"
+      SNR_RUN_ID: "52898705118"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download successful experiment artifacts
+        run: |
+          gh run download "$CNN_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "cnn-experiments-$CNN_RUN_ID" --dir /tmp/cnn-artifact
+          gh run download "$SNR_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "feature-snr-$SNR_RUN_ID" --dir /tmp/snr-artifact
+          test -s /tmp/cnn-artifact/data_parts/_part_policy_prior.json
+          test -s /tmp/cnn-artifact/data_parts/_part_value_net.json
+          test -s /tmp/snr-artifact/feature_snr_result.json
+          cp /tmp/cnn-artifact/data_parts/_part_policy_prior.json data_parts/_part_policy_prior.json
+          cp /tmp/cnn-artifact/data_parts/_part_value_net.json data_parts/_part_value_net.json
+          cp /tmp/snr-artifact/feature_snr_result.json data_parts/_part_featuresnr.json
+
+      - name: Mark rerun results as published in report and UI
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          report = Path("TECHNICAL_REPORT.md")
+          text = report.read_text(encoding="utf-8")
+          old = "本节先作为可追溯补充记录，**尚未将 artifact 覆盖进正式发布数据和网站**，避免在核验、构建与报告同步前静默替换历史数据。"
+          new = "本节结果已通过 artifact 核验，并纳入本次正式发布数据与网站；原历史分片由本轮结果替换，历史口径与本轮口径的差异仍按本节说明。"
+          if old not in text:
+              raise SystemExit("报告中的待发布说明未找到，停止以避免误改。")
+          report.write_text(text.replace(old, new, 1), encoding="utf-8")
+          app = Path("site/app.js")
+          text = app.read_text(encoding="utf-8")
+          old = "【历史探索数据；尚未按当前完整对局记录口径重跑】"
+          new = "【本轮重跑数据；胜率仅按完成对局计算】"
+          if text.count(old) != 2:
+              raise SystemExit(f"网站旧状态标签数量异常：{text.count(old)}，停止以避免误改。")
+          app.write_text(text.replace(old, new), encoding="utf-8")
+          PY
+
+      - name: Rebuild published data and static site
+        run: |
+          python build_site.py
+          python validate_results.py
+
+      - name: Commit synchronized experiment data, report, and site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data_parts/_part_policy_prior.json data_parts/_part_value_net.json data_parts/_part_featuresnr.json data.json site/data.json site/index.html site/app.js docs TECHNICAL_REPORT.md
+          git diff --cached --check
+          git commit -m "Publish verified CNN and feature SNR reruns"
+          git push
