@@ -555,7 +555,7 @@ const actVisibility = await page.evaluate(() => {
     deepDivesCollapsed: [...document.querySelectorAll('.archive-deep-dive')].length === 2 &&
       [...document.querySelectorAll('.archive-deep-dive')].every(el => !el.open),
     deepDiveContentRetained: document.querySelectorAll('#lineage .timeline > .tl-item').length >= 8 &&
-      document.querySelector('#alphachip .case-h3')?.textContent.includes('形式化对照'),
+      document.querySelector('#alphachip .case-h3')?.textContent.includes('芯片布局'),
     reportPdf: document.querySelector('#technical-report a[download]')?.getAttribute('href') || '',
     navLabels: [...document.querySelectorAll('.nav-links a[href^="#"]')].map(a => a.textContent.trim()),
     navTargetsVisible: [...document.querySelectorAll('.nav-links a[href^="#"]')].every(a => {
