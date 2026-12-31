@@ -61,9 +61,16 @@ export class GoBoard {
     this.moveNumber = 0;
     this.lastMove = -1;
     this.nbrs = neighborsFor(size);
+    // Match Python Board's situational superko: board position + next player.
+    this.checkRepetition = true;
+    this.history = new Set([this._positionKey()]);
   }
 
   idx(r, c) { return r * this.size + c; }
+
+  _positionKey(toPlay = this.toPlay) {
+    return `${this.cells.join('')}:${toPlay}`;
+  }
   rowcol(i) { return [Math.floor(i / this.size), i % this.size]; }
 
   copy() {
@@ -74,6 +81,8 @@ export class GoBoard {
     b.consecutivePasses = this.consecutivePasses;
     b.moveNumber = this.moveNumber;
     b.lastMove = this.lastMove;
+    b.checkRepetition = this.checkRepetition;
+    b.history = this.checkRepetition ? new Set(this.history) : this.history;
     return b;
   }
 
@@ -140,10 +149,11 @@ export class GoBoard {
     this.cells[i] = color;
     for (const s of captured) this.cells[s] = EMPTY;
     const { liberties } = this.groupAndLiberties(i);
+    const repeats = this.checkRepetition && this.history.has(this._positionKey(opp));
     this.cells[i] = EMPTY;
     for (const s of captured) this.cells[s] = opp;
 
-    if (liberties.size === 0) return false;
+    if (liberties.size === 0 || repeats) return false;
     return true;
   }
 
@@ -166,6 +176,7 @@ export class GoBoard {
       nb.moveNumber++;
       nb.koPoint = -1;
       nb.consecutivePasses = this.consecutivePasses + 1;
+      if (nb.checkRepetition) nb.history.add(nb._positionKey());
       return nb;
     }
 
@@ -187,6 +198,7 @@ export class GoBoard {
     nb.lastMove = move;
     nb.moveNumber++;
     nb.consecutivePasses = 0;
+    if (nb.checkRepetition) nb.history.add(nb._positionKey());
     return nb;
   }
 
@@ -355,6 +367,8 @@ function rollout(board, rng, maxMoves = 120, leafEval = 'heuristic') {
   // 用 const 会在第一次迭代就抛 "Assignment to constant variable"，
   // 导致整个 AI 回合静默失败（表现为 AI 一直不出手、不显示耗时）。
   let sim = board.copy();
+  // Match Python rollout_board(): disable real-game superko history in hypothetical rollouts.
+  sim.checkRepetition = false;
   const startColor = sim.toPlay;
   const n = sim.size * sim.size;
 
