@@ -158,6 +158,22 @@ class TestBasicRules(unittest.TestCase):
         self.assertIsNone(after_two_passes.ko_point)
         self.assertFalse(after_two_passes.is_legal(recapture_point))
 
+    def test_near_full_cutoff_can_trigger_while_legal_moves_remain(self):
+        """近满盘停止是项目代理：空点<=2 时仍可能存在合法着法。"""
+        b = Board(9)
+        b.cells = [BLACK] * b.n
+        b.cells[b.idx(4, 4)] = EMPTY
+        b.cells[b.idx(4, 5)] = EMPTY
+        b.to_play = WHITE
+        b.check_repetition = False
+        b._analysis = None
+
+        self.assertTrue(b.is_exhausted())
+        self.assertTrue(
+            b.is_legal(b.idx(4, 4)),
+            "两个相邻空点时，白棋仍可落在其中一个点并以另一个空点为气",
+        )
+
     def test_pass_increments_counter(self):
         b2 = self.b.play(None)
         self.assertEqual(b2.consecutive_passes, 1)
