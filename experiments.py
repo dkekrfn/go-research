@@ -28,6 +28,7 @@ from mcts import (
     rollout_board,
     score_terminal,
 )
+from run_metadata import build_run_metadata
 
 # ---------------------------------------------------------------------------
 # 实验口径（所有实验共用，必须固定并在报告中写明）
@@ -854,8 +855,33 @@ def main() -> None:
 
     data["meta"] = {
         "total_seconds": round(time.perf_counter() - t0, 1),
-        "python_version": "3.13",
     }
+    data["run_metadata"] = build_run_metadata(
+        seed_manifest={
+            "win_rate_vs_greedy": 2026,
+            "win_rate_vs_random": 2027,
+            "scaling": 77,
+            "leaf_eval": 909,
+            "leaf_focus": 8888,
+            "leaf_information": 555,
+            "compute_ladder": 2027,
+            "rollout_sweep": 404,
+            "search_distribution": 314,
+        },
+        parameters={
+            "only": args.only,
+            "board_size": BOARD_SIZE,
+            "komi": KOMI,
+            "rollout_main": ROLLOUT_MAIN,
+            "groups": [
+                name for name in (
+                    "win_rate", "scaling", "leaf", "leaf_focus", "leaf_info",
+                    "ladder", "rollout", "distribution",
+                ) if args.only in ("all", name)
+            ],
+        },
+    )
+    data["meta"]["python_version"] = data["run_metadata"]["python_version"].split()[0]
 
     # 同时写到项目根目录和 site/ 目录（网站从 site/data.json 读取）
     # 分段执行（--only）时与已有数据合并，避免覆盖其它实验的结果
