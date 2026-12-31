@@ -211,10 +211,10 @@ const storyReplay = await page.evaluate(async () => {
   for (const fraction of [0.1, 0.35, 0.6, 0.85, 1.05]) forward.push(await sample(fraction));
   const backward = [];
   for (const fraction of [0.6, 0.35, 0.1]) backward.push(await sample(fraction));
-  // Restore the page's initial disclosure state so later default-collapsed checks
-  // measure the UI default rather than the setup performed by this replay test.
+  // Restore the default UI state: the core MCTS overview is open,
+  // while the longer live story remains collapsed.
   demo.open = false;
-  detail.open = false;
+  detail.open = true;
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   return { forward, backward, range, storyHeight: story.offsetHeight };
 });
