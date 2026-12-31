@@ -186,6 +186,61 @@ check(heroPreviewCopy.heading.includes('随机落子演示') && heroPreviewCopy.
 check(heroPreviewCopy.foot.includes('不运行 MCTS'), 'Hero 说明明确标注预览不运行 MCTS');
 check(heroPreviewCopy.label.includes('不代表 AI 搜索结果'), 'Hero 棋盘无障碍标签不误导为 AI 搜索');
 
+// --- 0.3 MCTS 滚动叙事必须可逆，手机端不得 pin ---
+console.log('[0.3] MCTS 滚动叙事');
+const storyReplay = await page.evaluate(async () => {
+  const detail = document.querySelector('#mcts-detail');
+  const demo = document.querySelector('.mcts-demo-disclosure');
+  const story = document.querySelector('#mcts-story');
+  const board = story?.querySelector('.mcts-story-board');
+  if (!detail || !demo || !story || !board) return { missing: true };
+  detail.open = true;
+  demo.open = true;
+  // Disable Lenis interpolation only inside this deterministic scroll test.
+  window.__goResearchLenis?.destroy();
+  window.__goResearchLenis = null;
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const start = window.scrollY + story.getBoundingClientRect().top;
+  const range = Math.max(1, story.offsetHeight - window.innerHeight);
+  const sample = async (fraction) => {
+    window.scrollTo({ top: start + range * fraction, behavior: 'instant' });
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return Number(board.dataset.step);
+  };
+  const forward = [];
+  for (const fraction of [0.1, 0.35, 0.6, 0.85, 1.05]) forward.push(await sample(fraction));
+  const backward = [];
+  for (const fraction of [0.6, 0.35, 0.1]) backward.push(await sample(fraction));
+  // Restore the page's initial disclosure state so later default-collapsed checks
+  // measure the UI default rather than the setup performed by this replay test.
+  demo.open = false;
+  detail.open = false;
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  return { forward, backward, range, storyHeight: story.offsetHeight };
+});
+check(!storyReplay.missing, 'MCTS 演示结构存在且可展开');
+check(storyReplay.forward?.join(',') === '0,1,2,3,4',
+  `向下滚动依次进入 0/1/2/3/4（实测 ${storyReplay.forward?.join('/')}）`);
+check(storyReplay.backward?.join(',') === '2,1,0',
+  `向上滚动可回放到前序步骤（实测 ${storyReplay.backward?.join('/')}）`);
+
+const mobileStoryPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+await mobileStoryPage.goto(URL, { waitUntil: 'networkidle' });
+const mobileStory = await mobileStoryPage.evaluate(() => {
+  document.querySelector('#mcts-detail')?.setAttribute('open', '');
+  document.querySelector('.mcts-demo-disclosure')?.setAttribute('open', '');
+  const pin = document.querySelector('.mcts-story-pin');
+  const story = document.querySelector('#mcts-story');
+  return {
+    position: pin ? getComputedStyle(pin).position : null,
+    display: story ? getComputedStyle(story).display : null,
+    minHeight: story ? getComputedStyle(story).minHeight : null,
+  };
+});
+check(mobileStory.position === 'relative', `手机端棋盘不使用 sticky pin（${mobileStory.position}）`);
+check(mobileStory.display === 'block', `手机端叙事降级为普通文档流（${mobileStory.display}）`);
+await mobileStoryPage.close();
+
 // --- 1. 遮罩层初始必须真正隐藏 ---
 console.log('[1] 遮罩层');
 const overlayInit = await page.evaluate(() => {
@@ -505,7 +560,9 @@ const disclosureState = await page.evaluate(() => ({
   explanationClosed: !document.querySelector('.mcts-explanation-disclosure')?.open,
   actTwoVisible: !!document.querySelector('.act-two-block') && !!document.querySelector('.act-two-heading') && getComputedStyle(document.querySelector('.act-two-block')).display !== 'none',
 }));
-check(disclosureState.candidateClosed && disclosureState.explanationClosed && disclosureState.actTwoVisible, '算法详解与候选演示默认收起，第二幕产品优势直接展示');
+check(disclosureState.candidateClosed, '实时候选演示默认收起');
+check(disclosureState.explanationClosed, '算法详解默认收起');
+check(disclosureState.actTwoVisible, '第二幕产品优势直接展示');
 await page.locator('#research-appendix > summary').click();
 await page.waitForTimeout(500);
 const appendixCanvasVisible = await page.locator('#chart-snr').evaluate(el => el.getBoundingClientRect().width > 0);
@@ -513,10 +570,12 @@ check(appendixCanvasVisible, '展开研究附录后图表获得可见绘图区')
 await page.locator('#research-appendix > summary').click();
 await page.locator('.algorithm-jump').click();
 check(await page.locator('.mcts-explanation-disclosure').evaluate(el => el.open), '点击算法跳转入口会展开详解');
-await page.locator('.mcts-demo-disclosure > summary').click();
-check(await page.locator('.mcts-demo-disclosure').evaluate(el => el.open), '详解内点击一句话可展开实时候选演示');
-await page.locator('.mcts-demo-disclosure > summary').click();
-check(!(await page.locator('.mcts-demo-disclosure').evaluate(el => el.open)), '再次点击可收起实时候选演示');
+await page.locator('.mcts-demo-disclosure > summary').press('Enter');
+await page.waitForFunction(() => document.querySelector('.mcts-demo-disclosure')?.open === true);
+check(await page.locator('.mcts-demo-disclosure').evaluate(el => el.open), '详解内键盘激活可展开实时候选演示');
+await page.locator('.mcts-demo-disclosure > summary').press('Enter');
+await page.waitForFunction(() => document.querySelector('.mcts-demo-disclosure')?.open === false);
+check(!(await page.locator('.mcts-demo-disclosure').evaluate(el => el.open)), '再次键盘激活可收起实时候选演示');
 await page.locator('.mcts-explanation-disclosure > summary').click();
 check(!(await page.locator('.mcts-explanation-disclosure').evaluate(el => el.open)), '再次点击可收起算法详解');
 check(await page.locator('#why-us .value-grid--four').isVisible(), '第二幕四项产品优势无需点击即可看见');
