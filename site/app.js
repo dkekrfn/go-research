@@ -875,13 +875,21 @@ function makeCharts(data) {
 
       const note = document.getElementById('note-ladder');
       if (note) {
-        const games = ladder[0].games;
-        const avg = ladder.reduce((a, b) => a + b.win_rate, 0) / ladder.length;
-        note.innerHTML =
-          `这是"算力换棋力"最干净的测量：<strong>同一个引擎、同一个评估函数</strong>，` +
-          `唯一变量是每次决策的模拟次数。强方平均胜率 <strong>${Math.round(avg * 100)}%</strong>，` +
-          `全部高于 50% 的平手线，说明多花的模拟次数确实换来了棋力。` +
-          `每档 ${games} 局，样本量小，属点估计。`;
+        const hasCompletionMetadata = ladder.every((p) => Number.isFinite(p.completed_games));
+        const results = ladder.map((p) => {
+          const denominator = hasCompletionMetadata ? p.completed_games : p.games;
+          return `MCTS(${p.strong}) vs MCTS(${p.weak})：${p.strong_wins}/${denominator}${hasCompletionMetadata ? ' 局完成' : ' 局请求'}`;
+        }).join('；');
+        if (hasCompletionMetadata) {
+          note.innerHTML =
+            `同一规则、评估函数与 rollout 配置下，只改变双方每步模拟次数。当前记录：${results}。` +
+            `结果是小样本点估计；它提示强搜索配置在本组对局中占优，但不能单凭这组样本推断稳定棋力增益。`;
+        } else {
+          note.innerHTML =
+            `历史记录：${results}。两组数据均未保存完成局数 / 未完成局数，` +
+            `因此无法确认这些分母是否都是正常终局对局；不能将其当作已核实的完整对局胜率，` +
+            `也不能据此作出“增加算力必然提升棋力”的结论。需按当前统一终局口径重跑。`;
+        }
       }
     }
   }
@@ -889,8 +897,7 @@ function makeCharts(data) {
   const scaling = data.scaling?.points || [];
 
   /* --- 算力-胜率曲线 --- */
-  // 这组数据一直在采，但一直没画出来。补上：它是 AlphaGo 论文里
-  // "更多计算带来更强棋力"这一核心主张的最小复现版本。
+  // 这是本项目内部的探索性算力扫描，不是对 AlphaGo 论文结论的复现。
   if (scaling.length) {
     const ctx = document.getElementById('chart-scaling');
     if (ctx) {
